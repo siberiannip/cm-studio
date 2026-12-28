@@ -19,7 +19,7 @@ import type {
   SvgColorPalette,
   TierPlan,
   WorkshopLevel,
-} from "@chang-mai/shared";
+} from "@cm-studio/shared";
 import {
   calculateBudget,
   formatBudgetRange,

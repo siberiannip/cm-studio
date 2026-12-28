@@ -4,7 +4,7 @@ import type {
   FurnitureItem,
   LoadDuty,
   MaterialOption,
-} from "@chang-mai/shared";
+} from "@cm-studio/shared";
 
 export type LoadDistributionMode = "udl" | "point";
 export type PhysicsStatus = "pass" | "caution" | "fail";

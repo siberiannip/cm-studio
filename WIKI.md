@@ -1,4 +1,4 @@
-# Chang Mai — Project WIKI (Living Diary)
+# CM Studio — Project WIKI (Living Diary)
 
 > **Prune Policy (9arm Single-File Memory):** ไฟล์นี้คือสมุดบันทึกกลางไฟล์เดียวของโปรเจกต์ อัปเดตหัวข้อ **Decisions & Pitfalls** และ **Active Status** ก่อนเปิด PR ทุกครั้ง และคอย **ลบข้อมูลที่ล้าสมัยหรือผิดพลาดออก** ให้กระชับเสมอ (ไม่เกิน ~200 บรรทัด) — ไม่ใช้ Indexing MCP หรือไฟล์ memory ซ้อนหลายชั้น
 
@@ -10,8 +10,8 @@ Monorepo แบบ **Static Frontend-Only** (`npm workspaces`: `packages/*`, `ap
 
 | Workspace | Stack | Role |
 | :--- | :--- | :--- |
-| `packages/shared` (`@chang-mai/shared`) | TypeScript, Zod | Shared types & validation schemas (`furnitureItemSchema`, `LoadDuty`, `DrillingGuide`, `Assembly3DStage`) + `DEFAULT_MATERIALS` / `DEFAULT_FINISHES` |
-| `apps/web` (`@chang-mai/web`) | React 19, Vite 6, Tailwind CSS v4, Lucide, Three.js (lazy), `write-excel-file`, Vitest | Catalog, customizer, `normal`/`heavy` load capacity, on-demand physics modal, 2D Front+Side & cut layout SVGs (`122×244 cm`), lazy 3D assembly viewer, Excel BOQ export |
+| `packages/shared` (`@cm-studio/shared`) | TypeScript, Zod | Shared types & validation schemas (`furnitureItemSchema`, `LoadDuty`, `DrillingGuide`, `Assembly3DStage`) + `DEFAULT_MATERIALS` / `DEFAULT_FINISHES` |
+| `apps/web` (`@cm-studio/web`) | React 19, Vite 6, Tailwind CSS v4, Lucide, Three.js (lazy), `write-excel-file`, Vitest | Catalog, customizer, `normal`/`heavy` load capacity, on-demand physics modal, 2D Front+Side & cut layout SVGs (`122×244 cm`), lazy 3D assembly viewer, Excel BOQ export |
 
 - **Deploy:** **GitHub Pages** อย่างเดียว ผ่าน [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) (ดูขั้นตอนที่ [`docs/DEPLOY.md`](docs/DEPLOY.md))
 - **Data Source:** Static JSON ใน `apps/web/src/data/furniture/*.json` (validate ด้วย Zod ใน `scripts/verify.mjs`)
@@ -63,15 +63,15 @@ Catalog เรียงลำดับจากง่าย → ยาก (`low 
 | Task | Command |
 | :--- | :--- |
 | Full verify loop (แนะนำก่อนเปิด PR) | `npm.cmd run verify` |
-| ตรวจเฉพาะ JSON schema (`@chang-mai/shared`) | `npm.cmd run verify:data` |
+| ตรวจเฉพาะ JSON schema (`@cm-studio/shared`) | `npm.cmd run verify:data` |
 | Dev frontend | `npm.cmd run dev` |
-| Build (`@chang-mai/shared` + `@chang-mai/web`) | `npm.cmd run build` |
+| Build (`@cm-studio/shared` + `@cm-studio/web`) | `npm.cmd run build` |
 | Preview production build | `npm.cmd run preview` |
 | Typecheck ทั้ง 2 workspaces | `npm.cmd run typecheck` |
-| Unit tests (`@chang-mai/web` Vitest) | `npm.cmd run test` |
-| Parallel experiment (Git Worktree) | `git worktree add ../chang-mai-<topic> -b feat/<topic>` |
+| Unit tests (`@cm-studio/web` Vitest) | `npm.cmd run test` |
+| Parallel experiment (Git Worktree) | `git worktree add ../cm-studio-<topic> -b feat/<topic>` |
 
-`npm.cmd run verify` ทำครบวงจร: build `@chang-mai/shared` → validate `apps/web/src/data/furniture/*.json` → typecheck/build/Vitest `@chang-mai/web`
+`npm.cmd run verify` ทำครบวงจร: build `@cm-studio/shared` → validate `apps/web/src/data/furniture/*.json` → typecheck/build/Vitest `@cm-studio/web`
 
 ---
 
@@ -92,13 +92,15 @@ Catalog เรียงลำดับจากง่าย → ยาก (`low 
   - *Pitfall:* ใน `structuralPhysics.ts` (Composite T-section สำหรับคานเสริมใต้ชั้นกว้างอย่าง `sample-cabinet`), การใช้ `I / cMax` ตรงๆ ทำให้ `S` ลดลงกว่าแผ่นเรียบได้ → ใช้ค่าไม่ต่ำกว่า `sRect + sRib` เพื่อให้การเสริมไม้คานสะท้อนกำลังรับแรงที่เพิ่มขึ้นจริง
   - *Pitfall:* ใน `packages/shared/src/schemas/furniture.ts` เคยเกิด TS2448/TS2454 เพราะอ้าง `nonEmptyString` ก่อนประกาศ
 - **No Indexing MCP / Extra Memory Files:** ให้อ่านโค้ดจริง + ใช้ `WIKI.md` ไฟล์เดียว (และ `GEMINI.md` แบบย่อ) เพื่อลด token และกันข้อมูลขัดแย้ง
+- **Rename to `cm-studio` (`chore/rename-cm-studio`):** เปลี่ยนชื่อโฟลเดอร์, ชื่อแบรนด์ (`CM Studio`), และ npm workspaces (`@chang-mai/*` → `@cm-studio/*`) พร้อมอัปเดตเอกสารและ `docs/DEPLOY.md`
+  - *Pitfall:* หลังเปลี่ยนชื่อโฟลเดอร์โปรเจกต์บน Windows ต้องลบ NTFS workspace junction เก่าด้วย `cmd /c rmdir` (ห้ามใช้ `Remove-Item -Recurse` เพราะอาจลบไฟล์จริงใน `packages/shared` / `apps/web`) แล้วสร้าง junction `@cm-studio/*` ใหม่
 
 ---
 
 ## 6. Active Status & Backlog
 
-- **`main` (`17f935e`):** รวมงานถึง **PR #10** เรียบร้อย (Load Duty `normal`/`heavy`, 3D `ระยะเจาะ`, Physics Calculator Modal, Static Frontend-Only Deploy)
-- **Open PR #11 (`chore/hybrid-agent-workflow`):** ตั้งค่า Hybrid Boris × 9arm Workflow (`WIKI.md`, `GEMINI.md`, `README.md`, `.agents/hooks.json` + `scripts/safety-guard.mjs`) และ sync ข้อมูลล่าสุดหลัง PR #10 แล้ว
+- **`main` (`efbc6d5`):** รวมงานถึง **PR #11** เรียบร้อย (Hybrid Boris × 9arm Workflow, Load Duty `normal`/`heavy`, 3D `ระยะเจาะ`, Physics Calculator Modal, Static Frontend-Only Deploy)
+- **Active branch (`chore/rename-cm-studio`):** เปลี่ยนชื่อ `chang-mai` → `cm-studio` (`CM Studio`, `@cm-studio/*`) ทั้งโฟลเดอร์, โค้ด, เอกสาร และ workspace junctions
 - **Next / Backlog:**
-  - Merge PR #11 เข้า `main`
+  - Review/commit และเปิด PR สำหรับ `chore/rename-cm-studio` เข้า `main`
   - ทยอยปรับราคาและสเปกจริงหลังรีวิวจากช่าง (ปัจจุบัน `reviewMeta.status: "draft"`)

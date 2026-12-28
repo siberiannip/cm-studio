@@ -1,4 +1,4 @@
-# Chang Mai — คลังแบบเฟอร์นิเจอร์ไม้
+# CM Studio — คลังแบบเฟอร์นิเจอร์ไม้
 
 เว็บแอปพลิเคชันแบบ **Static Frontend-Only** สำหรับเลือกแบบเฟอร์นิเจอร์ไม้ ปรับขนาดและเลือกชนิดไม้ได้ตามต้องการ พร้อมคำนวณรายการตัดไม้ แผนผังตัดแผ่นมาตรฐาน (`122×244 cm`) คู่มือประกอบ 3D แบบมี animation, Popup คำนวณฟิสิกส์โครงสร้าง และส่งออกใบประมาณราคา (BOQ Excel) — Deploy ฟรีบน **GitHub Pages ($0/เดือน)** โดยไม่ต้องมี Backend หรือ Database
 
@@ -42,10 +42,10 @@ npm.cmd install
 | คำสั่ง | คำอธิบาย |
 | :--- | :--- |
 | `npm.cmd run dev` | เปิด Vite dev server สำหรับพัฒนาและทดสอบ |
-| `npm.cmd run verify` | Build `@chang-mai/shared` + ตรวจ JSON schema + typecheck + `vite build` + Vitest |
+| `npm.cmd run verify` | Build `@cm-studio/shared` + ตรวจ JSON schema + typecheck + `vite build` + Vitest |
 | `npm.cmd run verify:data` | ตรวจ Zod schema ของ `apps/web/src/data/furniture/*.json` อย่างเดียว |
 | `npm.cmd run test` | รัน Vitest unit tests (`customizer.test.ts`, `physics.test.ts`) |
-| `npm.cmd run build` | Build ทั้ง `@chang-mai/shared` และ `@chang-mai/web` |
+| `npm.cmd run build` | Build ทั้ง `@cm-studio/shared` และ `@cm-studio/web` |
 | `npm.cmd run preview` | ทดลองเปิดผลลัพธ์จาก `apps/web/dist/` |
 
 > **หมายเหตุสำหรับ Windows PowerShell 5.1:** ใช้ `;` แทน `&&` และเรียกใช้ `npm.cmd` / `npx.cmd`
@@ -53,7 +53,7 @@ npm.cmd install
 ## โครงสร้างโปรเจกต์
 
 ```text
-chang-mai/
+cm-studio/
 ├── .agents/hooks.json                # PreToolUse command safety guardrail
 ├── .github/workflows/                # CI (PR) & Deploy to GitHub Pages (main)
 ├── docs/DEPLOY.md                    # คู่มือ Deploy บน GitHub Pages ($0/เดือน)

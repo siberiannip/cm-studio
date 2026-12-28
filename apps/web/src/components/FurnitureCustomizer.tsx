@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { RotateCcw, Ruler, ShieldPlus, SlidersHorizontal, Trees, Calculator } from "lucide-react";
-import type { DisplayUnit, LoadDuty, MaterialOption } from "@chang-mai/shared";
+import type { DisplayUnit, LoadDuty, MaterialOption } from "@cm-studio/shared";
 import type { CustomizationState, EffectiveSizeBounds } from "../lib/customizer";
 import type { LoadCapacitySummary } from "../lib/loadCapacity";
 import { formatLength, formatThb, formatUnitValue } from "../lib/format";

@@ -5,7 +5,7 @@ import type {
   FurnitureItem,
   ShoppingListItem,
   TierPlan,
-} from "@chang-mai/shared";
+} from "@cm-studio/shared";
 
 export function formatUnitValue(mm: number, unit: DisplayUnit): string {
   const val = unit === "cm" ? mm / 10 : mm;

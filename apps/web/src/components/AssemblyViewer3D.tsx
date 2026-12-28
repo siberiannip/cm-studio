@@ -22,7 +22,7 @@ import type {
   LoadDuty,
   SvgColorPalette,
   TierPlan,
-} from "@chang-mai/shared";
+} from "@cm-studio/shared";
 import { isParametricOpenCabinet } from "../lib/customizer";
 import {
   buildDesk3D,

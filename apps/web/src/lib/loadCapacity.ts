@@ -6,7 +6,7 @@ import type {
   LoadDuty,
   MaterialOption,
   ShoppingListItem,
-} from "@chang-mai/shared";
+} from "@cm-studio/shared";
 
 export interface LoadCapacitySummary {
   duty: LoadDuty;

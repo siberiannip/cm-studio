@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import type { ChecklistStep, FurnitureCategory, LoadDuty } from "@chang-mai/shared";
+import type { ChecklistStep, FurnitureCategory, LoadDuty } from "@cm-studio/shared";
 import { createCalloutSprite } from "./textures3d";
 
 export interface AnimatedPart3D {

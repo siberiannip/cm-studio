@@ -4,7 +4,7 @@ import type {
   ComplexityLevel,
   FurnitureCategory,
   FurnitureItem,
-} from "@chang-mai/shared";
+} from "@cm-studio/shared";
 import { isParametricOpenCabinet } from "../lib/customizer";
 import { calculateBudget, formatBudgetRange, formatOverallSize } from "../lib/format";
 
@@ -237,7 +237,7 @@ export function CatalogPage({
         <div className="max-w-3xl">
           <p className="inline-flex items-center gap-1.5 rounded-full bg-wood-soft px-3 py-1 text-xs font-semibold text-wood-accent-dark">
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            Chang Mai
+            CM Studio
           </p>
           <h1 className="mt-3 text-2xl font-bold tracking-tight text-wood-text sm:text-3xl">
             คลังแบบเฟอร์นิเจอร์ไม้

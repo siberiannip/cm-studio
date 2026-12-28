@@ -1,4 +1,4 @@
-import type { CutListItem } from "@chang-mai/shared";
+import type { CutListItem } from "@cm-studio/shared";
 
 /** แผ่นไม้มาตรฐานไทย 4×8 ฟุต (1220 × 2440 mm) */
 export const THAI_SHEET_WIDTH_MM = 1220;

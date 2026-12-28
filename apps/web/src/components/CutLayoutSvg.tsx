@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { AlertTriangle, LayoutGrid, Maximize2, Minimize2, RotateCw } from "lucide-react";
-import type { CutListItem, DisplayUnit } from "@chang-mai/shared";
+import type { CutListItem, DisplayUnit } from "@cm-studio/shared";
 import { computeCutLayout, DEFAULT_KERF_MM, type PlacedPart } from "../lib/cutLayout";
 import { getPartCode } from "../lib/customizer";
 import { formatLength, formatUnitValue } from "../lib/format";

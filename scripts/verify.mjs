@@ -26,7 +26,7 @@ function runNodeScript(entryPath, args, cwd = ROOT, extraEnv = {}) {
   return result.status ?? 1;
 }
 
-console.log("Building @chang-mai/shared...");
+console.log("Building @cm-studio/shared...");
 if (runNodeScript(TSC_BIN, ["-p", path.join(SHARED_DIR, "tsconfig.json")]) !== 0) {
   process.exit(1);
 }
@@ -85,7 +85,7 @@ function validateFurnitureData() {
     }
   }
 
-  console.log(`Checked ${files.length} furniture data file(s) with @chang-mai/shared schema.`);
+  console.log(`Checked ${files.length} furniture data file(s) with @cm-studio/shared schema.`);
 }
 
 validateFurnitureData();
@@ -99,15 +99,15 @@ if (errors.length > 0) {
 }
 
 if (!DATA_ONLY) {
-  console.log("Running typecheck for @chang-mai/web...");
+  console.log("Running typecheck for @cm-studio/web...");
   if (runNodeScript(TSC_BIN, ["-p", path.join(WEB_DIR, "tsconfig.json"), "--noEmit"]) !== 0) {
     process.exit(1);
   }
-  console.log("Running vite build for @chang-mai/web...");
+  console.log("Running vite build for @cm-studio/web...");
   if (runNodeScript(VITE_BIN, ["build"], WEB_DIR) !== 0) {
     process.exit(1);
   }
-  console.log("Running tests for @chang-mai/web...");
+  console.log("Running tests for @cm-studio/web...");
   if (runNodeScript(VITEST_BIN, ["run"], WEB_DIR) !== 0) {
     process.exit(1);
   }
