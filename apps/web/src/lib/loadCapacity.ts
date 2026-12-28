@@ -7,6 +7,7 @@ import type {
   MaterialOption,
   ShoppingListItem,
 } from "@cm-studio/shared";
+import { resolveModelKind } from "./joineryCraft";
 
 export interface LoadCapacitySummary {
   duty: LoadDuty;
@@ -30,7 +31,7 @@ function fmtCm(mm: number): string {
 function isOpenCabinetItem(item: FurnitureItem, cutList: CutListItem[]): boolean {
   const ids = new Set(cutList.map((c) => c.id));
   return (
-    item.slug === "open-cabinet-40x30x54" ||
+    resolveModelKind(item) === "open-cabinet" ||
     (ids.has("part_side") &&
       ids.has("part_top_bottom") &&
       ids.has("part_shelf") &&

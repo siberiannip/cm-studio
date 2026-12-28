@@ -5,7 +5,6 @@ import type {
   DisplayUnit,
   FurnitureItem,
   MaterialOption,
-  SkillTier,
   WorkshopLevel,
 } from "@cm-studio/shared";
 import { WorkshopFilter } from "../components/WorkshopFilter";
@@ -15,7 +14,7 @@ import { ActionableTabs } from "../components/ActionableTabs";
 import { FurnitureCustomizer } from "../components/FurnitureCustomizer";
 import { PhysicsCalculatorModal } from "../components/PhysicsCalculatorModal";
 import { applyCustomization, type CustomizationState } from "../lib/customizer";
-import { evaluateWorkshopCompatibility, SKILL_TIER_LABELS } from "../lib/workshop";
+import { evaluateWorkshopCompatibility } from "../lib/workshop";
 import { calculateBudget, formatBudgetRange, formatOverallSize } from "../lib/format";
 
 interface DetailPageProps {
@@ -26,9 +25,6 @@ interface DetailPageProps {
   onBack: () => void;
 }
 
-const SHOW_ADVANCED_TIERS = false;
-const TIER_ORDER: SkillTier[] = ["beginner", "intermediate", "pro"];
-
 function makeInitialCustomization(item: FurnitureItem): CustomizationState {
   return {
     widthMm: item.overallSizeMm.widthMm,
@@ -37,6 +33,7 @@ function makeInitialCustomization(item: FurnitureItem): CustomizationState {
     materialId: item.defaultMaterialId ?? null,
     finishId: item.defaultFinishId ?? null,
     loadDuty: "normal",
+    joineryMode: "standard",
   };
 }
 
@@ -47,7 +44,6 @@ export function DetailPage({
   onWorkshopChange,
   onBack,
 }: DetailPageProps) {
-  const [activeTier, setActiveTier] = useState<SkillTier>("beginner");
   const [unit, setUnit] = useState<DisplayUnit>(item.defaultUnit);
   const [selectedPartId, setSelectedPartId] = useState<string | null>(null);
   const [activeStepId, setActiveStepId] = useState<string | null>(
@@ -62,12 +58,12 @@ export function DetailPage({
     setCustomization(makeInitialCustomization(item));
     setUnit(item.defaultUnit);
     setSelectedPartId(null);
-    setActiveStepId(item.tiers[activeTier].checklist[0]?.id ?? null);
+    setActiveStepId(item.tiers.beginner.checklist[0]?.id ?? null);
     // Reset only when switching to a different furniture item
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item.id]);
 
-  const baseTierPlan = item.tiers[activeTier];
+  const baseTierPlan = item.tiers.beginner;
   const customized = useMemo(
     () =>
       applyCustomization(item, baseTierPlan, customization, materials, []),
@@ -92,16 +88,11 @@ export function DetailPage({
   const customBadge = [
     customized.selectedMaterial?.nameTh,
     customized.selectedFinish?.nameTh,
+    customized.joineryMode === "craft" ? "โหมดประณีต (เดือยไม้/เซาะร่อง)" : "",
     customized.loadDuty === "heavy" ? "เสริมแรงรับน้ำหนักสูง" : "",
   ]
     .filter(Boolean)
     .join(" · ");
-
-  function handleTierChange(tier: SkillTier) {
-    setActiveTier(tier);
-    setSelectedPartId(null);
-    setActiveStepId(item.tiers[tier].checklist[0]?.id ?? null);
-  }
 
   return (
     <div className="space-y-6 print:space-y-4">
@@ -123,6 +114,11 @@ export function DetailPage({
           {customized.isCustomized && (
             <span className="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 font-semibold text-sky-800">
               ปรับแต่งสเปกแล้ว
+            </span>
+          )}
+          {customized.joineryMode === "craft" && (
+            <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-900">
+              โหมดประณีต (เดือยไม้/เซาะร่อง)
             </span>
           )}
           <span className="rounded-full border border-wood-border bg-wood-bg px-2.5 py-0.5 font-medium text-wood-muted">
@@ -194,81 +190,6 @@ export function DetailPage({
         onOpenPhysics={() => setPhysicsOpen(true)}
       />
 
-      {/* Skill Tier Section (Beginner-only mode for now) */}
-      <section className="rounded-2xl border border-wood-border bg-wood-surface p-4 sm:p-5">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-wood-text">
-            <span>ระดับงาน</span>
-            {!SHOW_ADVANCED_TIERS && (
-              <span className="rounded-full bg-wood-soft px-2.5 py-0.5 text-[11px] font-semibold text-wood-accent-dark">
-                เริ่มต้น
-              </span>
-            )}
-          </h2>
-          <span className="text-xs text-wood-muted">
-            ประเมินแยกจากเครื่องมือช่างที่มี
-          </span>
-        </div>
-
-        {SHOW_ADVANCED_TIERS && (
-          <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
-            {TIER_ORDER.map((tier) => {
-              const meta = SKILL_TIER_LABELS[tier];
-              const active = activeTier === tier;
-              const plan = item.tiers[tier];
-              return (
-                <button
-                  key={tier}
-                  type="button"
-                  onClick={() => handleTierChange(tier)}
-                  aria-pressed={active}
-                  className={`rounded-xl border px-3.5 py-3 text-left transition ${
-                    active
-                      ? "border-wood-accent bg-wood-accent text-white shadow-xs"
-                      : "border-wood-border bg-wood-bg/60 text-wood-text hover:border-wood-accent/50 hover:bg-wood-soft/40"
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-bold">{meta.label}</span>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                        active
-                          ? "bg-white/20 text-white"
-                          : "bg-wood-soft text-wood-accent-dark"
-                      }`}
-                    >
-                      {plan.estimatedHours} ชม.
-                    </span>
-                  </div>
-                  <p
-                    className={`mt-1 text-xs ${
-                      active ? "text-white/90" : "text-wood-muted"
-                    }`}
-                  >
-                    {meta.badge}
-                  </p>
-                </button>
-              );
-            })}
-          </div>
-        )}
-
-        <div className="grid grid-cols-1 gap-3 rounded-xl border border-wood-border bg-wood-bg/60 p-3.5 text-xs sm:grid-cols-3">
-          <div>
-            <p className="text-wood-muted">วิธีเข้าไม้</p>
-            <p className="mt-0.5 font-semibold text-wood-text">{tierPlan.joineryMethod}</p>
-          </div>
-          <div>
-            <p className="text-wood-muted">งานสี/เคลือบผิว</p>
-            <p className="mt-0.5 font-semibold text-wood-text">{tierPlan.finishMethod}</p>
-          </div>
-          <div>
-            <p className="text-wood-muted">ภาพรวมแผนนี้</p>
-            <p className="mt-0.5 text-wood-text">{tierPlan.overview}</p>
-          </div>
-        </div>
-      </section>
-
       {/* Independent Workshop Filter + Compatibility Alert */}
       <div className="space-y-3">
         <WorkshopFilter value={workshop} onChange={onWorkshopChange} compact />
@@ -315,6 +236,7 @@ export function DetailPage({
           unit={unit}
           palette={customized.palette}
           customBadge={customBadge || undefined}
+          joineryMode={customized.joineryMode}
         />
       </section>
 
@@ -342,6 +264,7 @@ export function DetailPage({
         screwsPerEdge={customized.screwsPerEdge}
         materialCode={customized.selectedMaterial?.code ?? null}
         loadDuty={customized.loadDuty}
+        joineryMode={customized.joineryMode}
         loadCapacity={customized.loadCapacity}
       />
 

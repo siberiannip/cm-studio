@@ -4,6 +4,7 @@ import type {
   CutListItem,
   DimensionsMm,
   FurnitureItem,
+  JoineryMode,
   LoadDuty,
   MaterialOption,
   ShoppingListItem,
@@ -12,6 +13,7 @@ import type {
   TierPlan,
 } from "@cm-studio/shared";
 import { computeCutLayout } from "./cutLayout";
+import { applyCraftJoinery, applyParametricStandardPlan } from "./joineryCraft";
 import {
   buildHeavyDutyBundle,
   computeLoadCapacity,
@@ -25,6 +27,7 @@ export interface CustomizationState {
   materialId: string | null;
   finishId: string | null;
   loadDuty: LoadDuty;
+  joineryMode?: JoineryMode;
 }
 
 export interface EffectiveSizeBounds {
@@ -46,16 +49,13 @@ export interface CustomizedResult {
   palette: SvgColorPalette | undefined;
   screwsPerEdge: number;
   loadDuty: LoadDuty;
+  joineryMode: JoineryMode;
   loadCapacity: LoadCapacitySummary;
 }
 
 function clamp(val: number, min: number, max: number): number {
   if (!Number.isFinite(val)) return min;
   return Math.min(max, Math.max(min, val));
-}
-
-function roundToStep(val: number, step = 5): number {
-  return Math.max(30, Math.round(val / step) * step);
 }
 
 export function getPartCode(index: number): string {
@@ -120,41 +120,6 @@ export function getEffectiveSizeBounds(
   };
 }
 
-function scaleCutPart(
-  part: CutListItem,
-  scaleW: number,
-  scaleD: number,
-  scaleH: number
-): CutListItem {
-  let nextW = part.widthMm;
-  let nextL = part.lengthMm;
-
-  if (part.role === "leg") {
-    nextL = roundToStep(part.lengthMm * scaleH);
-  } else if (part.role === "door") {
-    nextW = roundToStep(part.widthMm * scaleW);
-    nextL = roundToStep(part.lengthMm * scaleH);
-  } else if (part.role === "shelf") {
-    nextW = roundToStep(part.widthMm * scaleD);
-    nextL = roundToStep(part.lengthMm * scaleW);
-  } else if (part.role === "drawer") {
-    nextW = roundToStep(part.widthMm * scaleD);
-    nextL = roundToStep(part.lengthMm * scaleW);
-  } else if (part.role === "frame") {
-    nextW = roundToStep(part.widthMm * (scaleD * 0.4 + scaleH * 0.6));
-    nextL = roundToStep(part.lengthMm * scaleW);
-  } else {
-    nextW = roundToStep(part.widthMm * scaleD);
-    nextL = roundToStep(part.lengthMm * scaleW);
-  }
-
-  return {
-    ...part,
-    widthMm: nextW,
-    lengthMm: nextL,
-  };
-}
-
 export function applyCustomization(
   item: FurnitureItem,
   tierPlan: TierPlan,
@@ -181,6 +146,7 @@ export function applyCustomization(
     ? finishes.find((f) => f.id === state.finishId) ?? null
     : null;
   const loadDuty: LoadDuty = state.loadDuty ?? "normal";
+  const joineryMode: JoineryMode = state.joineryMode ?? "standard";
   const loadCapacity = computeLoadCapacity(
     item,
     { widthMm, depthMm, heightMm },
@@ -192,7 +158,8 @@ export function applyCustomization(
     sizeChanged ||
     Boolean(selectedMaterial) ||
     Boolean(selectedFinish) ||
-    loadDuty === "heavy";
+    loadDuty === "heavy" ||
+    joineryMode === "craft";
 
   if (!isCustomized) {
     return {
@@ -205,82 +172,20 @@ export function applyCustomization(
       palette: undefined,
       screwsPerEdge,
       loadDuty,
+      joineryMode,
       loadCapacity,
     };
   }
 
-  const isOpenBox = isParametricOpenCabinet(tierPlan.cutList);
-  const carcassThickness = selectedMaterial?.thicknessMm ?? 18;
-  const backThickness = 9;
-  const backRecess = 10;
-
-  let nextCutList: CutListItem[];
-
-  if (isOpenBox) {
-    const innerWidth = Math.max(50, widthMm - 2 * carcassThickness);
-    const innerHeight = Math.max(50, heightMm - 2 * carcassThickness);
-    const shelfDepth = Math.max(50, depthMm - backThickness - backRecess);
-    const midCm = (heightMm / 20).toFixed(1).replace(/\.0$/, "");
-    const innerWCm = (innerWidth / 10).toFixed(1).replace(/\.0$/, "");
-    const shelfDCm = (shelfDepth / 10).toFixed(1).replace(/\.0$/, "");
-
-    nextCutList = tierPlan.cutList.map((part) => {
-      if (part.id === "part_side") {
-        return {
-          ...part,
-          material: selectedMaterial ? selectedMaterial.nameTh : part.material,
-          widthMm: depthMm,
-          lengthMm: heightMm,
-          thicknessMm: carcassThickness,
-          notes: `ครอบบน–ล่าง · เจาะรูยึดแผ่นบน–ล่าง และเจาะรูชั้นกลางที่ความสูง ${midCm} cm`,
-        };
-      }
-      if (part.id === "part_top_bottom") {
-        return {
-          ...part,
-          material: selectedMaterial ? selectedMaterial.nameTh : part.material,
-          widthMm: depthMm,
-          lengthMm: innerWidth,
-          thicknessMm: carcassThickness,
-          notes: `W - (2 × ${carcassThickness}mm) = ${innerWCm} cm`,
-        };
-      }
-      if (part.id === "part_shelf") {
-        return {
-          ...part,
-          material: selectedMaterial ? selectedMaterial.nameTh : part.material,
-          widthMm: shelfDepth,
-          lengthMm: innerWidth,
-          thicknessMm: carcassThickness,
-          notes: `D - ${backThickness} mm (แผ่นหลัง) - ${(backRecess / 10).toFixed(1).replace(/\.0$/, "")} cm (เว้นถอย) = ${shelfDCm} cm`,
-        };
-      }
-      if (part.id === "part_back") {
-        return {
-          ...part,
-          widthMm: innerWidth,
-          lengthMm: innerHeight,
-          thicknessMm: backThickness,
-        };
-      }
-      return { ...part };
-    });
-  } else {
-    const scaleW = widthMm / item.overallSizeMm.widthMm;
-    const scaleD = depthMm / item.overallSizeMm.depthMm;
-    const scaleH = heightMm / item.overallSizeMm.heightMm;
-
-    nextCutList = tierPlan.cutList.map((part) => {
-      const scaled = sizeChanged
-        ? scaleCutPart(part, scaleW, scaleD, scaleH)
-        : { ...part };
-      if (selectedMaterial) {
-        scaled.material = selectedMaterial.nameTh;
-        scaled.thicknessMm = selectedMaterial.thicknessMm;
-      }
-      return scaled;
-    });
-  }
+  const parametric = applyParametricStandardPlan(
+    item,
+    tierPlan,
+    { widthMm, depthMm, heightMm },
+    selectedMaterial,
+    screwsPerEdge
+  );
+  let nextCutList: CutListItem[] = parametric.cutList;
+  let nextChecklist: ChecklistStep[] = parametric.checklist;
 
   const baseLayout = computeCutLayout(tierPlan.cutList);
   const nextLayout = computeCutLayout(nextCutList);
@@ -344,84 +249,27 @@ export function applyCustomization(
     });
   }
 
-  let nextChecklist: ChecklistStep[] = tierPlan.checklist.map((step) => {
-    if (!isOpenBox) return step;
-    const midCm = (heightMm / 20).toFixed(1).replace(/\.0$/, "");
-    const depthCm = (depthMm / 10).toFixed(1).replace(/\.0$/, "");
-    const backW = ((widthMm - 2 * carcassThickness) / 10).toFixed(1).replace(/\.0$/, "");
-    const backH = ((heightMm - 2 * carcassThickness) / 10).toFixed(1).replace(/\.0$/, "");
-    const halfThickCm = (carcassThickness / 20).toFixed(2).replace(/\.?0+$/, "");
-    const edgeMarginCm = (Math.min(60, depthMm * 0.2) / 10).toFixed(1).replace(/\.0$/, "");
-    const shelfDepthMm = Math.max(50, depthMm - backThickness - backRecess);
-    const shelfMarginCm = (Math.min(60, shelfDepthMm * 0.2) / 10).toFixed(1).replace(/\.0$/, "");
-    const backEdgeCm = ((backRecess + backThickness / 2) / 10).toFixed(2).replace(/\.?0+$/, "");
+  let nextTierPlan: TierPlan = {
+    ...tierPlan,
+    finishMethod: selectedFinish
+      ? `${selectedFinish.nameTh} (${tierPlan.finishMethod})`
+      : tierPlan.finishMethod,
+    cutList: nextCutList,
+    shoppingList: nextShoppingList,
+    checklist: nextChecklist,
+  };
 
-    if (step.assembly3d?.stage === "assemble_frame") {
-      return {
-        ...step,
-        detail: `วางแผ่นซ้าย–ขวาครอบแผ่นบน–ล่างให้ได้มุมฉาก 90° แล้วยิงสกรูจากด้านนอกเข้าสันไม้ด้านละ ${screwsPerEdge} ตัว (ความลึก ${depthCm} cm → รวม ${screwsPerEdge * 4} ตัว)`,
-        assembly3d: {
-          ...step.assembly3d,
-          fastenerSpec: `สกรูเกลียวปล่อย M4×45mm — ด้านละ ${screwsPerEdge} ตัว (รวม ${screwsPerEdge * 4} ตัว)`,
-          drillingGuides: [
-            {
-              boardName: "แผ่นข้างซ้าย–ขวา (ยึดบน–ล่าง)",
-              fromEdgeX: `ห่างขอบหน้า–หลังข้างละ ${edgeMarginCm} cm`,
-              fromEdgeY: `ห่างขอบบน–ล่าง ${halfThickCm} cm (กึ่งกลางไม้ ${carcassThickness} mm)`,
-              holeCount: `มุมละ ${screwsPerEdge} จุด (รวม ${screwsPerEdge * 4} จุด)`,
-              drillSpec: "เจาะนำ Ø3 mm · สกรู M4×45mm",
-            },
-          ],
-        },
-      };
-    }
-    if (step.assembly3d?.stage === "install_shelf") {
-      return {
-        ...step,
-        title: `ทากาวและยึดชั้นวางตรงกลาง (สูง ${midCm} cm)`,
-        detail: `ทากาวที่สันขอบซ้าย–ขวาของชั้นกลาง วางที่ความสูงกึ่งกลางตู้ ${midCm} cm แล้วยิงสกรูจากแผ่นซ้าย–ขวาฝั่งละ ${screwsPerEdge} ตัว`,
-        assembly3d: {
-          ...step.assembly3d,
-          fastenerSpec: `สกรูเกลียวปล่อย M4×45mm — ฝั่งละ ${screwsPerEdge} ตัว ที่ความสูง ${midCm} cm (รวม ${screwsPerEdge * 2} ตัว)`,
-          drillingGuides: [
-            {
-              boardName: "แผ่นข้างซ้าย–ขวา (ยึดชั้นกลาง)",
-              fromEdgeX: `ห่างขอบหน้า ${shelfMarginCm} cm · ห่างขอบหลัง ${(Number(shelfMarginCm) + (backRecess + backThickness) / 10).toFixed(1).replace(/\.0$/, "")} cm`,
-              fromEdgeY: `ห่างขอบล่าง ${midCm} cm (กึ่งกลางความสูงตู้)`,
-              holeCount: `ฝั่งละ ${screwsPerEdge} จุด (รวม ${screwsPerEdge * 2} จุด)`,
-              drillSpec: "เจาะนำ Ø3 mm · สกรู M4×45mm",
-            },
-          ],
-        },
-      };
-    }
-    if (step.assembly3d?.stage === "install_back") {
-      return {
-        ...step,
-        detail: `สวมแผ่นหลังไม้อัด 9 mm (${backW}×${backH} cm) เว้นถอยจากขอบหลังตู้เข้ามา 1 cm ยิงสกรู/ตะปูลมจากข้างตู้เข้าขอบแผ่นหลัง และยิงจากด้านหลังเข้าสันขอบชั้นกลาง`,
-        assembly3d: {
-          ...step.assembly3d,
-          drillingGuides: [
-            {
-              boardName: "แผ่นข้างซ้าย–ขวา (ยึดขอบแผ่นหลัง)",
-              fromEdgeX: `ห่างขอบหลังตู้ ${backEdgeCm} cm (เว้นถอย 1 cm + ครึ่งความหนา 9 mm)`,
-              fromEdgeY: `ที่ระดับ 25% และ 75% ของความสูงตู้`,
-              holeCount: "ข้างละ 2 จุด (รวม 4 จุด)",
-              drillSpec: "สกรู/ตะปูลม M4×35mm",
-            },
-            {
-              boardName: "แผ่นหลัง (ยึดเข้าสันชั้นกลาง)",
-              fromEdgeX: "ห่างขอบซ้าย–ขวา 20%–30% ของความกว้างในตู้",
-              fromEdgeY: `ห่างขอบล่าง ${midCm} cm (ตรงแนวชั้นกลาง)`,
-              holeCount: "2 จุด",
-              drillSpec: "สกรูเกลียวปล่อย M4×40mm",
-            },
-          ],
-        },
-      };
-    }
-    return step;
-  });
+  if (joineryMode === "craft") {
+    nextTierPlan = applyCraftJoinery(
+      item,
+      nextTierPlan,
+      { widthMm, depthMm, heightMm },
+      selectedMaterial,
+      screwsPerEdge
+    );
+    nextCutList = nextTierPlan.cutList;
+    nextChecklist = nextTierPlan.checklist;
+  }
 
   if (loadDuty === "heavy") {
     const heavyBundle = buildHeavyDutyBundle(
@@ -431,19 +279,24 @@ export function applyCustomization(
       selectedMaterial
     );
     nextCutList = [...nextCutList, ...heavyBundle.extraCutList];
-    nextShoppingList.push(...heavyBundle.extraShoppingList);
+    const mergedShopping = [...nextTierPlan.shoppingList, ...heavyBundle.extraShoppingList];
     const completeIdx = nextChecklist.findIndex(
       (s) => s.assembly3d?.stage === "complete"
     );
-    if (completeIdx >= 0) {
-      nextChecklist = [
-        ...nextChecklist.slice(0, completeIdx),
-        heavyBundle.extraStep,
-        ...nextChecklist.slice(completeIdx),
-      ];
-    } else {
-      nextChecklist = [...nextChecklist, heavyBundle.extraStep];
-    }
+    nextChecklist =
+      completeIdx >= 0
+        ? [
+            ...nextChecklist.slice(0, completeIdx),
+            heavyBundle.extraStep,
+            ...nextChecklist.slice(completeIdx),
+          ]
+        : [...nextChecklist, heavyBundle.extraStep];
+    nextTierPlan = {
+      ...nextTierPlan,
+      cutList: nextCutList,
+      shoppingList: mergedShopping,
+      checklist: nextChecklist,
+    };
   }
 
   if (isLaminate) {
@@ -461,18 +314,11 @@ export function applyCustomization(
           "ทากาวยางและปิดลามิเนตให้ครบทุกด้านของไม้ก่อนเริ่มประกอบตู้",
       },
     };
-    nextChecklist = [laminateStep, ...nextChecklist];
+    nextTierPlan = {
+      ...nextTierPlan,
+      checklist: [laminateStep, ...nextTierPlan.checklist],
+    };
   }
-
-  const nextTierPlan: TierPlan = {
-    ...tierPlan,
-    finishMethod: selectedFinish
-      ? `${selectedFinish.nameTh} (${tierPlan.finishMethod})`
-      : tierPlan.finishMethod,
-    cutList: nextCutList,
-    shoppingList: nextShoppingList,
-    checklist: nextChecklist,
-  };
 
   const nextItem: FurnitureItem = {
     ...item,
@@ -489,6 +335,7 @@ export function applyCustomization(
     palette: selectedFinish?.svgPalette,
     screwsPerEdge,
     loadDuty,
+    joineryMode,
     loadCapacity,
   };
 }

@@ -2,6 +2,15 @@ export type SkillTier = "beginner" | "intermediate" | "pro";
 export type WorkshopLevel = "none" | "drill_basic" | "handheld_power" | "full_shop";
 export type DisplayUnit = "mm" | "cm";
 export type LoadDuty = "normal" | "heavy";
+export type JoineryMode = "standard" | "craft";
+export type DrillingOperationKind =
+  | "screw"
+  | "dowel"
+  | "dado"
+  | "rabbet"
+  | "hinge"
+  | "wall_anchor"
+  | "top_clip";
 export type FurnitureCategory = "storage" | "seating" | "desk" | "cabinet";
 export type ComplexityLevel = "low" | "medium" | "high";
 export type AssetKind =
@@ -32,12 +41,32 @@ export type Assembly3DStage =
   | "reinforce_heavy"
   | "complete";
 
+export interface DrillingMarker {
+  kind: "hole" | "groove_h" | "groove_v" | "rabbet_edge";
+  xMm: number;
+  yMm: number;
+  diameterMm?: number;
+  grooveWidthMm?: number;
+  grooveLengthMm?: number;
+  label?: string;
+}
+
 export interface DrillingGuide {
   boardName: string;
+  operationKind?: DrillingOperationKind;
+  faceSide?: string;
+  refEdge1Name?: string;
   fromEdgeX: string;
+  refEdge2Name?: string;
   fromEdgeY: string;
+  depthSpec?: string;
   holeCount?: string;
   drillSpec?: string;
+  boardWidthMm?: number;
+  boardLengthMm?: number;
+  axisXLabel?: string;
+  axisYLabel?: string;
+  markers?: DrillingMarker[];
 }
 
 export interface AssemblyStep3D {

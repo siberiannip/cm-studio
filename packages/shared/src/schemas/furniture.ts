@@ -9,6 +9,16 @@ export const workshopLevelSchema = z.enum([
 ]);
 export const displayUnitSchema = z.enum(["mm", "cm"]);
 export const loadDutySchema = z.enum(["normal", "heavy"]);
+export const joineryModeSchema = z.enum(["standard", "craft"]);
+export const drillingOperationKindSchema = z.enum([
+  "screw",
+  "dowel",
+  "dado",
+  "rabbet",
+  "hinge",
+  "wall_anchor",
+  "top_clip",
+]);
 export const furnitureCategorySchema = z.enum([
   "storage",
   "seating",
@@ -45,12 +55,31 @@ export const assembly3dStageSchema = z.enum([
   "reinforce_heavy",
   "complete",
 ]);
+export const drillingMarkerSchema = z.object({
+  kind: z.enum(["hole", "groove_h", "groove_v", "rabbet_edge"]),
+  xMm: z.number().finite().gte(0),
+  yMm: z.number().finite().gte(0),
+  diameterMm: z.number().finite().gt(0).optional(),
+  grooveWidthMm: z.number().finite().gt(0).optional(),
+  grooveLengthMm: z.number().finite().gt(0).optional(),
+  label: z.string().optional(),
+});
 export const drillingGuideSchema = z.object({
   boardName: z.string().trim().min(1, "must be a non-empty string"),
+  operationKind: drillingOperationKindSchema.optional(),
+  faceSide: z.string().optional(),
+  refEdge1Name: z.string().optional(),
   fromEdgeX: z.string().trim().min(1, "must be a non-empty string"),
+  refEdge2Name: z.string().optional(),
   fromEdgeY: z.string().trim().min(1, "must be a non-empty string"),
+  depthSpec: z.string().optional(),
   holeCount: z.string().optional(),
   drillSpec: z.string().optional(),
+  boardWidthMm: z.number().finite().gt(0).optional(),
+  boardLengthMm: z.number().finite().gt(0).optional(),
+  axisXLabel: z.string().optional(),
+  axisYLabel: z.string().optional(),
+  markers: z.array(drillingMarkerSchema).optional(),
 });
 export const assemblyStep3dSchema = z.object({
   stage: assembly3dStageSchema.optional(),

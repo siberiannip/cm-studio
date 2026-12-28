@@ -13,13 +13,16 @@ import {
 import type {
   ChecklistStep,
   DisplayUnit,
+  DrillingOperationKind,
   FurnitureAsset,
   FurnitureItem,
+  JoineryMode,
   LoadDuty,
   SvgColorPalette,
   TierPlan,
   WorkshopLevel,
 } from "@cm-studio/shared";
+import { BoardDrillingMapSvg } from "./BoardDrillingMapSvg";
 import {
   calculateBudget,
   formatBudgetRange,
@@ -48,8 +51,19 @@ interface ActionableTabsProps {
   screwsPerEdge?: number;
   materialCode?: string | null;
   loadDuty?: LoadDuty;
+  joineryMode?: JoineryMode;
   loadCapacity?: LoadCapacitySummary;
 }
+
+const OP_BADGE_LABELS: Record<DrillingOperationKind, { label: string; cls: string }> = {
+  screw: { label: "เจาะผ่าน/เจาะนำสกรู", cls: "bg-amber-100 text-amber-900" },
+  dowel: { label: "เดือยไม้กลม", cls: "bg-orange-100 text-orange-900" },
+  dado: { label: "เซาะร่อง Dado", cls: "bg-emerald-100 text-emerald-900" },
+  rabbet: { label: "เซาะบังใบ Rabbet", cls: "bg-teal-100 text-teal-900" },
+  hinge: { label: "บานพับถ้วย", cls: "bg-indigo-100 text-indigo-900" },
+  wall_anchor: { label: "พุกยึดผนัง", cls: "bg-slate-200 text-slate-900" },
+  top_clip: { label: "ตัวจับท็อป Z-Clip", cls: "bg-cyan-100 text-cyan-900" },
+};
 
 const AssemblyViewer3D = lazy(() => import("./AssemblyViewer3D"));
 
@@ -70,6 +84,7 @@ export function ActionableTabs({
   screwsPerEdge,
   materialCode,
   loadDuty = "normal",
+  joineryMode = "standard",
   loadCapacity,
 }: ActionableTabsProps) {
   const [activeTab, setActiveTab] = useState<TabKey>("cutlist");
@@ -97,7 +112,7 @@ export function ActionableTabs({
   async function handleExportBoqExcel() {
     setExportingExcel(true);
     try {
-      await exportBoqExcel(item, tierPlan, unit, loadCapacity);
+      await exportBoqExcel(item, tierPlan, unit, loadCapacity, joineryMode);
     } finally {
       setExportingExcel(false);
     }
@@ -329,6 +344,7 @@ export function ActionableTabs({
                 screwsPerEdge={screwsPerEdge ?? 2}
                 materialCode={materialCode}
                 loadDuty={loadDuty}
+                joineryMode={joineryMode}
                 hideStepControls
               />
             </Suspense>
@@ -431,32 +447,59 @@ export function ActionableTabs({
                 </div>
               )}
 
-              {/* Edge-Based Drilling / Screw Distance Guides */}
+              {/* Edge-Based Drilling / Groove Distance Guides (2-Edge Reference) */}
               {activeStep.assembly3d?.drillingGuides &&
                 activeStep.assembly3d.drillingGuides.length > 0 && (
                   <div className="space-y-2 rounded-xl border border-sky-200 bg-sky-50/75 p-3">
                     <p className="flex items-center gap-1.5 text-xs font-bold text-sky-950">
                       <Ruler className="h-3.5 w-3.5 text-sky-700" aria-hidden="true" />
-                      ระยะวัดเจาะ/ขันสกรู (วัดจากฉากขอบไม้)
+                      ระยะวัดเจาะ/เซาะร่อง (อ้างอิง 2 ขอบจากแผ่นนั้นๆ)
                     </p>
-                    <div className="space-y-2">
-                      {activeStep.assembly3d.drillingGuides.map((g, i) => (
-                        <div
-                          key={`${g.boardName}-${i}`}
-                          className="rounded-lg border border-sky-200/80 bg-white/85 px-2.5 py-2 text-[11px] leading-snug text-sky-950"
-                        >
-                          <p className="font-bold text-sky-900">{g.boardName}</p>
-                          <ul className="mt-1 space-y-0.5 text-sky-900/90">
-                            <li>• แนวที่ 1: {g.fromEdgeX}</li>
-                            <li>• แนวที่ 2: {g.fromEdgeY}</li>
-                            {(g.holeCount || g.drillSpec) && (
-                              <li className="text-sky-800">
-                                • {[g.holeCount, g.drillSpec].filter(Boolean).join(" · ")}
+                    <div className="space-y-2.5">
+                      {activeStep.assembly3d.drillingGuides.map((g, i) => {
+                        const badge = g.operationKind ? OP_BADGE_LABELS[g.operationKind] : null;
+                        return (
+                          <div
+                            key={`${g.boardName}-${i}`}
+                            className="rounded-lg border border-sky-200/80 bg-white/90 px-2.5 py-2 text-[11px] leading-snug text-sky-950"
+                          >
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <p className="font-bold text-sky-900">{g.boardName}</p>
+                              {badge && (
+                                <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${badge.cls}`}>
+                                  {badge.label}
+                                </span>
+                              )}
+                              {g.faceSide && (
+                                <span className="rounded-full bg-wood-soft px-2 py-0.5 text-[10px] font-medium text-wood-accent-dark">
+                                  {g.faceSide}
+                                </span>
+                              )}
+                            </div>
+                            <ul className="mt-1.5 space-y-0.5 text-sky-900/95">
+                              <li>
+                                • <strong>อ้างอิงที่ 1{g.refEdge1Name ? ` (${g.refEdge1Name})` : ""}:</strong>{" "}
+                                {g.fromEdgeX}
                               </li>
-                            )}
-                          </ul>
-                        </div>
-                      ))}
+                              <li>
+                                • <strong>อ้างอิงที่ 2{g.refEdge2Name ? ` (${g.refEdge2Name})` : ""}:</strong>{" "}
+                                {g.fromEdgeY}
+                              </li>
+                              {g.depthSpec && (
+                                <li className="text-sky-900">
+                                  • <strong>ความลึก/ขนาดร่อง:</strong> {g.depthSpec}
+                                </li>
+                              )}
+                              {(g.holeCount || g.drillSpec) && (
+                                <li className="text-sky-800">
+                                  • {[g.holeCount, g.drillSpec].filter(Boolean).join(" · ")}
+                                </li>
+                              )}
+                            </ul>
+                            <BoardDrillingMapSvg guide={g} unit={unit} />
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 )}

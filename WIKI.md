@@ -92,15 +92,18 @@ Catalog เรียงลำดับจากง่าย → ยาก (`low 
   - *Pitfall:* ใน `structuralPhysics.ts` (Composite T-section สำหรับคานเสริมใต้ชั้นกว้างอย่าง `sample-cabinet`), การใช้ `I / cMax` ตรงๆ ทำให้ `S` ลดลงกว่าแผ่นเรียบได้ → ใช้ค่าไม่ต่ำกว่า `sRect + sRib` เพื่อให้การเสริมไม้คานสะท้อนกำลังรับแรงที่เพิ่มขึ้นจริง
   - *Pitfall:* ใน `packages/shared/src/schemas/furniture.ts` เคยเกิด TS2448/TS2454 เพราะอ้าง `nonEmptyString` ก่อนประกาศ
 - **No Indexing MCP / Extra Memory Files:** ให้อ่านโค้ดจริง + ใช้ `WIKI.md` ไฟล์เดียว (และ `GEMINI.md` แบบย่อ) เพื่อลด token และกันข้อมูลขัดแย้ง
-- **Rename to `cm-studio` (`chore/rename-cm-studio`):** เปลี่ยนชื่อโฟลเดอร์, ชื่อแบรนด์ (`CM Studio`), และ npm workspaces (`@chang-mai/*` → `@cm-studio/*`) พร้อมอัปเดตเอกสารและ `docs/DEPLOY.md`
-  - *Pitfall:* หลังเปลี่ยนชื่อโฟลเดอร์โปรเจกต์บน Windows ต้องลบ NTFS workspace junction เก่าด้วย `cmd /c rmdir` (ห้ามใช้ `Remove-Item -Recurse` เพราะอาจลบไฟล์จริงใน `packages/shared` / `apps/web`) แล้วสร้าง junction `@cm-studio/*` ใหม่
+- **Rename to `cm-studio` (`chore/rename-cm-studio`, merged PR #1 `40a21c8`):** เปลี่ยนชื่อโฟลเดอร์, ชื่อแบรนด์ (`CM Studio`), และ npm workspaces (`@chang-mai/*` → `@cm-studio/*`)
+- **Craft Mode & 5-Model Knowledge Upgrades (`feat/craft-mode-and-model-upgrades` — Phase 1):**
+  - เพิ่ม `JoineryMode` (`standard` | `craft`), ขยาย `DrillingGuide` (อ้างอิง 2 ขอบ + `faceSide` + `markers` สำหรับผัง 2D SVG) และเพิ่ม `joineryCraft.ts` (เดือยไม้ `1/3` ความหนา, ร่อง Dado/Rabbet บวกความยาว `+2×grooveDepth`, Z-Clips, แกนลอยซ่อน)
+  - ปรับ `open-cabinet` ให้ติดแผ่นหลังล็อกฉากก่อนใส่ชั้น, `sample-cabinet` บานพับ `2.2 cm`, `desk-with-drawer` หักราง `2.7 cm`, และเปลี่ยน dispatch 2D/3D/Physics เป็น `slug`-first
+  - เพิ่ม `BoardDrillingMapSvg.tsx` และชีตที่ 3 ใน BOQ Excel (`ระยะเจาะและเซาะร่อง`)
 
 ---
 
 ## 6. Active Status & Backlog
 
-- **`main` (`efbc6d5`):** รวมงานถึง **PR #11** เรียบร้อย (Hybrid Boris × 9arm Workflow, Load Duty `normal`/`heavy`, 3D `ระยะเจาะ`, Physics Calculator Modal, Static Frontend-Only Deploy)
-- **Active branch (`chore/rename-cm-studio`):** เปลี่ยนชื่อ `chang-mai` → `cm-studio` (`CM Studio`, `@cm-studio/*`) ทั้งโฟลเดอร์, โค้ด, เอกสาร และ workspace junctions
-- **Next / Backlog:**
-  - Review/commit และเปิด PR สำหรับ `chore/rename-cm-studio` เข้า `main`
-  - ทยอยปรับราคาและสเปกจริงหลังรีวิวจากช่าง (ปัจจุบัน `reviewMeta.status: "draft"`)
+- **`main` (`40a21c8`):** รวมงานถึง PR #1 (`chore/rename-cm-studio`) เรียบร้อย
+- **Active branch (`feat/craft-mode-and-model-upgrades`):** Phase 1 (โหมดประณีต 2 จุดอ้างอิง + อัปเกรด 5 โมเดลเดิม + ผังเจาะ 2D SVG + BOQ ชีต 3)
+- **Next / Backlog (Phase 2):**
+  - เพิ่มโมเดลใหม่ 3 แบบ (`bedside-nightstand`, `shoe-storage-bench`, `coffee-table`) + ฟีเจอร์เสริม **A** (Smart Warnings) & **B** (`HMR ไส้เขียว`, `พลาสวูด`)
+  - คลังความรู้ `docs/knowledge/` (`changmaiindy` 300 คลิป + `731woodworks` 40 คลิป) ยังรอแตก branch/PR เข้า `main`

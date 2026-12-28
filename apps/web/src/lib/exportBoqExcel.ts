@@ -3,7 +3,13 @@ import writeXlsxFile, {
   type Row,
   type Sheet,
 } from "write-excel-file/browser";
-import type { DisplayUnit, FurnitureItem, TierPlan } from "@cm-studio/shared";
+import type {
+  DisplayUnit,
+  DrillingOperationKind,
+  FurnitureItem,
+  JoineryMode,
+  TierPlan,
+} from "@cm-studio/shared";
 import { getPartCode } from "./customizer";
 import type { LoadCapacitySummary } from "./loadCapacity";
 import {
@@ -21,10 +27,21 @@ export interface BoqWorkbookData {
   fontSize: number;
   boqRows: Row[];
   cutListRows: Row[];
+  drillingRows: Row[];
   sheets: Sheet<FileContent>[];
   totalMinThb: number;
   totalMaxThb: number;
 }
+
+const OP_KIND_LABELS: Record<DrillingOperationKind, string> = {
+  screw: "เจาะผ่าน/เจาะนำสกรู",
+  dowel: "เจาะเดือยไม้",
+  dado: "เซาะร่อง Dado",
+  rabbet: "เซาะบังใบ Rabbet",
+  hinge: "บานพับถ้วย",
+  wall_anchor: "พุกยึดผนัง",
+  top_clip: "ร่องตัวจับท็อป Z-Clip",
+};
 
 function toDisplayDim(mm: number, unit: DisplayUnit): number {
   const val = unit === "cm" ? mm / 10 : mm;
@@ -35,7 +52,8 @@ export function buildBoqWorkbookData(
   item: FurnitureItem,
   tierPlan: TierPlan,
   unit: DisplayUnit,
-  loadCapacity?: LoadCapacitySummary
+  loadCapacity?: LoadCapacitySummary,
+  joineryMode: JoineryMode = "standard"
 ): BoqWorkbookData {
   const budget = calculateBudget(tierPlan.shoppingList);
   const overallLabel = formatOverallSize(
@@ -47,6 +65,10 @@ export function buildBoqWorkbookData(
   const loadLabel = loadCapacity
     ? ` | การรับน้ำหนัก: ${loadCapacity.duty === "heavy" ? "เสริมแรง (heavy)" : "ปกติ (normal)"} ~${loadCapacity.activeMaxLoadKg} kg`
     : "";
+  const joineryLabel =
+    joineryMode === "craft"
+      ? " | การเข้าไม้: ประณีต (เดือยไม้/เซาะร่อง)"
+      : " | การเข้าไม้: มาตรฐาน (สกรู/กาว)";
 
   const headerStyle = {
     fontFamily: EXCEL_FONT_FAMILY,
@@ -70,7 +92,7 @@ export function buildBoqWorkbookData(
     ],
     [
       {
-        value: `ขนาดรวม: ${overallLabel} | ระดับงาน: ${tierPlan.label}${loadLabel}`,
+        value: `ขนาดรวม: ${overallLabel} | ระดับงาน: ${tierPlan.label}${joineryLabel}${loadLabel}`,
         fontFamily: EXCEL_FONT_FAMILY,
         fontSize: EXCEL_FONT_SIZE,
         alignVertical: "center",
@@ -208,6 +230,69 @@ export function buildBoqWorkbookData(
     ]),
   ];
 
+  const drillingDataRows: Row[] = [];
+  tierPlan.checklist.forEach((step, sIdx) => {
+    (step.assembly3d?.drillingGuides ?? []).forEach((g) => {
+      drillingDataRows.push([
+        { type: Number, value: sIdx + 1, align: "center", alignVertical: "center" },
+        { type: String, value: step.title, wrap: true, alignVertical: "center" },
+        { type: String, value: g.boardName, wrap: true, alignVertical: "center" },
+        { type: String, value: g.faceSide ?? "-", wrap: true, alignVertical: "center" },
+        {
+          type: String,
+          value: g.operationKind ? OP_KIND_LABELS[g.operationKind] : "เจาะ/ยึด",
+          align: "center",
+          alignVertical: "center",
+        },
+        {
+          type: String,
+          value: g.refEdge1Name ? `[${g.refEdge1Name}] ${g.fromEdgeX}` : g.fromEdgeX,
+          wrap: true,
+          alignVertical: "center",
+        },
+        {
+          type: String,
+          value: g.refEdge2Name ? `[${g.refEdge2Name}] ${g.fromEdgeY}` : g.fromEdgeY,
+          wrap: true,
+          alignVertical: "center",
+        },
+        { type: String, value: g.depthSpec ?? "-", wrap: true, alignVertical: "center" },
+        {
+          type: String,
+          value: [g.holeCount, g.drillSpec].filter(Boolean).join(" · ") || "-",
+          wrap: true,
+          alignVertical: "center",
+        },
+      ]);
+    });
+  });
+
+  const drillingRows: Row[] = [
+    [
+      {
+        value: `ตารางระยะเจาะและเซาะร่อง (อ้างอิง 2 ขอบ) — ${item.nameTh} · ${overallLabel}${joineryLabel}`,
+        fontFamily: EXCEL_FONT_FAMILY,
+        fontSize: 16,
+        fontWeight: "bold",
+        alignVertical: "center",
+        height: 28,
+      },
+    ],
+    [],
+    [
+      { value: "ขั้นที่", ...headerStyle, align: "center" },
+      { value: "ขั้นตอนประกอบ", ...headerStyle, align: "left" },
+      { value: "แผ่นไม้ / ชิ้นส่วน", ...headerStyle, align: "left" },
+      { value: "ด้านที่ทำงาน", ...headerStyle, align: "left" },
+      { value: "ประเภทงาน", ...headerStyle, align: "center" },
+      { value: "จุดอ้างอิงขอบที่ 1", ...headerStyle, align: "left" },
+      { value: "จุดอ้างอิงขอบที่ 2", ...headerStyle, align: "left" },
+      { value: "ความลึก / ขนาดร่อง", ...headerStyle, align: "left" },
+      { value: "จำนวนและสเปกดอก", ...headerStyle, align: "left" },
+    ],
+    ...drillingDataRows,
+  ];
+
   const sheets: Sheet<FileContent>[] = [
     {
       sheet: "BOQ",
@@ -239,10 +324,26 @@ export function buildBoqWorkbookData(
         { width: 42 },
       ],
     },
+    {
+      sheet: "ระยะเจาะและเซาะร่อง",
+      data: drillingRows,
+      columns: [
+        { width: 9 },
+        { width: 30 },
+        { width: 28 },
+        { width: 22 },
+        { width: 20 },
+        { width: 32 },
+        { width: 32 },
+        { width: 28 },
+        { width: 32 },
+      ],
+    },
   ];
 
   const sizeTag = `${Math.round(item.overallSizeMm.widthMm)}x${Math.round(item.overallSizeMm.depthMm)}x${Math.round(item.overallSizeMm.heightMm)}mm`;
-  const fileName = `${item.slug}-${sizeTag}-BOQ.xlsx`;
+  const modeTag = joineryMode === "craft" ? "-craft" : "";
+  const fileName = `${item.slug}${modeTag}-${sizeTag}-BOQ.xlsx`;
 
   return {
     fileName,
@@ -250,6 +351,7 @@ export function buildBoqWorkbookData(
     fontSize: EXCEL_FONT_SIZE,
     boqRows,
     cutListRows,
+    drillingRows,
     sheets,
     totalMinThb: Math.round(budget.minThb),
     totalMaxThb: Math.round(budget.maxThb),
@@ -260,13 +362,15 @@ export async function exportBoqExcel(
   item: FurnitureItem,
   tierPlan: TierPlan,
   unit: DisplayUnit,
-  loadCapacity?: LoadCapacitySummary
+  loadCapacity?: LoadCapacitySummary,
+  joineryMode: JoineryMode = "standard"
 ): Promise<void> {
   const { sheets, fileName, fontFamily, fontSize } = buildBoqWorkbookData(
     item,
     tierPlan,
     unit,
-    loadCapacity
+    loadCapacity,
+    joineryMode
   );
   await writeXlsxFile(sheets, { fontFamily, fontSize }).toFile(fileName);
 }

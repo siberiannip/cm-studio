@@ -4,10 +4,12 @@ import type {
   CutListItem,
   DisplayUnit,
   FurnitureItem,
+  JoineryMode,
   SvgColorPalette,
   TierPlan,
 } from "@cm-studio/shared";
 import { isParametricOpenCabinet } from "../lib/customizer";
+import { resolveModelKind } from "../lib/joineryCraft";
 import { formatOverallSize, formatUnitValue, PHASE_LABELS } from "../lib/format";
 
 interface AssemblyDiagramSvgProps {
@@ -17,6 +19,7 @@ interface AssemblyDiagramSvgProps {
   unit: DisplayUnit;
   palette?: SvgColorPalette;
   customBadge?: string;
+  joineryMode?: JoineryMode;
 }
 
 function getHighlightedRoles(
@@ -49,11 +52,14 @@ export function AssemblyDiagramSvg({
   unit,
   palette,
   customBadge,
+  joineryMode = "standard",
 }: AssemblyDiagramSvgProps) {
   const highlightedIds = activeStep?.highlightPartIds ?? [];
   const highlightedRoles = getHighlightedRoles(tierPlan.cutList, highlightedIds);
   const hasHighlight = highlightedIds.length > 0;
-  const isOpenBox = isParametricOpenCabinet(tierPlan.cutList);
+  const modelKind = resolveModelKind(item);
+  const isOpenBox = modelKind === "open-cabinet" || isParametricOpenCabinet(tierPlan.cutList);
+  const isCraft = joineryMode === "craft";
 
   const topColor = palette?.top ?? "#ebd3b3";
   const frontColor = palette?.front ?? "#dfc097";
@@ -107,15 +113,18 @@ export function AssemblyDiagramSvg({
 
   const sideLabelText =
     isOpenBox || item.category === "cabinet" ? "ด้านข้าง (ตัดขวาง)" : "ด้านข้าง";
-  const footerNote = isOpenBox
+  const craftSuffix = isCraft ? " · โหมดประณีต (เดือยไม้/เซาะร่อง ไร้สกรูโชว์)" : "";
+  const footerNote = (isOpenBox
     ? "สัดส่วนปรับตามขนาดจริง · แผ่นหลัง 9 mm เว้นถอย 1 cm จากขอบหลังตู้"
-    : item.category === "storage"
-      ? "สัดส่วนปรับตามขนาดจริง · ชั้นวางเดี่ยวพร้อมฉากเหล็ก L-Bracket และพุกยึดผนัง"
-      : item.category === "seating"
+    : modelKind === "wall-shelf"
+      ? isCraft
+        ? "สัดส่วนปรับตามขนาดจริง · ชั้นลอยซ่อนแกนเหล็ก Ø10 mm ในสันหลังแผ่นชั้น"
+        : "สัดส่วนปรับตามขนาดจริง · ชั้นวางเดี่ยวพร้อมฉากเหล็ก L-Bracket และพุกยึดผนัง"
+      : modelKind === "wood-bench"
         ? "สัดส่วนปรับตามขนาดจริง · โครงคานคู่ใต้ที่นั่ง (หน้า–หลัง) + คานขวางล่างกันโยก"
-        : item.category === "desk"
+        : modelKind === "desk-with-drawer"
           ? "สัดส่วนปรับตามขนาดจริง · ลิ้นชักคู่ยาวสุดท็อปโต๊ะ · รางลูกปืน 3 ตอน 2 คู่ · โครงขาคู่กันโยก"
-          : "สัดส่วนปรับตามขนาดจริง · บานคู่ทับขอบ (ขอบนอก 2 mm · ช่องไฟกลาง 4 mm · บานพับถ้วย 35 mm)";
+          : "สัดส่วนปรับตามขนาดจริง · บานคู่ทับขอบ (ขอบนอก 2 mm · ช่องไฟกลาง 4 mm · บานพับถ้วย 35 mm)") + craftSuffix;
 
   return (
     <div className="space-y-3 print-break-inside-avoid">
@@ -157,12 +166,28 @@ export function AssemblyDiagramSvg({
               <rect x={frontX + tPx} y={shelfY} width={Math.max(4, drawW - 2 * tPx)} height={tPx} rx="1" {...partStyle(isIdActive("part_shelf"), frontColor, strokeColor)} />
               <rect x={frontX} y={y0} width={tPx} height={drawH} rx="1" {...partStyle(isIdActive("part_side"), sideColor, strokeColor)} />
               <rect x={frontX + drawW - tPx} y={y0} width={tPx} height={drawH} rx="1" {...partStyle(isIdActive("part_side"), sideColor, strokeColor)} />
-              {[y0 + tPx / 2, y0 + drawH / 2, bottomY - tPx / 2].map((sy, i) => (
-                <g key={i}>
-                  <circle cx={frontX - 5} cy={sy} r="2.6" fill="#d97706" />
-                  <circle cx={frontX + drawW + 5} cy={sy} r="2.6" fill="#d97706" />
-                </g>
-              ))}
+              {[y0 + tPx / 2, y0 + drawH / 2, bottomY - tPx / 2].map((sy, i) =>
+                isCraft ? (
+                  <g key={i}>
+                    {i === 1 ? (
+                      <>
+                        <line x1={frontX + 2} y1={shelfY} x2={frontX + tPx} y2={shelfY} stroke="#78350f" strokeWidth="1.6" strokeDasharray="2 1" />
+                        <line x1={frontX + drawW - tPx} y1={shelfY} x2={frontX + drawW - 2} y2={shelfY} stroke="#78350f" strokeWidth="1.6" strokeDasharray="2 1" />
+                      </>
+                    ) : (
+                      <>
+                        <rect x={frontX + tPx * 0.35} y={sy - 1.8} width={tPx * 1.1} height="3.6" rx="1" fill="#78350f" opacity="0.85" />
+                        <rect x={frontX + drawW - tPx * 1.45} y={sy - 1.8} width={tPx * 1.1} height="3.6" rx="1" fill="#78350f" opacity="0.85" />
+                      </>
+                    )}
+                  </g>
+                ) : (
+                  <g key={i}>
+                    <circle cx={frontX - 5} cy={sy} r="2.6" fill="#d97706" />
+                    <circle cx={frontX + drawW + 5} cy={sy} r="2.6" fill="#d97706" />
+                  </g>
+                )
+              )}
               <line x1={frontX - 24} y1={y0 + drawH / 2} x2={frontX - 10} y2={y0 + drawH / 2} stroke="#6f5e4d" strokeWidth="1" strokeDasharray="3 2" />
               <text x={frontX - 27} y={y0 + drawH / 2 + 3.5} textAnchor="end" fontSize="9.5" fill="#6f5e4d">H/2</text>
 
@@ -175,38 +200,52 @@ export function AssemblyDiagramSvg({
             </g>
           )}
 
-          {/* === 2. WALL SHELF (single shelf + L-brackets + wall plugs) === */}
-          {!isOpenBox && item.category === "storage" && (() => {
+          {/* === 2. WALL SHELF (single shelf + L-brackets OR craft hidden floating rods) === */}
+          {!isOpenBox && modelKind === "wall-shelf" && (() => {
             const shelfYPos = y0 + drawH * 0.24;
             const arm = Math.max(18, Math.min(34, drawD * 0.68));
             const b1X = frontX + drawW * 0.16;
             const b2X = frontX + drawW * 0.84 - 6;
             return (
               <g>
-                {/* Front View (subtle wall + 1 shelf + 2 brackets) */}
+                {/* Front View */}
                 <rect x={frontX - 8} y={y0 - 6} width={drawW + 16} height={drawH + 12} rx="2" fill="#efe6d8" opacity="0.45" />
                 <rect x={frontX} y={shelfYPos} width={drawW} height={tPx} rx="1" {...partStyle(isRoleActive("shelf") || isRoleActive("panel"), frontColor, strokeColor)} />
-                <rect x={b1X} y={shelfYPos + tPx} width="6" height={arm} rx="1" fill="#4b5563" />
-                <rect x={b2X} y={shelfYPos + tPx} width="6" height={arm} rx="1" fill="#4b5563" />
-                <circle cx={b1X + 3} cy={shelfYPos + tPx + arm * 0.35} r="2" fill="#d97706" />
-                <circle cx={b1X + 3} cy={shelfYPos + tPx + arm * 0.78} r="2" fill="#d97706" />
-                <circle cx={b2X + 3} cy={shelfYPos + tPx + arm * 0.35} r="2" fill="#d97706" />
-                <circle cx={b2X + 3} cy={shelfYPos + tPx + arm * 0.78} r="2" fill="#d97706" />
+                {isCraft ? (
+                  <>
+                    <rect x={b1X - 2} y={shelfYPos + tPx * 0.28} width="10" height={Math.max(3, tPx * 0.44)} rx="1.5" fill="none" stroke="#475569" strokeWidth="1.2" strokeDasharray="2 1" />
+                    <rect x={b2X - 2} y={shelfYPos + tPx * 0.28} width="10" height={Math.max(3, tPx * 0.44)} rx="1.5" fill="none" stroke="#475569" strokeWidth="1.2" strokeDasharray="2 1" />
+                  </>
+                ) : (
+                  <>
+                    <rect x={b1X} y={shelfYPos + tPx} width="6" height={arm} rx="1" fill="#4b5563" />
+                    <rect x={b2X} y={shelfYPos + tPx} width="6" height={arm} rx="1" fill="#4b5563" />
+                    <circle cx={b1X + 3} cy={shelfYPos + tPx + arm * 0.35} r="2" fill="#d97706" />
+                    <circle cx={b1X + 3} cy={shelfYPos + tPx + arm * 0.78} r="2" fill="#d97706" />
+                    <circle cx={b2X + 3} cy={shelfYPos + tPx + arm * 0.35} r="2" fill="#d97706" />
+                    <circle cx={b2X + 3} cy={shelfYPos + tPx + arm * 0.78} r="2" fill="#d97706" />
+                  </>
+                )}
 
-                {/* Side View (wall line on left + 1 shelf + L-bracket + wall plug indicators) */}
+                {/* Side View */}
                 <line x1={sideX} y1={y0 - 8} x2={sideX} y2={bottomY + 2} stroke="#8c7a66" strokeWidth="2.5" />
                 <rect x={sideX} y={shelfYPos} width={drawD} height={tPx} rx="1" {...partStyle(isRoleActive("shelf") || isRoleActive("panel"), sideColor, strokeColor)} />
-                <polygon points={`${sideX},${shelfYPos + tPx} ${sideX + arm},${shelfYPos + tPx} ${sideX},${shelfYPos + tPx + arm}`} fill="#4b5563" opacity="0.88" />
-                {/* Wall plugs entering wall */}
-                <rect x={sideX - 9} y={shelfYPos + tPx + arm * 0.25 - 1.5} width="9" height="3" rx="1" fill="#9ca3af" stroke="#4b5563" strokeWidth="0.6" />
-                <rect x={sideX - 9} y={shelfYPos + tPx + arm * 0.72 - 1.5} width="9" height="3" rx="1" fill="#9ca3af" stroke="#4b5563" strokeWidth="0.6" />
-                <circle cx={sideX + arm * 0.55} cy={shelfYPos + tPx + 1.5} r="2" fill="#d97706" />
+                {isCraft ? (
+                  <rect x={sideX - 10} y={shelfYPos + tPx / 2 - 2} width={Math.max(18, drawD * 0.56) + 10} height="4" rx="1.5" fill="#64748b" stroke="#334155" strokeWidth="0.7" />
+                ) : (
+                  <>
+                    <polygon points={`${sideX},${shelfYPos + tPx} ${sideX + arm},${shelfYPos + tPx} ${sideX},${shelfYPos + tPx + arm}`} fill="#4b5563" opacity="0.88" />
+                    <rect x={sideX - 9} y={shelfYPos + tPx + arm * 0.25 - 1.5} width="9" height="3" rx="1" fill="#9ca3af" stroke="#4b5563" strokeWidth="0.6" />
+                    <rect x={sideX - 9} y={shelfYPos + tPx + arm * 0.72 - 1.5} width="9" height="3" rx="1" fill="#9ca3af" stroke="#4b5563" strokeWidth="0.6" />
+                    <circle cx={sideX + arm * 0.55} cy={shelfYPos + tPx + 1.5} r="2" fill="#d97706" />
+                  </>
+                )}
               </g>
             );
           })()}
 
           {/* === 3. SOLID WOOD BENCH (dual upper aprons + lower cross stretcher) === */}
-          {!isOpenBox && item.category === "seating" && (() => {
+          {!isOpenBox && modelKind === "wood-bench" && (() => {
             const seatT = Math.max(6, Math.min(12, tPx));
             const legH = Math.max(20, drawH - seatT);
             const legInset = Math.max(10, drawW * 0.12);
@@ -226,10 +265,21 @@ export function AssemblyDiagramSvg({
                 {/* Lower cross stretcher */}
                 <rect x={frontX + legInset + legW} y={lowY} width={Math.max(12, drawW - 2 * legInset - 2 * legW)} height={railH} rx="1" {...partStyle(isRoleActive("frame"), accentColor, strokeColor)} />
                 <rect x={frontX} y={y0} width={drawW} height={seatT} rx="1" {...partStyle(isRoleActive("panel"), frontColor, strokeColor)} />
-                <circle cx={frontX + legInset - 4} cy={apronY + railH / 2} r="2.2" fill="#d97706" />
-                <circle cx={frontX + drawW - legInset + 4} cy={apronY + railH / 2} r="2.2" fill="#d97706" />
-                <circle cx={frontX + legInset - 4} cy={lowY + railH / 2} r="2.2" fill="#d97706" />
-                <circle cx={frontX + drawW - legInset + 4} cy={lowY + railH / 2} r="2.2" fill="#d97706" />
+                {isCraft ? (
+                  <>
+                    <rect x={frontX + legInset + legW * 0.35} y={apronY + railH * 0.32} width={legW * 1.1} height="3" rx="1" fill="#78350f" />
+                    <rect x={frontX + drawW - legInset - legW * 1.45} y={apronY + railH * 0.32} width={legW * 1.1} height="3" rx="1" fill="#78350f" />
+                    <rect x={frontX + legInset + legW * 0.35} y={lowY + railH * 0.32} width={legW * 1.1} height="3" rx="1" fill="#78350f" />
+                    <rect x={frontX + drawW - legInset - legW * 1.45} y={lowY + railH * 0.32} width={legW * 1.1} height="3" rx="1" fill="#78350f" />
+                  </>
+                ) : (
+                  <>
+                    <circle cx={frontX + legInset - 4} cy={apronY + railH / 2} r="2.2" fill="#d97706" />
+                    <circle cx={frontX + drawW - legInset + 4} cy={apronY + railH / 2} r="2.2" fill="#d97706" />
+                    <circle cx={frontX + legInset - 4} cy={lowY + railH / 2} r="2.2" fill="#d97706" />
+                    <circle cx={frontX + drawW - legInset + 4} cy={lowY + railH / 2} r="2.2" fill="#d97706" />
+                  </>
+                )}
 
                 {/* Side View (dual front/rear aprons + lower cross stretcher) */}
                 <rect x={sideLegX} y={y0 + seatT} width={sideLegW} height={legH} rx="1" {...partStyle(isRoleActive("leg"), sideColor, strokeColor)} />
@@ -245,7 +295,7 @@ export function AssemblyDiagramSvg({
           })()}
 
           {/* === 4. MINIMAL FULL-WIDTH TWO-DRAWER WORK DESK (desk) === */}
-          {!isOpenBox && item.category === "desk" && (() => {
+          {!isOpenBox && modelKind === "desk-with-drawer" && (() => {
             const topT = Math.max(5, Math.min(9, tPx));
             const apronH = Math.max(16, Math.min(28, drawH * 0.175));
             const legH = Math.max(30, drawH - topT - apronH);
@@ -301,7 +351,7 @@ export function AssemblyDiagramSvg({
           })()}
 
           {/* === 5. TWO-DOOR STORAGE CABINET (detailed reveal gaps + cup hinges) === */}
-          {!isOpenBox && item.category === "cabinet" && (() => {
+          {!isOpenBox && modelKind === "sample-cabinet" && (() => {
             const doorT = Math.max(4, Math.min(9, tPx * 0.85));
             const backW = Math.max(3, Math.min(5, backTPx));
             const outerGap = 2.5;

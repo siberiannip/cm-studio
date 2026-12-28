@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { RotateCcw, Ruler, ShieldPlus, SlidersHorizontal, Trees, Calculator } from "lucide-react";
-import type { DisplayUnit, LoadDuty, MaterialOption } from "@cm-studio/shared";
+import { Hammer, RotateCcw, Ruler, ShieldPlus, SlidersHorizontal, Trees, Calculator } from "lucide-react";
+import type { DisplayUnit, JoineryMode, LoadDuty, MaterialOption } from "@cm-studio/shared";
 import type { CustomizationState, EffectiveSizeBounds } from "../lib/customizer";
 import type { LoadCapacitySummary } from "../lib/loadCapacity";
 import { formatLength, formatThb, formatUnitValue } from "../lib/format";
@@ -207,6 +207,61 @@ export function FurnitureCustomizer({
                       {mat.supplierNote}
                     </p>
                   )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Joinery Mode Option (standard / craft) */}
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="flex items-center gap-1.5 text-xs font-bold text-wood-text">
+              <Hammer className="h-3.5 w-3.5 text-wood-accent" aria-hidden="true" />
+              รูปแบบการเข้าไม้
+            </p>
+            <span className="text-[11px] text-wood-muted">
+              เลือกเปลี่ยนเป็นโหมดประณีตเพื่อซ่อนสกรูด้วยเดือยไม้และเซาะร่อง
+            </span>
+          </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {(["standard", "craft"] as JoineryMode[]).map((mode) => {
+              const currentMode: JoineryMode = value.joineryMode ?? "standard";
+              const active = currentMode === mode;
+              const isCraft = mode === "craft";
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => onChange({ ...value, joineryMode: mode })}
+                  aria-pressed={active}
+                  className={`rounded-xl border px-3.5 py-3 text-left transition ${
+                    active
+                      ? isCraft
+                        ? "border-emerald-700 bg-emerald-50/90 ring-1 ring-emerald-600/40"
+                        : "border-wood-accent bg-wood-soft/80 ring-1 ring-wood-accent/40"
+                      : "border-wood-border bg-wood-bg/50 hover:border-wood-accent/50"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-wood-text">
+                      {isCraft ? "ประณีต (เดือยไม้ / เซาะร่อง)" : "มาตรฐาน (สกรู / กาว)"}
+                    </span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        isCraft
+                          ? "bg-emerald-700 text-white"
+                          : "bg-wood-surface text-wood-accent-dark"
+                      }`}
+                    >
+                      {isCraft ? "ไร้สกรูโชว์" : "มือใหม่"}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] leading-snug text-wood-muted">
+                    {isCraft
+                      ? "เข้าเดือยไม้กลม + เซาะร่อง Dado/Rabbet + Z-Clips พร้อมผังเจาะอ้างอิง 2 ขอบทุกแผ่น"
+                      : "ใช้กาวไม้และสกรูเจาะผ่าน/เจาะนำ ประกอบเร็วด้วยสว่านพื้นฐาน"}
+                  </p>
                 </button>
               );
             })}

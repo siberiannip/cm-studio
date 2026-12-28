@@ -5,6 +5,7 @@ import type {
   LoadDuty,
   MaterialOption,
 } from "@cm-studio/shared";
+import { resolveModelKind } from "./joineryCraft";
 
 export type LoadDistributionMode = "udl" | "point";
 export type PhysicsStatus = "pass" | "caution" | "fail";
@@ -167,7 +168,7 @@ const G = 9.81;
 function isOpenCabinet(item: FurnitureItem, cutList: CutListItem[]): boolean {
   const ids = new Set(cutList.map((c) => c.id));
   return (
-    item.slug === "open-cabinet-40x30x54" ||
+    resolveModelKind(item) === "open-cabinet" ||
     (ids.has("part_side") && ids.has("part_shelf"))
   );
 }
