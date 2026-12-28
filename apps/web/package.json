@@ -1,5 +1,5 @@
 {
-  "name": "@chang-mai/web",
+  "name": "@cm-studio/web",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -11,7 +11,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@chang-mai/shared": "*",
+    "@cm-studio/shared": "*",
     "lucide-react": "^0.511.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

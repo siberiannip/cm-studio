@@ -1,5 +1,5 @@
 import { Wrench } from "lucide-react";
-import type { WorkshopLevel } from "@chang-mai/shared";
+import type { WorkshopLevel } from "@cm-studio/shared";
 import { WORKSHOP_OPTIONS } from "../lib/workshop";
 
 interface WorkshopFilterProps {

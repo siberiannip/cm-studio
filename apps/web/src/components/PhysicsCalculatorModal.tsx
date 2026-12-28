@@ -13,7 +13,7 @@ import type {
   FurnitureItem,
   LoadDuty,
   MaterialOption,
-} from "@chang-mai/shared";
+} from "@cm-studio/shared";
 import type { LoadCapacitySummary } from "../lib/loadCapacity";
 import {
   computeStructuralPhysics,

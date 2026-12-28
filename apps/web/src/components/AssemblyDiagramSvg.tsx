@@ -6,7 +6,7 @@ import type {
   FurnitureItem,
   SvgColorPalette,
   TierPlan,
-} from "@chang-mai/shared";
+} from "@cm-studio/shared";
 import { isParametricOpenCabinet } from "../lib/customizer";
 import { formatOverallSize, formatUnitValue, PHASE_LABELS } from "../lib/format";
 

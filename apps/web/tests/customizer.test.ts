@@ -6,7 +6,7 @@ import {
   DEFAULT_FINISHES,
   DEFAULT_MATERIALS,
   type FurnitureItem,
-} from "@chang-mai/shared";
+} from "@cm-studio/shared";
 import { ALL_SEEDED_ITEMS, CATALOG_ITEMS } from "../src/data";
 import { applyCustomization, getEffectiveSizeBounds, getPartCode } from "../src/lib/customizer";
 import { buildBoqWorkbookData } from "../src/lib/exportBoqExcel";

@@ -10,7 +10,7 @@ import type {
   SizeConstraints,
   SvgColorPalette,
   TierPlan,
-} from "@chang-mai/shared";
+} from "@cm-studio/shared";
 import { computeCutLayout } from "./cutLayout";
 import {
   buildHeavyDutyBundle,

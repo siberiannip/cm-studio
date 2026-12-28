@@ -1,5 +1,5 @@
 {
-  "name": "chang-mai",
+  "name": "cm-studio",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -8,12 +8,12 @@
     "apps/*"
   ],
   "scripts": {
-    "dev": "npm run dev --workspace=@chang-mai/web",
-    "dev:web": "npm run dev --workspace=@chang-mai/web",
-    "build": "npm run build --workspace=@chang-mai/shared && npm run build --workspace=@chang-mai/web",
-    "preview": "npm run preview --workspace=@chang-mai/web",
-    "typecheck": "npm run typecheck --workspace=@chang-mai/shared && npm run typecheck --workspace=@chang-mai/web",
-    "test": "npm run test --workspace=@chang-mai/web",
+    "dev": "npm run dev --workspace=@cm-studio/web",
+    "dev:web": "npm run dev --workspace=@cm-studio/web",
+    "build": "npm run build --workspace=@cm-studio/shared && npm run build --workspace=@cm-studio/web",
+    "preview": "npm run preview --workspace=@cm-studio/web",
+    "typecheck": "npm run typecheck --workspace=@cm-studio/shared && npm run typecheck --workspace=@cm-studio/web",
+    "test": "npm run test --workspace=@cm-studio/web",
     "verify": "node scripts/verify.mjs",
     "verify:data": "node scripts/verify.mjs --data-only"
   },

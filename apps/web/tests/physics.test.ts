@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_MATERIALS } from "@chang-mai/shared";
+import { DEFAULT_MATERIALS } from "@cm-studio/shared";
 import { CATALOG_ITEMS } from "../src/data";
 import {
   computeSectionProperties,

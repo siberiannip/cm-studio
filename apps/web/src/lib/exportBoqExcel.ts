@@ -3,7 +3,7 @@ import writeXlsxFile, {
   type Row,
   type Sheet,
 } from "write-excel-file/browser";
-import type { DisplayUnit, FurnitureItem, TierPlan } from "@chang-mai/shared";
+import type { DisplayUnit, FurnitureItem, TierPlan } from "@cm-studio/shared";
 import { getPartCode } from "./customizer";
 import type { LoadCapacitySummary } from "./loadCapacity";
 import {

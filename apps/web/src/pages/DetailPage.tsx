@@ -7,7 +7,7 @@ import type {
   MaterialOption,
   SkillTier,
   WorkshopLevel,
-} from "@chang-mai/shared";
+} from "@cm-studio/shared";
 import { WorkshopFilter } from "../components/WorkshopFilter";
 import { CutLayoutSvg } from "../components/CutLayoutSvg";
 import { AssemblyDiagramSvg } from "../components/AssemblyDiagramSvg";

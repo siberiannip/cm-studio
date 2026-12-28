@@ -1,4 +1,4 @@
-# Chang Mai — Agent Entry Rules (Hybrid Boris × 9arm)
+# CM Studio — Agent Entry Rules (Hybrid Boris × 9arm)
 
 เว็บแอปคลังแบบเฟอร์นิเจอร์ไม้ไทย ปรับขนาด/วัสดุ คำนวณแผนตัดแผ่น (`122×244 cm`), BOQ Excel, คู่มือประกอบ 3D และ Popup คำนวณฟิสิกส์โครงสร้าง (Static Frontend-Only Monorepo: `packages/shared`, `apps/web` — deploy บน GitHub Pages).
 
@@ -17,7 +17,7 @@
 3. **Git Flow A & Parallel Worktrees**
    - ห้าม commit/push ตรงเข้า `main` (มี `.agents/hooks.json` + `scripts/safety-guard.mjs` กันไว้)
    - แตก branch `feat/` / `fix/` / `chore/` แล้วเปิด PR (squash merge)
-   - ถ้าต้องการทดลองหลายไอเดียพร้อมกันให้ใช้ `git worktree add ../chang-mai-<topic> -b feat/<topic>`
+   - ถ้าต้องการทดลองหลายไอเดียพร้อมกันให้ใช้ `git worktree add ../cm-studio-<topic> -b feat/<topic>`
 
 4. **Context & Token Hygiene**
    - ใช้ `/compact` เมื่อบทสนทนายาว แล้วกลับมาอ่าน `WIKI.md` ต่อ

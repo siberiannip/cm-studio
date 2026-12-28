@@ -1,4 +1,4 @@
-import type { SkillTier, TierPlan, WorkshopLevel } from "@chang-mai/shared";
+import type { SkillTier, TierPlan, WorkshopLevel } from "@cm-studio/shared";
 
 export interface WorkshopOption {
   value: WorkshopLevel;
