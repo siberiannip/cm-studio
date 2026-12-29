@@ -56,7 +56,10 @@ npm.cmd install
 cm-studio/
 ├── .agents/hooks.json                # PreToolUse command safety guardrail
 ├── .github/workflows/                # CI (PR) & Deploy to GitHub Pages (main)
-├── docs/DEPLOY.md                    # คู่มือ Deploy บน GitHub Pages ($0/เดือน)
+├── docs/
+│   ├── README.md                     # สารบัญเอกสารโปรเจกต์
+│   ├── DEPLOY.md                     # คู่มือ Deploy บน GitHub Pages ($0/เดือน)
+│   └── knowledge/                    # คลังความรู้งานไม้ (รองรับหลายแหล่งความรู้)
 ├── packages/shared/                  # Shared TS types, Zod schemas, default materials
 ├── scripts/
 │   ├── safety-guard.mjs              # บล็อกคำสั่งอันตราย (push main, force push, wipe)
@@ -75,6 +78,7 @@ cm-studio/
 ## เอกสารเพิ่มเติม & ข้อจำกัด
 
 - **การ Deploy:** ดูรายละเอียดที่ [docs/DEPLOY.md](docs/DEPLOY.md) (GitHub Pages Static Deploy)
+- **คลังความรู้งานไม้:** ดูแหล่งความรู้และคู่มือสังเคราะห์ที่ [docs/knowledge/README.md](docs/knowledge/README.md)
 - **บันทึกโปรเจกต์ / กติกา:** ดูรายละเอียดที่ [WIKI.md](WIKI.md)
 - **ราคาวัสดุ (THB):** เป็นค่าประมาณการเบื้องต้น (`reviewMeta.status: "draft"`) ควรตรวจสอบราคาจริงกับร้านค้าไม้ก่อนสั่งซื้อ
 - **ผลการคำนวณฟิสิกส์:** ใช้สมมติฐานวัสดุเนื้อเดียวกัน (Isotropic/Static) เพื่อช่วยประเมินเปรียบเทียบเบื้องต้น ไม่แทนการรับรองจากวิศวกรโครงสร้าง
