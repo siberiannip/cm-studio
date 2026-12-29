@@ -206,6 +206,7 @@ describe("Flat-pack kit pricing and order message", () => {
     });
 
     expect(dkPrice.totalMaxThb).toBeGreaterThanOrEqual(RECOMMENDED_MIN_TICKET_THB);
+    expect(dkPrice.netPriceThb).toBe(dkPrice.totalMaxThb);
     expect(dkPrice.isBelowRecommendedTicket).toBe(false);
 
     const msg = buildFlatPackOrderMessage({
@@ -217,12 +218,19 @@ describe("Flat-pack kit pricing and order message", () => {
       totalPieces: getTotalCutPieces(dkCustom.tierPlan.cutList),
       totalEdgeMeters: dkEdge.totalMeters,
       pricing: dkPrice,
+      customerName: "สมชาย ใจดี",
+      customerPhone: "081-234-5678",
+      shippingAddress: "123 ถนนสุขุมวิท กรุงเทพฯ",
+      paymentMethod: "โอนชำระผ่านธนาคาร / พร้อมเพย์",
     });
     expect(msg).toContain("cm");
     expect(msg).toContain("122×244 cm");
-    expect(msg).toContain("ปิดขอบ PVC รวม");
+    expect(msg).toContain("ราคาสุทธิ:");
+    expect(msg).toContain("สมชาย ใจดี");
+    expect(msg).toContain("123 ถนนสุขุมวิท กรุงเทพฯ");
+    expect(msg).toContain("โอนชำระผ่านธนาคาร / พร้อมเพย์");
     expect(msg).not.toContain("#/manual/");
-    expect(msg).not.toMatch(/ikea|shopee|tylko|opendesk|lalamove/i);
+    expect(msg).not.toMatch(/ikea|shopee|apple|tylko|opendesk|lalamove/i);
   });
 });
 

@@ -14,7 +14,6 @@ import {
   Play,
   RotateCcw,
   Ruler,
-  User,
   Wrench,
 } from "lucide-react";
 import type {
@@ -33,7 +32,6 @@ import {
   buildCoffeeTable3D,
   buildDesk3D,
   buildDoubleDoorCabinet3D,
-  buildHumanFigure160cm,
   buildOpenCabinet3D,
   buildShoeStorageBench3D,
   buildWallShelf3D,
@@ -67,7 +65,6 @@ interface AssemblyViewer3DProps {
   hideStepControls?: boolean;
   mode?: "assembly" | "showcase";
   cameraPreset?: ShowcaseCameraPreset;
-  showHumanDefault?: boolean;
 }
 
 export default function AssemblyViewer3D({
@@ -85,13 +82,11 @@ export default function AssemblyViewer3D({
   hideStepControls = false,
   mode = "assembly",
   cameraPreset = "iso",
-  showHumanDefault,
 }: AssemblyViewer3DProps) {
   const isShowcase = mode === "showcase";
   const containerRef = useRef<HTMLDivElement>(null);
   const [xray, setXray] = useState(false);
   const [showMeasures, setShowMeasures] = useState(true);
-  const [showHuman, setShowHuman] = useState(showHumanDefault ?? isShowcase);
   const [hasInteractiveParts, setHasInteractiveParts] = useState(false);
   const [interactiveKind, setInteractiveKind] = useState<"door" | "drawer" | null>(null);
   const [allInteractiveOpen, setAllInteractiveOpen] = useState(false);
@@ -101,7 +96,6 @@ export default function AssemblyViewer3D({
 
   const xrayRef = useRef(xray);
   const showMeasuresRef = useRef(showMeasures);
-  const showHumanRef = useRef(showHuman);
   const cameraPresetRef = useRef<ShowcaseCameraPreset>(cameraPreset);
   const presetDirtyRef = useRef(false);
   const toggleAllInteractiveRef = useRef<() => void>(() => {});
@@ -141,11 +135,6 @@ export default function AssemblyViewer3D({
   }, [showMeasures]);
 
   useEffect(() => {
-    showHumanRef.current = showHuman;
-    presetDirtyRef.current = isShowcase;
-  }, [showHuman, isShowcase]);
-
-  useEffect(() => {
     cameraPresetRef.current = cameraPreset;
     if (isShowcase) {
       presetDirtyRef.current = true;
@@ -177,38 +166,36 @@ export default function AssemblyViewer3D({
     const D = item.overallSizeMm.depthMm / 1000;
     const H = item.overallSizeMm.heightMm / 1000;
     const maxDim = Math.max(W, D, H, 0.4);
-    const isWallShelf = resolveModelKind(item) === "wall-shelf";
 
-    const getShowcasePose = (preset: ShowcaseCameraPreset, withHuman: boolean) => {
-      const frameH = withHuman ? Math.max(H, 1.62) : Math.max(H, 0.45);
-      const frameCenterX = withHuman ? -0.22 : 0;
-      const frameSpan = Math.max(W + (withHuman ? 0.85 : 0), D, frameH, 0.6);
+    const getShowcasePose = (preset: ShowcaseCameraPreset) => {
+      const frameH = Math.max(H, 0.42);
+      const frameSpan = Math.max(W, D, frameH, 0.45);
       if (preset === "front") {
         return {
-          pos: new THREE.Vector3(frameCenterX, frameH * 0.54, frameSpan * 1.62),
-          target: new THREE.Vector3(frameCenterX, frameH * 0.47, 0),
+          pos: new THREE.Vector3(0, frameH * 0.56, frameSpan * 1.72),
+          target: new THREE.Vector3(0, H / 2, 0),
         };
       }
       if (preset === "side") {
         return {
-          pos: new THREE.Vector3(frameCenterX + frameSpan * 1.62, frameH * 0.54, 0.02),
-          target: new THREE.Vector3(frameCenterX, frameH * 0.47, 0),
+          pos: new THREE.Vector3(frameSpan * 1.72, frameH * 0.56, 0.02),
+          target: new THREE.Vector3(0, H / 2, 0),
         };
       }
       if (preset === "open") {
         return {
-          pos: new THREE.Vector3(frameCenterX + frameSpan * 0.88, frameH * 0.72, frameSpan * 1.42),
-          target: new THREE.Vector3(frameCenterX, frameH * 0.46, 0),
+          pos: new THREE.Vector3(frameSpan * 0.96, frameH * 0.88, frameSpan * 1.48),
+          target: new THREE.Vector3(0, H / 2, 0),
         };
       }
       return {
-        pos: new THREE.Vector3(frameCenterX + frameSpan * 1.08, frameH * 0.78, frameSpan * 1.46),
-        target: new THREE.Vector3(frameCenterX, frameH * 0.47, 0),
+        pos: new THREE.Vector3(frameSpan * 1.28, frameH * 0.98, frameSpan * 1.52),
+        target: new THREE.Vector3(0, H / 2, 0),
       };
     };
 
     const initialPose = isShowcase
-      ? getShowcasePose(cameraPresetRef.current, showHumanRef.current)
+      ? getShowcasePose(cameraPresetRef.current)
       : {
           pos: new THREE.Vector3(maxDim * 1.48, maxDim * 1.12, maxDim * 1.68),
           target: new THREE.Vector3(0, H / 2, 0),
@@ -250,7 +237,7 @@ export default function AssemblyViewer3D({
 
     cameraResetRef.current = () => {
       const pose = isShowcase
-        ? getShowcasePose(cameraPresetRef.current, showHumanRef.current)
+        ? getShowcasePose(cameraPresetRef.current)
         : { pos: defaultCamPos, target: defaultTarget };
       camera.position.copy(pose.pos);
       controls.target.copy(pose.target);
@@ -291,13 +278,6 @@ export default function AssemblyViewer3D({
     shadowFloor.position.y = -0.001;
     shadowFloor.receiveShadow = true;
     scene.add(shadowFloor);
-
-    const humanGroup = isShowcase ? buildHumanFigure160cm() : null;
-    if (humanGroup) {
-      humanGroup.position.set(-(W / 2 + 0.44), 0, 0);
-      humanGroup.visible = showHumanRef.current;
-      scene.add(humanGroup);
-    }
 
     // Procedural wood textures tuned to selected material
     const woodSpec = resolveWoodVisualStyle(materialCode, palette?.front, palette?.side);
@@ -396,9 +376,6 @@ export default function AssemblyViewer3D({
     let disposed = false;
 
     const rootGroup = new THREE.Group();
-    if (isShowcase && isWallShelf && showHumanRef.current) {
-      rootGroup.position.y = 1.32;
-    }
     scene.add(rootGroup);
     let draco: DRACOLoader | null = null;
 
@@ -615,16 +592,9 @@ export default function AssemblyViewer3D({
       const curStage = stageRef.current;
 
       if (isShowcase) {
-        if (humanGroup) {
-          humanGroup.visible = showHumanRef.current;
-        }
-        if (isWallShelf) {
-          const targetY = showHumanRef.current ? 1.32 : 0;
-          rootGroup.position.y += (targetY - rootGroup.position.y) * 0.14;
-        }
         if (presetDirtyRef.current) {
           presetDirtyRef.current = false;
-          camGoal = getShowcasePose(cameraPresetRef.current, showHumanRef.current);
+          camGoal = getShowcasePose(cameraPresetRef.current);
         }
         if (camGoal) {
           camera.position.lerp(camGoal.pos, 0.12);
@@ -892,18 +862,6 @@ export default function AssemblyViewer3D({
         <div className="flex flex-wrap items-center gap-2">
           {isShowcase ? (
             <>
-              <button
-                type="button"
-                onClick={() => setShowHuman((prev) => !prev)}
-                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
-                  showHuman
-                    ? "border-wood-accent bg-wood-accent text-white"
-                    : "border-wood-border bg-wood-bg text-wood-text hover:bg-wood-soft"
-                }`}
-              >
-                <User className="h-3.5 w-3.5" aria-hidden="true" />
-                เทียบคน 160 cm
-              </button>
               {hasInteractiveParts && (
                 <button
                   type="button"

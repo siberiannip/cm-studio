@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, Info, RotateCcw, Ruler, ShieldPlus, SlidersHorizontal, Trees } from "lucide-react";
+import { AlertTriangle, Eye, Info, RotateCcw, Ruler, ShieldPlus, SlidersHorizontal, Trees } from "lucide-react";
 import type { DisplayUnit, LoadDuty, MaterialOption } from "@cm-studio/shared";
 import type { CustomizationState, EffectiveSizeBounds } from "../lib/customizer";
 import type { LoadCapacitySummary } from "../lib/loadCapacity";
@@ -16,6 +16,7 @@ interface FurnitureCustomizerProps {
   isCustomized: boolean;
   onChange: (next: CustomizationState) => void;
   onReset: () => void;
+  onOpenPreview?: () => void;
 }
 
 function fromDisplayVal(raw: number, unit: DisplayUnit): number {
@@ -32,6 +33,7 @@ export function FurnitureCustomizer({
   isCustomized,
   onChange,
   onReset,
+  onOpenPreview,
 }: FurnitureCustomizerProps) {
   const [drafts, setDrafts] = useState({
     widthMm: formatUnitValue(value.widthMm, unit),
@@ -299,6 +301,19 @@ export function FurnitureCustomizer({
                 </div>
               );
             })}
+          </div>
+        )}
+
+        {onOpenPreview && (
+          <div className="border-t border-wood-border/70 pt-4">
+            <button
+              type="button"
+              onClick={onOpenPreview}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-wood-border bg-wood-bg px-4 py-2.5 text-sm font-semibold text-wood-text transition hover:border-wood-accent/60 hover:bg-wood-soft sm:w-auto"
+            >
+              <Eye className="h-4 w-4 text-wood-accent-dark" aria-hidden="true" />
+              แสดงตัวอย่างสินค้า
+            </button>
           </div>
         )}
       </div>

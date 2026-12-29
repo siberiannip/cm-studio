@@ -1,18 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft } from "lucide-react";
-import type {
-  DisplayUnit,
-  FurnitureItem,
-  MaterialOption,
-} from "@cm-studio/shared";
+import type { FurnitureItem, MaterialOption } from "@cm-studio/shared";
 import { ActionableTabs } from "../components/ActionableTabs";
 import { FlatPackOrderModal } from "../components/FlatPackOrderModal";
 import { FurnitureCustomizer } from "../components/FurnitureCustomizer";
-import { ProductShowcaseGallery } from "../components/ProductShowcaseGallery";
+import { ProductPreviewModal } from "../components/ProductPreviewModal";
 import { applyCustomization, type CustomizationState } from "../lib/customizer";
 import { computeCutLayout } from "../lib/cutLayout";
 import { summarizeEdgeBanding } from "../lib/edgeBanding";
-import { formatOverallSize } from "../lib/format";
 import {
   buildAbsoluteShareUrl,
   buildFurnitureHash,
@@ -47,11 +42,11 @@ export function DetailPage({
   initialQuery,
   onBack,
 }: DetailPageProps) {
-  const [unit, setUnit] = useState<DisplayUnit>(item.defaultUnit);
   const [customization, setCustomization] = useState<CustomizationState>(() => ({
     ...resolveInitialCustomization(item, materials, initialQuery),
     joineryMode: "standard",
   }));
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [orderModalOpen, setOrderModalOpen] = useState(false);
 
   const defaultCustomization = useMemo(
@@ -64,7 +59,8 @@ export function DetailPage({
       ...resolveInitialCustomization(item, materials, initialQuery),
       joineryMode: "standard",
     });
-    setUnit(item.defaultUnit);
+    setPreviewOpen(false);
+    setOrderModalOpen(false);
     // Reset only when switching to a different furniture item
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item.id]);
@@ -137,7 +133,7 @@ export function DetailPage({
         กลับไปหน้าร้าน
       </button>
 
-      {/* Minimal Storefront Header */}
+      {/* Minimal Header (no size badge) */}
       <header className="rounded-2xl border border-wood-border bg-wood-surface p-5 sm:p-6">
         <h1 className="text-2xl font-bold text-wood-text sm:text-3xl">
           {displayItem.nameTh}
@@ -146,31 +142,9 @@ export function DetailPage({
         <p className="mt-2.5 max-w-3xl text-sm leading-relaxed text-wood-muted">
           {displayItem.summary}
         </p>
-
-        <div className="mt-4 flex flex-wrap gap-2 text-xs">
-          <span className="rounded-lg bg-wood-bg px-3 py-1.5 font-mono font-medium text-wood-text">
-            ขนาดรวม{" "}
-            {formatOverallSize(
-              displayItem.overallSizeMm.widthMm,
-              displayItem.overallSizeMm.depthMm,
-              displayItem.overallSizeMm.heightMm,
-              unit
-            )}
-          </span>
-        </div>
       </header>
 
-      {/* Interactive 3D Showcase Gallery (with 160 cm scale comparison) */}
-      <ProductShowcaseGallery
-        item={displayItem}
-        tierPlan={tierPlan}
-        palette={customized.palette}
-        screwsPerEdge={customized.screwsPerEdge}
-        materialCode={customized.selectedMaterial?.code ?? null}
-        loadDuty={customized.loadDuty}
-      />
-
-      {/* Customizer: Size, Wood Material, Load Duty */}
+      {/* Customizer: Size (cm only), Wood Material, Load Duty + Preview Button */}
       <FurnitureCustomizer
         value={{
           ...customization,
@@ -180,23 +154,33 @@ export function DetailPage({
           joineryMode: "standard",
         }}
         bounds={customized.bounds}
-        unit={unit}
+        unit="cm"
         materials={materials}
         loadCapacity={customized.loadCapacity}
         warnings={warnings}
         isCustomized={customized.isCustomized}
         onChange={(next) => setCustomization({ ...next, joineryMode: "standard" })}
         onReset={() => setCustomization(makeDefaultCustomization(item))}
+        onOpenPreview={() => setPreviewOpen(true)}
       />
 
-      {/* Cut List + Materials & Price + Buy Now */}
+      {/* Cut List (cm) + Materials & Net Price + Order Button */}
       <ActionableTabs
         item={displayItem}
         tierPlan={tierPlan}
-        unit={unit}
-        onUnitChange={setUnit}
         edgeSummary={edgeSummary}
         onBuyNow={() => setOrderModalOpen(true)}
+      />
+
+      <ProductPreviewModal
+        open={previewOpen}
+        onClose={() => setPreviewOpen(false)}
+        item={displayItem}
+        tierPlan={tierPlan}
+        palette={customized.palette}
+        screwsPerEdge={customized.screwsPerEdge}
+        materialCode={customized.selectedMaterial?.code ?? null}
+        loadDuty={customized.loadDuty}
       />
 
       <FlatPackOrderModal
@@ -204,7 +188,7 @@ export function DetailPage({
         onClose={() => setOrderModalOpen(false)}
         item={displayItem}
         tierPlan={tierPlan}
-        unit={unit}
+        unit="cm"
         selectedMaterial={customized.selectedMaterial}
         loadDuty={customized.loadDuty}
         joineryMode="standard"

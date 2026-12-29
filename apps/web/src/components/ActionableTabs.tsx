@@ -1,15 +1,12 @@
 import { useMemo, useState } from "react";
 import { Package, Scissors, ShoppingCart } from "lucide-react";
-import type {
-  DisplayUnit,
-  FurnitureItem,
-  TierPlan,
-} from "@cm-studio/shared";
+import type { FurnitureItem, TierPlan } from "@cm-studio/shared";
 import { getPartCode } from "../lib/customizer";
 import { inferEdgeBanding, type EdgeBandingSummary } from "../lib/edgeBanding";
 import {
-  formatBudgetRange,
+  calculateBudget,
   formatPartDimensions,
+  formatThb,
   getTotalCutPieces,
   SHOPPING_CATEGORY_LABELS,
 } from "../lib/format";
@@ -19,8 +16,6 @@ export type StorefrontTabKey = "cutlist" | "shopping";
 interface ActionableTabsProps {
   item: FurnitureItem;
   tierPlan: TierPlan;
-  unit: DisplayUnit;
-  onUnitChange: (unit: DisplayUnit) => void;
   edgeSummary?: EdgeBandingSummary;
   onBuyNow: () => void;
 }
@@ -28,13 +23,15 @@ interface ActionableTabsProps {
 export function ActionableTabs({
   item,
   tierPlan,
-  unit,
-  onUnitChange,
   edgeSummary,
   onBuyNow,
 }: ActionableTabsProps) {
   const [activeTab, setActiveTab] = useState<StorefrontTabKey>("cutlist");
   const totalPieces = useMemo(() => getTotalCutPieces(tierPlan.cutList), [tierPlan.cutList]);
+  const budget = useMemo(
+    () => calculateBudget(tierPlan.shoppingList),
+    [tierPlan.shoppingList]
+  );
 
   return (
     <section className="rounded-2xl border border-wood-border bg-wood-surface p-4 sm:p-5">
@@ -71,37 +68,17 @@ export function ActionableTabs({
           </button>
         </div>
 
-        <div className="no-print flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg border border-wood-border bg-wood-bg p-0.5 text-xs font-semibold">
-            {(["mm", "cm"] as DisplayUnit[]).map((u) => (
-              <button
-                key={u}
-                type="button"
-                onClick={() => onUnitChange(u)}
-                aria-pressed={unit === u}
-                className={`rounded-md px-2.5 py-1 transition ${
-                  unit === u
-                    ? "bg-wood-surface text-wood-accent-dark shadow-xs"
-                    : "text-wood-muted hover:text-wood-text"
-                }`}
-              >
-                {u}
-              </button>
-            ))}
-          </div>
-
-          <button
-            type="button"
-            onClick={onBuyNow}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-wood-accent px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-wood-accent-dark sm:text-sm"
-          >
-            <Package className="h-4 w-4" aria-hidden="true" />
-            สั่งซื้อ
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={onBuyNow}
+          className="no-print inline-flex items-center justify-center gap-1.5 rounded-xl bg-wood-accent px-5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-wood-accent-dark sm:text-sm"
+        >
+          <Package className="h-4 w-4" aria-hidden="true" />
+          สั่งซื้อ
+        </button>
       </div>
 
-      {/* Cut List Tab */}
+      {/* Cut List Tab (cm only) */}
       {activeTab === "cutlist" && (
         <div className="space-y-3">
           <div className="overflow-x-auto">
@@ -135,7 +112,7 @@ export function ActionableTabs({
                       </td>
                       <td className="px-3 py-2.5 text-wood-muted">{part.material}</td>
                       <td className="px-3 py-2.5 font-mono text-xs text-wood-text">
-                        {formatPartDimensions(part.widthMm, part.lengthMm, part.thicknessMm, unit)}
+                        {formatPartDimensions(part.widthMm, part.lengthMm, part.thicknessMm, "cm")}
                       </td>
                       <td className="px-3 py-2.5 text-center font-semibold text-wood-accent-dark">
                         {part.qty}
@@ -160,7 +137,7 @@ export function ActionableTabs({
         </div>
       )}
 
-      {/* Shopping List Tab */}
+      {/* Shopping List Tab (single max net price) */}
       {activeTab === "shopping" && (
         <div className="space-y-3">
           <div className="overflow-x-auto">
@@ -171,7 +148,7 @@ export function ActionableTabs({
                   <th className="px-3 py-2 font-semibold">หมวด</th>
                   <th className="px-3 py-2 font-semibold">สเปก</th>
                   <th className="px-3 py-2 text-center font-semibold">จำนวน</th>
-                  <th className="py-2 pl-3 text-right font-semibold">ราคาวัสดุ (THB)</th>
+                  <th className="py-2 pl-3 text-right font-semibold">ราคาสุทธิ (บาท)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-wood-border/60">
@@ -191,11 +168,24 @@ export function ActionableTabs({
                       {s.qty} {s.unit}
                     </td>
                     <td className="py-2.5 pl-3 text-right font-medium text-wood-text">
-                      {formatBudgetRange(s.priceMinThb * s.qty, s.priceMaxThb * s.qty)}
+                      {formatThb(s.priceMaxThb * s.qty)}
                     </td>
                   </tr>
                 ))}
               </tbody>
+              <tfoot>
+                <tr className="border-t-2 border-wood-border bg-wood-soft/40">
+                  <td
+                    colSpan={4}
+                    className="py-2.5 pr-3 text-right text-xs font-bold text-wood-text sm:text-sm"
+                  >
+                    รวมค่าวัสดุและอุปกรณ์ (ยอดสุทธิ)
+                  </td>
+                  <td className="py-2.5 pl-3 text-right text-sm font-bold text-wood-accent-dark sm:text-base">
+                    {formatThb(budget.maxThb)}
+                  </td>
+                </tr>
+              </tfoot>
             </table>
           </div>
           <p className="text-[11px] text-wood-muted">{item.reviewMeta.priceDisclaimer}</p>

@@ -11,8 +11,8 @@ import { summarizeEdgeBanding } from "../lib/edgeBanding";
 import { estimateFlatPackKitPrice } from "../lib/flatPackPricing";
 import {
   calculateBudget,
-  formatBudgetRange,
   formatOverallSize,
+  formatThb,
   getTotalCutPieces,
 } from "../lib/format";
 
@@ -205,8 +205,6 @@ function ScaleThumb160cm({ item }: { item: FurnitureItem }) {
     item.slug === "wall-shelf"
       ? groundY - 1320 * pxPerMm - itemH
       : groundY - itemH;
-  const wCm = (item.overallSizeMm.widthMm / 10).toFixed(0);
-  const hCm = (item.overallSizeMm.heightMm / 10).toFixed(0);
 
   return (
     <svg
@@ -215,11 +213,7 @@ function ScaleThumb160cm({ item }: { item: FurnitureItem }) {
       aria-hidden="true"
     >
       <line x1="18" y1={groundY} x2="166" y2={groundY} stroke="#c8b8a6" strokeWidth="1.2" />
-      {/* 160 cm silhouette */}
-      <line x1="34" y1={groundY} x2="34" y2={groundY - 76} stroke="#8c7a68" strokeWidth="1" strokeDasharray="2 2" />
-      <text x="34" y={groundY - 80} textAnchor="middle" fontSize="7" fill="#6b5b4b" fontWeight="600">
-        160 cm
-      </text>
+      {/* Clean label-free human silhouette */}
       <circle cx="56" cy={groundY - 70} r="5.5" fill="#a69b8e" />
       <rect x="49" y={groundY - 63} width="14" height="27" rx="5" fill="#a69b8e" />
       <rect x="50.5" y={groundY - 37} width="4.5" height="37" rx="2" fill="#a69b8e" />
@@ -236,16 +230,6 @@ function ScaleThumb160cm({ item }: { item: FurnitureItem }) {
         stroke="#6c431d"
         strokeWidth="1.3"
       />
-      <text
-        x={itemX + itemW / 2}
-        y={Math.max(12, itemY - 4)}
-        textAnchor="middle"
-        fontSize="7"
-        fill="#5b3b18"
-        fontWeight="700"
-      >
-        {wCm}×{hCm} cm
-      </text>
     </svg>
   );
 }
@@ -373,14 +357,14 @@ export function CatalogPage({
                 item.overallSizeMm.widthMm,
                 item.overallSizeMm.depthMm,
                 item.overallSizeMm.heightMm,
-                item.defaultUnit
+                "cm"
               )}
             </span>
           </div>
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="font-semibold text-wood-accent-dark">
-              ราคาประมาณการ {formatBudgetRange(kitPrice.totalMinThb, kitPrice.totalMaxThb)}
+              ราคาประมาณการ {formatThb(kitPrice.netPriceThb)}
             </span>
           </div>
         </div>
@@ -407,11 +391,11 @@ export function CatalogPage({
             CM Studio
           </p>
           <h1 className="mt-3 text-2xl font-bold tracking-tight text-wood-text sm:text-3xl">
-            เฟอร์นิเจอร์ไม้พร้อมประกอบ สั่งปรับขนาดได้
+            เฟอร์นิเจอร์ไม้พร้อมประกอบ
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-wood-muted">
-            เลือกแบบที่ชอบ ปรับขนาดและชนิดไม้ตามพื้นที่จริง
-            ตัดแผ่น ปิดขอบ และเจาะรูนำพร้อมประกอบได้ง่ายด้วยไขควง ตลับเมตร และกาวงานไม้
+            เลือกแบบที่ชอบ ปรับขนาดและเลือกชนิดไม้ให้พอดีกับพื้นที่จริง
+            ประกอบเองได้ง่าย ใครๆ ก็ทำได้
           </p>
         </div>
       </section>

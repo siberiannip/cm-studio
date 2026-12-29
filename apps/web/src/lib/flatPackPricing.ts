@@ -4,7 +4,7 @@ import type {
   LoadDuty,
   MaterialOption,
 } from "@cm-studio/shared";
-import { formatBudgetRange, formatOverallSize } from "./format";
+import { formatOverallSize, formatThb } from "./format";
 
 export const RECOMMENDED_MIN_TICKET_THB = 3500;
 export const FLOOR_MARGIN_THB = 1200;
@@ -24,6 +24,7 @@ export interface FlatPackPriceEstimate {
   processingMaxThb: number;
   totalMinThb: number;
   totalMaxThb: number;
+  netPriceThb: number;
   isBelowRecommendedTicket: boolean;
 }
 
@@ -61,6 +62,7 @@ export function estimateFlatPackKitPrice(
     processingMaxThb: totalMaxThb - materialMaxThb,
     totalMinThb,
     totalMaxThb,
+    netPriceThb: totalMaxThb,
     isBelowRecommendedTicket: totalMaxThb < RECOMMENDED_MIN_TICKET_THB,
   };
 }
@@ -75,6 +77,10 @@ export interface FlatPackOrderMessageInput {
   totalPieces: number;
   totalEdgeMeters: number;
   pricing: FlatPackPriceEstimate;
+  customerName?: string;
+  customerPhone?: string;
+  shippingAddress?: string;
+  paymentMethod?: string;
   assembly3dUrl?: string;
 }
 
@@ -94,20 +100,31 @@ export function buildFlatPackOrderMessage(
       ? `วัสดุตามแบบ (${thickness} mm)`
       : "วัสดุตามแบบมาตรฐาน";
   const dutyLabel =
-    input.loadDuty === "heavy" ? "เสริมแรง (heavy)" : "ปกติ (normal)";
-  const priceLabel = formatBudgetRange(
-    input.pricing.totalMinThb,
-    input.pricing.totalMaxThb
-  );
+    input.loadDuty === "heavy" ? "รับน้ำหนักสูง" : "ใช้งานทั่วไป";
 
-  return [
-    "สเปกสั่งตัดชุดเฟอร์นิเจอร์พร้อมประกอบ (CM Studio)",
+  const lines = [
+    "คำสั่งซื้อเฟอร์นิเจอร์พร้อมประกอบ (CM Studio)",
     `• แบบ: ${input.item.nameTh}`,
     `• ขนาดรวม: ${sizeLabel}`,
-    `• วัสดุ: ${materialLabel}`,
+    `• ชนิดไม้: ${materialLabel}`,
     `• ระดับรับน้ำหนัก: ${dutyLabel}`,
     `• ปริมาณงานตัด: ${input.totalPieces} ชิ้น / ${input.totalSheets} แผ่น (122×244 cm)`,
     `• ปิดขอบ PVC รวม: ${input.totalEdgeMeters.toFixed(1)} เมตร`,
-    `• ราคาสุทธิประมาณการ: ${priceLabel} (ยังไม่รวมค่าขนส่งตามระยะจริง · ยืนยันยอดจริงก่อนโอน)`,
-  ].join("\n");
+    `• ราคาสุทธิ: ${formatThb(input.pricing.netPriceThb)} บาท (ยังไม่รวมค่าขนส่งตามระยะจริง · ยืนยันยอดจริงก่อนโอน)`,
+  ];
+
+  const name = input.customerName?.trim();
+  const phone = input.customerPhone?.trim();
+  const address = input.shippingAddress?.trim();
+  const payment = input.paymentMethod?.trim();
+
+  if (name || phone || address || payment) {
+    lines.push("");
+    if (name) lines.push(`• ผู้รับ: ${name}`);
+    if (phone) lines.push(`• เบอร์โทร: ${phone}`);
+    if (address) lines.push(`• ที่อยู่จัดส่ง: ${address}`);
+    if (payment) lines.push(`• วิธีชำระเงิน: ${payment}`);
+  }
+
+  return lines.join("\n");
 }

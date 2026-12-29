@@ -2,13 +2,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   Check,
+  CheckCircle2,
   Copy,
   Download,
   ExternalLink,
   FileSpreadsheet,
-  Package,
   QrCode,
-  X,
 } from "lucide-react";
 import type {
   DisplayUnit,
@@ -27,8 +26,8 @@ import {
 } from "../lib/flatPackPricing";
 import {
   calculateBudget,
-  formatBudgetRange,
   formatOverallSize,
+  formatThb,
   getTotalCutPieces,
 } from "../lib/format";
 import type { LoadCapacitySummary } from "../lib/loadCapacity";
@@ -48,6 +47,11 @@ interface FlatPackOrderModalProps {
   assembly3dUrl: string;
 }
 
+const PAYMENT_OPTIONS = [
+  "โอนชำระผ่านธนาคาร / พร้อมเพย์",
+  "มัดจำ 50% เมื่อยืนยันแบบ",
+] as const;
+
 export function FlatPackOrderModal({
   open,
   onClose,
@@ -62,6 +66,11 @@ export function FlatPackOrderModal({
   edgeSummary,
   assembly3dUrl,
 }: FlatPackOrderModalProps) {
+  const [step, setStep] = useState<"review" | "confirmed">("review");
+  const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
+  const [shippingAddress, setShippingAddress] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<string>(PAYMENT_OPTIONS[0]);
   const [qrSvg, setQrSvg] = useState<string | null>(null);
   const [qrError, setQrError] = useState(false);
   const [copiedSpec, setCopiedSpec] = useState(false);
@@ -105,7 +114,10 @@ export function FlatPackOrderModal({
         totalPieces,
         totalEdgeMeters: edgeSummary.totalMeters,
         pricing,
-        assembly3dUrl,
+        customerName,
+        customerPhone,
+        shippingAddress,
+        paymentMethod,
       }),
     [
       item,
@@ -117,9 +129,20 @@ export function FlatPackOrderModal({
       totalPieces,
       edgeSummary.totalMeters,
       pricing,
-      assembly3dUrl,
+      customerName,
+      customerPhone,
+      shippingAddress,
+      paymentMethod,
     ]
   );
+
+  useEffect(() => {
+    if (open) {
+      setStep("review");
+      setCopiedSpec(false);
+      setCopiedLink(false);
+    }
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -131,7 +154,7 @@ export function FlatPackOrderModal({
   }, [open, onClose]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || step !== "confirmed") return;
     let cancelled = false;
     setQrError(false);
 
@@ -141,7 +164,7 @@ export function FlatPackOrderModal({
         const svg = await QRCode.toString(assembly3dUrl, {
           type: "svg",
           margin: 1,
-          width: 180,
+          width: 164,
           color: { dark: "#2b1d12", light: "#ffffff" },
         });
         if (!cancelled) setQrSvg(svg);
@@ -156,7 +179,7 @@ export function FlatPackOrderModal({
     return () => {
       cancelled = true;
     };
-  }, [open, assembly3dUrl]);
+  }, [open, step, assembly3dUrl]);
 
   if (!open) return null;
 
@@ -213,7 +236,7 @@ export function FlatPackOrderModal({
 
   return (
     <div
-      className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 backdrop-blur-[1px] sm:p-5"
+      className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 backdrop-blur-sm sm:p-5"
       onClick={onClose}
       role="presentation"
     >
@@ -221,117 +244,173 @@ export function FlatPackOrderModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="flatpack-modal-title"
-        className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-wood-border bg-wood-surface p-4 shadow-xl sm:p-6"
+        className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-wood-border/80 bg-wood-surface shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-wood-border pb-3.5">
-          <div className="space-y-1">
-            <h2
-              id="flatpack-modal-title"
-              className="flex items-center gap-2 text-base font-bold text-wood-text sm:text-lg"
-            >
-              <Package className="h-5 w-5 text-wood-accent" aria-hidden="true" />
-              สรุปคำสั่งซื้อชุดพร้อมประกอบ
-            </h2>
-            <p className="text-xs text-wood-muted">
-              {item.nameTh} · {sizeLabelCm}
-              {selectedMaterial ? ` · ${selectedMaterial.nameTh} (${selectedMaterial.thicknessMm} mm)` : ""}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="ปิดหน้าต่างสั่งตัดครบชุด"
-            className="rounded-xl border border-wood-border bg-wood-bg p-1.5 text-wood-muted transition hover:bg-wood-soft hover:text-wood-text"
+        {/* Minimal Header (no X button) */}
+        <div className="border-b border-wood-border/70 px-6 py-4">
+          <h2
+            id="flatpack-modal-title"
+            className="flex items-center gap-2 text-lg font-bold text-wood-text"
           >
-            <X className="h-4.5 w-4.5" aria-hidden="true" />
-          </button>
+            {step === "confirmed" && (
+              <CheckCircle2 className="h-5 w-5 text-emerald-600" aria-hidden="true" />
+            )}
+            {step === "review" ? "สรุปคำสั่งซื้อ" : "สร้างสรุปคำสั่งซื้อเรียบร้อย"}
+          </h2>
         </div>
 
         {/* Body */}
-        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[1.4fr_1fr]">
-          {/* Left: Spec & Estimated Price */}
-          <div className="space-y-3.5">
-            <div className="flex flex-wrap gap-1.5 text-xs">
-              <span className="rounded-lg bg-wood-bg px-2.5 py-1 font-medium text-wood-text">
-                {totalPieces} ชิ้น / {cutLayout.totalSheets} แผ่น (122×244 cm)
-              </span>
-              <span className="rounded-lg bg-wood-bg px-2.5 py-1 font-medium text-wood-text">
-                ปิดขอบ PVC ~{edgeSummary.totalMeters.toFixed(1)} เมตร
-              </span>
-              <span className="rounded-lg bg-wood-bg px-2.5 py-1 font-medium text-wood-text">
-                {joineryMode === "craft" ? "โหมดประณีต" : "โหมดมาตรฐาน"}
-              </span>
-            </div>
-
-            <div className="rounded-xl border border-wood-border bg-wood-soft/60 p-3.5">
-              <p className="text-xs text-wood-muted">ราคาสุทธิประมาณการ</p>
-              <p className="mt-0.5 text-xl font-bold text-wood-accent-dark">
-                {formatBudgetRange(pricing.totalMinThb, pricing.totalMaxThb)}
-              </p>
-              <div className="mt-2 space-y-0.5 text-[11px] text-wood-muted">
-                <p>
-                  • ค่าวัสดุและฟิตติ้งประมาณ:{" "}
-                  {formatBudgetRange(pricing.materialMinThb, pricing.materialMaxThb)}
-                </p>
-                <p>
-                  • ค่าตัดแผ่น ปิดขอบ เจาะนำ แพ็ก และจัดการ:{" "}
-                  {formatBudgetRange(pricing.processingMinThb, pricing.processingMaxThb)}
-                </p>
+        {step === "review" ? (
+          <div className="space-y-5 px-6 py-5">
+            {/* 1. Selected Product Spec */}
+            <section className="space-y-2.5 rounded-2xl border border-wood-border/80 bg-wood-bg/60 p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-sm font-bold text-wood-text">{item.nameTh}</p>
+                  <p className="text-xs text-wood-muted">{item.nameEn}</p>
+                </div>
+                <span className="text-xs font-medium text-wood-muted">
+                  {loadDuty === "heavy" ? "รับน้ำหนักสูง" : "ใช้งานทั่วไป"}
+                </span>
               </div>
-              <p className="mt-2 text-[11px] font-medium text-wood-accent-dark">
-                ยังไม่รวมค่าขนส่งตามระยะจริง (กทม./ปริมณฑล) · ยืนยันยอดจริงก่อนโอน
+              <dl className="grid grid-cols-1 gap-1.5 border-t border-wood-border/60 pt-2.5 text-xs sm:grid-cols-2">
+                <div>
+                  <dt className="text-wood-muted">ขนาด</dt>
+                  <dd className="font-mono font-semibold text-wood-text">{sizeLabelCm}</dd>
+                </div>
+                <div>
+                  <dt className="text-wood-muted">ชนิดไม้</dt>
+                  <dd className="font-semibold text-wood-text">
+                    {selectedMaterial
+                      ? `${selectedMaterial.nameTh} (${selectedMaterial.thicknessMm} mm)`
+                      : "ตามแบบมาตรฐาน"}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+
+            {/* 2. Delivery & Payment */}
+            <section className="space-y-3">
+              <h3 className="text-xs font-bold text-wood-text">
+                ข้อมูลจัดส่งและวิธีชำระเงิน
+              </h3>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label className="block space-y-1">
+                  <span className="text-xs text-wood-muted">ชื่อผู้รับ</span>
+                  <input
+                    type="text"
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    placeholder="ชื่อ–นามสกุล"
+                    className="w-full rounded-xl border border-wood-border bg-wood-bg/50 px-3 py-2 text-sm text-wood-text focus:border-wood-accent focus:outline-none"
+                  />
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-xs text-wood-muted">เบอร์โทรศัพท์</span>
+                  <input
+                    type="tel"
+                    value={customerPhone}
+                    onChange={(e) => setCustomerPhone(e.target.value)}
+                    placeholder="08X-XXX-XXXX"
+                    className="w-full rounded-xl border border-wood-border bg-wood-bg/50 px-3 py-2 text-sm text-wood-text focus:border-wood-accent focus:outline-none"
+                  />
+                </label>
+              </div>
+              <label className="block space-y-1">
+                <span className="text-xs text-wood-muted">ที่อยู่จัดส่ง</span>
+                <textarea
+                  rows={2}
+                  value={shippingAddress}
+                  onChange={(e) => setShippingAddress(e.target.value)}
+                  placeholder="บ้านเลขที่ ถนน แขวง/ตำบล เขต/อำเภอ จังหวัด รหัสไปรษณีย์"
+                  className="w-full rounded-xl border border-wood-border bg-wood-bg/50 px-3 py-2 text-sm text-wood-text focus:border-wood-accent focus:outline-none"
+                />
+              </label>
+
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {PAYMENT_OPTIONS.map((opt) => {
+                  const active = paymentMethod === opt;
+                  return (
+                    <label
+                      key={opt}
+                      className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-medium transition ${
+                        active
+                          ? "border-wood-accent bg-wood-soft/80 text-wood-accent-dark"
+                          : "border-wood-border bg-wood-bg/40 text-wood-text hover:bg-wood-bg"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="paymentMethod"
+                        checked={active}
+                        onChange={() => setPaymentMethod(opt)}
+                        className="accent-wood-accent"
+                      />
+                      <span>{opt}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* 3. Single Net Price */}
+            <section className="rounded-2xl bg-wood-soft/60 px-4 py-3.5">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-sm font-semibold text-wood-text">ราคาสุทธิ</span>
+                <span className="text-2xl font-bold text-wood-accent-dark">
+                  {formatThb(pricing.netPriceThb)}
+                </span>
+              </div>
+              <p className="mt-1 text-[11px] text-wood-muted">
+                ยังไม่รวมค่าขนส่งตามระยะจริง · ยืนยันยอดและกำหนดส่งก่อนชำระเงิน
               </p>
-            </div>
+            </section>
 
             {pricing.isBelowRecommendedTicket && (
               <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
                 <p className="leading-relaxed">
-                  <strong>หมายเหตุความคุ้มค่าส่ง:</strong> ชิ้นงานนี้ราคาต่ำกว่า 3,500 บาท
-                  ค่าขนส่งอาจคิดเป็นสัดส่วนสูงเมื่อเทียบกับตัวชิ้นงาน
-                  แนะนำสั่งรวมหลายชิ้นในออเดอร์เดียว หรือดาวน์โหลด BOQ ไปสั่งตัดที่ร้านไม้ใกล้บ้านครับ
+                  ชิ้นงานนี้ราคาต่ำกว่า 3,500 บาท ค่าขนส่งอาจคิดเป็นสัดส่วนสูงเมื่อเทียบกับตัวสินค้า
+                  แนะนำสั่งรวมหลายชิ้นในออเดอร์เดียว
                 </p>
               </div>
             )}
+          </div>
+        ) : (
+          <div className="space-y-4 px-6 py-5">
+            <p className="text-xs leading-relaxed text-wood-muted">
+              คัดลอกข้อความด้านล่างส่งกลับมาที่ทางร้านเพื่อยืนยันคิวผลิตกับโรงไม้
+              หรือดาวน์โหลดไฟล์ BOQ เพื่อแนบประกอบได้ทันที
+            </p>
 
-            <div className="space-y-1.5">
-              <label
-                htmlFor="flatpack-order-message"
-                className="text-xs font-semibold text-wood-text"
-              >
-                สรุปสเปกสำหรับคัดลอกส่งแชท / ร้านตัด
-              </label>
-              <textarea
-                id="flatpack-order-message"
-                ref={textareaRef}
-                readOnly
-                value={orderMessage}
-                rows={7}
-                className="w-full rounded-xl border border-wood-border bg-wood-bg/70 p-2.5 font-mono text-[11px] leading-relaxed text-wood-text focus:border-wood-accent focus:outline-none"
-              />
-            </div>
+            <textarea
+              ref={textareaRef}
+              readOnly
+              value={orderMessage}
+              rows={9}
+              className="w-full rounded-xl border border-wood-border bg-wood-bg/70 p-3 font-mono text-[11px] leading-relaxed text-wood-text focus:border-wood-accent focus:outline-none"
+            />
 
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() => void copyText(orderMessage, "spec")}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-wood-accent px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-wood-accent-dark"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-wood-accent px-4 py-2 text-xs font-semibold text-white transition hover:bg-wood-accent-dark"
               >
                 {copiedSpec ? (
                   <Check className="h-3.5 w-3.5" aria-hidden="true" />
                 ) : (
                   <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                 )}
-                {copiedSpec ? "คัดลอกสเปกแล้ว" : "คัดลอกสเปกสั่งตัด"}
+                {copiedSpec ? "คัดลอกสเปกแล้ว" : "คัดลอกสเปกคำสั่งซื้อ"}
               </button>
 
               <button
                 type="button"
                 disabled={exportingExcel}
                 onClick={() => void handleExportExcel()}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900 transition hover:bg-emerald-100 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-900 transition hover:bg-emerald-100 disabled:opacity-50"
               >
                 <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
                 {exportingExcel ? "กำลังสร้าง..." : "ดาวน์โหลด BOQ (.xlsx)"}
@@ -342,74 +421,103 @@ export function FlatPackOrderModal({
                   href={contactUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-sky-300 bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-900 transition hover:bg-sky-100"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-sky-300 bg-sky-50 px-3.5 py-2 text-xs font-semibold text-sky-900 transition hover:bg-sky-100"
                 >
                   <ExternalLink className="h-3.5 w-3.5 text-sky-700" aria-hidden="true" />
-                  ส่งสเปกสั่งตัดทางแชท
+                  ส่งคำสั่งซื้อทางแชท
                 </a>
               )}
             </div>
-          </div>
 
-          {/* Right: QR Code for 3D Assembly Guide */}
-          <div className="flex flex-col items-center justify-between gap-3 rounded-xl border border-wood-border bg-wood-bg/50 p-4 text-center">
-            <div className="space-y-1">
-              <p className="inline-flex items-center gap-1.5 text-xs font-bold text-wood-text">
+            {/* Temporary collapsible Box QR for owner testing */}
+            <details className="rounded-2xl border border-wood-border bg-wood-bg/40 p-3.5">
+              <summary className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-wood-text">
                 <QrCode className="h-4 w-4 text-wood-accent" aria-hidden="true" />
                 QR คู่มือประกอบ 3D (สำหรับแนบในกล่องสินค้า)
-              </p>
-              <p className="text-[11px] text-wood-muted">
-                สแกนเพื่อเปิดหน้าคู่มือประกอบทีละขั้นตอน ตรงสเปก {sizeLabelCm}
-              </p>
-            </div>
-
-            <div className="flex h-[200px] w-[200px] items-center justify-center rounded-xl border border-wood-border bg-white p-2 shadow-xs">
-              {qrDataUri ? (
-                <img
-                  src={qrDataUri}
-                  alt={`QR Code คู่มือประกอบ 3D ${item.nameTh}`}
-                  width={180}
-                  height={180}
-                  className="h-[180px] w-[180px]"
-                />
-              ) : qrError ? (
-                <p className="px-3 text-xs text-rose-700">
-                  ไม่สามารถสร้าง QR Code ได้ กรุณาใช้ปุ่มคัดลอกลิงก์แทน
-                </p>
-              ) : (
-                <p className="text-xs text-wood-muted">กำลังสร้าง QR Code...</p>
-              )}
-            </div>
-
-            <div className="w-full space-y-1.5">
-              <p className="truncate rounded-lg border border-wood-border/80 bg-wood-surface px-2.5 py-1.5 font-mono text-[10px] text-wood-muted">
-                {assembly3dUrl}
-              </p>
-              <div className="flex flex-wrap justify-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => void copyText(assembly3dUrl, "link")}
-                  className="inline-flex items-center gap-1 rounded-lg border border-wood-border bg-wood-surface px-2.5 py-1.5 text-xs font-semibold text-wood-text transition hover:bg-wood-soft"
-                >
-                  {copiedLink ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+              </summary>
+              <div className="mt-3 flex flex-col items-center gap-2.5">
+                <div className="flex h-[180px] w-[180px] items-center justify-center rounded-xl border border-wood-border bg-white p-2">
+                  {qrDataUri ? (
+                    <img
+                      src={qrDataUri}
+                      alt={`QR คู่มือประกอบ 3D ${item.nameTh}`}
+                      width={164}
+                      height={164}
+                      className="h-[164px] w-[164px]"
+                    />
+                  ) : qrError ? (
+                    <p className="px-2 text-center text-xs text-rose-700">
+                      ไม่สามารถสร้าง QR ได้
+                    </p>
                   ) : (
-                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                    <p className="text-xs text-wood-muted">กำลังสร้าง QR...</p>
                   )}
-                  {copiedLink ? "คัดลอกลิงก์แล้ว" : "คัดลอกลิงก์ 3D"}
-                </button>
-                <button
-                  type="button"
-                  disabled={!qrSvg}
-                  onClick={handleDownloadQrSvg}
-                  className="inline-flex items-center gap-1 rounded-lg border border-wood-border bg-wood-surface px-2.5 py-1.5 text-xs font-semibold text-wood-text transition hover:bg-wood-soft disabled:opacity-40"
-                >
-                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                  ดาวน์โหลด QR (.svg)
-                </button>
+                </div>
+                <div className="flex flex-wrap justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void copyText(assembly3dUrl, "link")}
+                    className="inline-flex items-center gap-1 rounded-lg border border-wood-border bg-wood-surface px-2.5 py-1.5 text-xs font-semibold text-wood-text hover:bg-wood-soft"
+                  >
+                    {copiedLink ? (
+                      <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    {copiedLink ? "คัดลอกลิงก์แล้ว" : "คัดลอกลิงก์คู่มือ"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!qrSvg}
+                    onClick={handleDownloadQrSvg}
+                    className="inline-flex items-center gap-1 rounded-lg border border-wood-border bg-wood-surface px-2.5 py-1.5 text-xs font-semibold text-wood-text hover:bg-wood-soft disabled:opacity-40"
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    ดาวน์โหลด QR (.svg)
+                  </button>
+                </div>
               </div>
-            </div>
+            </details>
           </div>
+        )}
+
+        {/* Footer: EXACTLY 2 buttons bottom-right */}
+        <div className="flex items-center justify-end gap-2 border-t border-wood-border/70 px-6 py-4">
+          {step === "review" ? (
+            <>
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-xl border border-wood-border bg-wood-bg px-4 py-2 text-sm font-semibold text-wood-text transition hover:bg-wood-soft"
+              >
+                ยกเลิก
+              </button>
+              <button
+                type="button"
+                onClick={() => setStep("confirmed")}
+                className="rounded-xl bg-wood-accent px-5 py-2 text-sm font-semibold text-white transition hover:bg-wood-accent-dark"
+              >
+                ยืนยัน
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => setStep("review")}
+                className="rounded-xl border border-wood-border bg-wood-bg px-4 py-2 text-sm font-semibold text-wood-text transition hover:bg-wood-soft"
+              >
+                กลับแก้ไข
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-xl bg-wood-accent px-5 py-2 text-sm font-semibold text-white transition hover:bg-wood-accent-dark"
+              >
+                เสร็จสิ้น
+              </button>
+            </>
+          )}
         </div>
       </div>
     </div>
