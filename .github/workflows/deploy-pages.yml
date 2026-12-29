@@ -1,7 +1,8 @@
 name: Deploy to GitHub Pages
 
 on:
-  # Temporarily manual-only until GitHub Pages is enabled in repository Settings
+  push:
+    branches: ["main"]
   workflow_dispatch:
 
 permissions:
