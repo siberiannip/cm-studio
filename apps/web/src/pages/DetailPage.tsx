@@ -2,17 +2,18 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import type { FurnitureItem, MaterialOption } from "@cm-studio/shared";
 import { ActionableTabs } from "../components/ActionableTabs";
-import { FlatPackOrderModal } from "../components/FlatPackOrderModal";
 import { FurnitureCustomizer } from "../components/FurnitureCustomizer";
 import { ProductPreviewModal } from "../components/ProductPreviewModal";
-import { applyCustomization, type CustomizationState } from "../lib/customizer";
-import { computeCutLayout } from "../lib/cutLayout";
+import {
+  applyCustomization,
+  resolveDefaultMaterialId,
+  type CustomizationState,
+} from "../lib/customizer";
 import { summarizeEdgeBanding } from "../lib/edgeBanding";
 import {
-  buildAbsoluteShareUrl,
   buildFurnitureHash,
-  buildManualHash,
-  resolveInitialCustomization,
+  buildOrderHash,
+  resolveStorefrontCustomization,
   type FurnitureQueryParams,
 } from "../lib/urlState";
 import { evaluateWoodworkingWarnings } from "../lib/woodworkingWarnings";
@@ -22,14 +23,18 @@ interface DetailPageProps {
   materials: MaterialOption[];
   initialQuery?: FurnitureQueryParams;
   onBack: () => void;
+  onProceedToOrder: (orderHash: string) => void;
 }
 
-function makeDefaultCustomization(item: FurnitureItem): CustomizationState {
+function makeDefaultCustomization(
+  item: FurnitureItem,
+  materials: MaterialOption[]
+): CustomizationState {
   return {
     widthMm: item.overallSizeMm.widthMm,
     depthMm: item.overallSizeMm.depthMm,
     heightMm: item.overallSizeMm.heightMm,
-    materialId: item.defaultMaterialId ?? null,
+    materialId: resolveDefaultMaterialId(item, materials) || null,
     finishId: item.defaultFinishId ?? null,
     loadDuty: "normal",
     joineryMode: "standard",
@@ -41,26 +46,21 @@ export function DetailPage({
   materials,
   initialQuery,
   onBack,
+  onProceedToOrder,
 }: DetailPageProps) {
-  const [customization, setCustomization] = useState<CustomizationState>(() => ({
-    ...resolveInitialCustomization(item, materials, initialQuery),
-    joineryMode: "standard",
-  }));
-  const [previewOpen, setPreviewOpen] = useState(false);
-  const [orderModalOpen, setOrderModalOpen] = useState(false);
-
   const defaultCustomization = useMemo(
-    () => makeDefaultCustomization(item),
-    [item]
+    () => makeDefaultCustomization(item, materials),
+    [item, materials]
   );
 
+  const [customization, setCustomization] = useState<CustomizationState>(() =>
+    resolveStorefrontCustomization(item, materials, initialQuery)
+  );
+  const [previewOpen, setPreviewOpen] = useState(false);
+
   useEffect(() => {
-    setCustomization({
-      ...resolveInitialCustomization(item, materials, initialQuery),
-      joineryMode: "standard",
-    });
+    setCustomization(resolveStorefrontCustomization(item, materials, initialQuery));
     setPreviewOpen(false);
-    setOrderModalOpen(false);
     // Reset only when switching to a different furniture item
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item.id]);
@@ -78,26 +78,21 @@ export function DetailPage({
     }
   }, [item.slug, customization, defaultCustomization, materials]);
 
-  const baseTierPlan = item.tiers.beginner;
   const customized = useMemo(
     () =>
       applyCustomization(
         item,
-        baseTierPlan,
+        item.tiers.beginner,
         { ...customization, joineryMode: "standard" },
         materials,
         []
       ),
-    [item, baseTierPlan, customization, materials]
+    [item, customization, materials]
   );
 
   const displayItem = customized.item;
   const tierPlan = customized.tierPlan;
 
-  const cutLayout = useMemo(
-    () => computeCutLayout(tierPlan.cutList),
-    [tierPlan.cutList]
-  );
   const edgeSummary = useMemo(
     () => summarizeEdgeBanding(tierPlan.cutList, displayItem.slug),
     [tierPlan.cutList, displayItem.slug]
@@ -114,13 +109,22 @@ export function DetailPage({
     [displayItem, customized.selectedMaterial, customized.loadDuty]
   );
 
-  const manualUrl = useMemo(
-    () =>
-      buildAbsoluteShareUrl(
-        buildManualHash(item.slug, customization, defaultCustomization, materials)
-      ),
-    [item.slug, customization, defaultCustomization, materials]
-  );
+  const hasUserChanges =
+    customization.widthMm !== defaultCustomization.widthMm ||
+    customization.depthMm !== defaultCustomization.depthMm ||
+    customization.heightMm !== defaultCustomization.heightMm ||
+    customization.materialId !== defaultCustomization.materialId ||
+    customization.loadDuty !== defaultCustomization.loadDuty;
+
+  function handleBuyNow() {
+    const orderHash = buildOrderHash(
+      item.slug,
+      { ...customization, joineryMode: "standard" },
+      defaultCustomization,
+      materials
+    );
+    onProceedToOrder(orderHash);
+  }
 
   return (
     <div className="space-y-6">
@@ -144,7 +148,7 @@ export function DetailPage({
         </p>
       </header>
 
-      {/* Customizer: Size (cm only), Wood Material, Load Duty + Preview Button */}
+      {/* Customizer: Size (cm only), Real Wood Material, Load Duty + Preview Button */}
       <FurnitureCustomizer
         value={{
           ...customization,
@@ -158,9 +162,9 @@ export function DetailPage({
         materials={materials}
         loadCapacity={customized.loadCapacity}
         warnings={warnings}
-        isCustomized={customized.isCustomized}
+        isCustomized={hasUserChanges}
         onChange={(next) => setCustomization({ ...next, joineryMode: "standard" })}
-        onReset={() => setCustomization(makeDefaultCustomization(item))}
+        onReset={() => setCustomization(defaultCustomization)}
         onOpenPreview={() => setPreviewOpen(true)}
       />
 
@@ -169,7 +173,7 @@ export function DetailPage({
         item={displayItem}
         tierPlan={tierPlan}
         edgeSummary={edgeSummary}
-        onBuyNow={() => setOrderModalOpen(true)}
+        onBuyNow={handleBuyNow}
       />
 
       <ProductPreviewModal
@@ -181,21 +185,6 @@ export function DetailPage({
         screwsPerEdge={customized.screwsPerEdge}
         materialCode={customized.selectedMaterial?.code ?? null}
         loadDuty={customized.loadDuty}
-      />
-
-      <FlatPackOrderModal
-        open={orderModalOpen}
-        onClose={() => setOrderModalOpen(false)}
-        item={displayItem}
-        tierPlan={tierPlan}
-        unit="cm"
-        selectedMaterial={customized.selectedMaterial}
-        loadDuty={customized.loadDuty}
-        joineryMode="standard"
-        loadCapacity={customized.loadCapacity}
-        cutLayout={cutLayout}
-        edgeSummary={edgeSummary}
-        assembly3dUrl={manualUrl}
       />
     </div>
   );

@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { Hammer, Home } from "lucide-react";
-import {
-  DEFAULT_MATERIALS,
-  type FurnitureItem,
-} from "@cm-studio/shared";
+import { DEFAULT_MATERIALS, type FurnitureItem } from "@cm-studio/shared";
 import { CATALOG_ITEMS, findSeededItemBySlug } from "./data";
 import { parseFurnitureHash, type ParsedHashRoute } from "./lib/urlState";
 import { AssemblyManualPage } from "./pages/AssemblyManualPage";
 import { CatalogPage } from "./pages/CatalogPage";
+import { CheckoutPage } from "./pages/CheckoutPage";
 import { DetailPage } from "./pages/DetailPage";
+import { OrderSummaryPage } from "./pages/OrderSummaryPage";
 
 function parseHashRoute(): ParsedHashRoute {
   return parseFurnitureHash(window.location.hash);
@@ -115,6 +114,27 @@ export function App() {
             materials={DEFAULT_MATERIALS}
             initialQuery={route.query}
             onBack={() => navigate("/")}
+            onProceedToOrder={(hash) => navigate(hash)}
+          />
+        )}
+
+        {route.kind === "order" && activeItem && (
+          <OrderSummaryPage
+            item={activeItem}
+            materials={DEFAULT_MATERIALS}
+            initialQuery={route.query}
+            onBackToDetail={(hash) => navigate(hash)}
+            onProceedToCheckout={(hash) => navigate(hash)}
+          />
+        )}
+
+        {route.kind === "checkout" && activeItem && (
+          <CheckoutPage
+            item={activeItem}
+            materials={DEFAULT_MATERIALS}
+            initialQuery={route.query}
+            onBackToOrder={(hash) => navigate(hash)}
+            onBackToStore={() => navigate("/")}
           />
         )}
 

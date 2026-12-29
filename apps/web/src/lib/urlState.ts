@@ -4,7 +4,11 @@ import type {
   LoadDuty,
   MaterialOption,
 } from "@cm-studio/shared";
-import { getEffectiveSizeBounds, type CustomizationState } from "./customizer";
+import {
+  getEffectiveSizeBounds,
+  resolveDefaultMaterialId,
+  type CustomizationState,
+} from "./customizer";
 
 export type DetailTabKey = "cutlist" | "shopping" | "checklist";
 
@@ -22,6 +26,8 @@ export interface FurnitureQueryParams {
 export type ParsedHashRoute =
   | { kind: "catalog" }
   | { kind: "detail"; slug: string; query: FurnitureQueryParams }
+  | { kind: "order"; slug: string; query: FurnitureQueryParams }
+  | { kind: "checkout"; slug: string; query: FurnitureQueryParams }
   | { kind: "manual"; slug: string; query: FurnitureQueryParams };
 
 function parsePositiveInt(raw: string | null): number | undefined {
@@ -38,12 +44,12 @@ function clamp(val: number, min: number, max: number): number {
 
 export function parseFurnitureHash(hash: string): ParsedHashRoute {
   const cleaned = hash.replace(/^#/, "");
-  const match = cleaned.match(/^\/?(furniture|manual)\/([^/?#]+)(?:\?(.*))?$/);
+  const match = cleaned.match(/^\/?(furniture|order|checkout|manual)\/([^/?#]+)(?:\?(.*))?$/);
   if (!match) {
     return { kind: "catalog" };
   }
 
-  const routeKind = match[1] === "manual" ? "manual" : "detail";
+  const routeKind = match[1] as "furniture" | "order" | "checkout" | "manual";
   let slug = match[2];
   try {
     slug = decodeURIComponent(match[2]);
@@ -78,7 +84,8 @@ export function parseFurnitureHash(hash: string): ParsedHashRoute {
     query.tab = tab;
   }
 
-  return { kind: routeKind, slug, query };
+  const kind = routeKind === "furniture" ? "detail" : routeKind;
+  return { kind, slug, query };
 }
 
 export function resolveInitialCustomization(
@@ -124,12 +131,26 @@ export function resolveInitialCustomization(
   };
 }
 
-export function buildFurnitureHash(
-  slug: string,
+/** Storefront variant: always resolves a real materialId and forces standard joinery. */
+export function resolveStorefrontCustomization(
+  item: FurnitureItem,
+  materials: MaterialOption[],
+  query?: FurnitureQueryParams
+): CustomizationState {
+  const base = resolveInitialCustomization(item, materials, query);
+  const materialId = base.materialId ?? resolveDefaultMaterialId(item, materials);
+  return {
+    ...base,
+    materialId: materialId || null,
+    joineryMode: "standard",
+  };
+}
+
+function buildCompactParams(
   state: CustomizationState,
   defaults: CustomizationState,
   materials: MaterialOption[],
-  tab?: DetailTabKey
+  options?: { includeJoinery?: boolean; tab?: DetailTabKey }
 ): string {
   const params = new URLSearchParams();
 
@@ -152,17 +173,51 @@ export function buildFurnitureHash(
   if (state.loadDuty !== defaults.loadDuty) {
     params.set("duty", state.loadDuty);
   }
-  const joineryMode = state.joineryMode ?? "standard";
-  const defaultJoinery = defaults.joineryMode ?? "standard";
-  if (joineryMode !== defaultJoinery) {
-    params.set("joinery", joineryMode);
+  if (options?.includeJoinery) {
+    const joineryMode = state.joineryMode ?? "standard";
+    const defaultJoinery = defaults.joineryMode ?? "standard";
+    if (joineryMode !== defaultJoinery) {
+      params.set("joinery", joineryMode);
+    }
   }
-  if (tab && tab !== "cutlist") {
-    params.set("tab", tab);
+  if (options?.tab && options.tab !== "cutlist") {
+    params.set("tab", options.tab);
   }
 
+  return params.toString();
+}
+
+export function buildFurnitureHash(
+  slug: string,
+  state: CustomizationState,
+  defaults: CustomizationState,
+  materials: MaterialOption[],
+  tab?: DetailTabKey
+): string {
   const base = `/furniture/${encodeURIComponent(slug)}`;
-  const qs = params.toString();
+  const qs = buildCompactParams(state, defaults, materials, { includeJoinery: true, tab });
+  return qs ? `${base}?${qs}` : base;
+}
+
+export function buildOrderHash(
+  slug: string,
+  state: CustomizationState,
+  defaults: CustomizationState,
+  materials: MaterialOption[]
+): string {
+  const base = `/order/${encodeURIComponent(slug)}`;
+  const qs = buildCompactParams(state, defaults, materials);
+  return qs ? `${base}?${qs}` : base;
+}
+
+export function buildCheckoutHash(
+  slug: string,
+  state: CustomizationState,
+  defaults: CustomizationState,
+  materials: MaterialOption[]
+): string {
+  const base = `/checkout/${encodeURIComponent(slug)}`;
+  const qs = buildCompactParams(state, defaults, materials);
   return qs ? `${base}?${qs}` : base;
 }
 
@@ -172,30 +227,8 @@ export function buildManualHash(
   defaults: CustomizationState,
   materials: MaterialOption[]
 ): string {
-  const params = new URLSearchParams();
-
-  if (Math.round(state.widthMm) !== Math.round(defaults.widthMm)) {
-    params.set("w", String(Math.round(state.widthMm)));
-  }
-  if (Math.round(state.depthMm) !== Math.round(defaults.depthMm)) {
-    params.set("d", String(Math.round(state.depthMm)));
-  }
-  if (Math.round(state.heightMm) !== Math.round(defaults.heightMm)) {
-    params.set("h", String(Math.round(state.heightMm)));
-  }
-  if ((state.materialId ?? null) !== (defaults.materialId ?? null) && state.materialId) {
-    const mat = materials.find((m) => m.id === state.materialId);
-    params.set("mat", mat?.code ?? state.materialId);
-  }
-  if ((state.finishId ?? null) !== (defaults.finishId ?? null) && state.finishId) {
-    params.set("fin", state.finishId);
-  }
-  if (state.loadDuty !== defaults.loadDuty) {
-    params.set("duty", state.loadDuty);
-  }
-
   const base = `/manual/${encodeURIComponent(slug)}`;
-  const qs = params.toString();
+  const qs = buildCompactParams(state, defaults, materials);
   return qs ? `${base}?${qs}` : base;
 }
 

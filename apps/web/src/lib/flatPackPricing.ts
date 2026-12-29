@@ -79,6 +79,7 @@ export interface FlatPackOrderMessageInput {
   pricing: FlatPackPriceEstimate;
   customerName?: string;
   customerPhone?: string;
+  customerEmail?: string;
   shippingAddress?: string;
   paymentMethod?: string;
   assembly3dUrl?: string;
@@ -115,13 +116,15 @@ export function buildFlatPackOrderMessage(
 
   const name = input.customerName?.trim();
   const phone = input.customerPhone?.trim();
+  const email = input.customerEmail?.trim();
   const address = input.shippingAddress?.trim();
   const payment = input.paymentMethod?.trim();
 
-  if (name || phone || address || payment) {
+  if (name || phone || email || address || payment) {
     lines.push("");
     if (name) lines.push(`• ผู้รับ: ${name}`);
     if (phone) lines.push(`• เบอร์โทร: ${phone}`);
+    if (email) lines.push(`• อีเมล: ${email}`);
     if (address) lines.push(`• ที่อยู่จัดส่ง: ${address}`);
     if (payment) lines.push(`• วิธีชำระเงิน: ${payment}`);
   }

@@ -114,17 +114,17 @@ Catalog เรียงลำดับจากง่าย → ยาก (`low 
 - **Flat-Pack Kit MVP & Business Positioning (`feat/restructure-flatpack-mvp`):**
   - Positioning หลัก: ทดสอบโมเดล **Zero-Machine Custom Flat-Pack Kit** (Pre-order → ส่งโรงตัดพาร์ทเนอร์ตัด/ปิดขอบ/เจาะ → แปะ QR 3D เฉพาะชิ้น); **ห้ามสร้าง DXF/Minifix/Backend ก่อนผ่าน Phase 0** (หาโรงตัดพาร์ทเนอร์ + ตัดต้นแบบจริง 1 ชิ้น) และปิดยอดทดลองจริง
   - เพิ่ม `urlState.ts` (hash deep-link `?w&d&h&mat&duty&joinery&tab` + unlisted `#/manual/<slug>` สำหรับ QR ในกล่อง), `edgeBanding.ts` (สเปกปิดขอบ PVC รายชิ้นใน UI และคอลัมน์ `ปิดขอบ PVC` ในชีต `Cut List` ของ Excel BOQ), `flatPackPricing.ts` (Floor margin 1,200 บ. + เตือนชิ้น `< 3,500 บ.`), `FlatPackOrderModal.tsx` (คัดลอกสเปกสั่งตัด + ดาวน์โหลด BOQ + lazy `qrcode` SVG ชี้ไป `#/manual/<slug>` ชั่วคราว), และรวม Workspace skill `.agents/skills/production-business-advisor/SKILL.md`
-- **Storefront Restructure & Minimal Checkout UX (`feat/restructure-flatpack-mvp`):**
-  - หน้าร้าน (`CatalogPage.tsx`): หัวข้อ `เฟอร์นิเจอร์ไม้พร้อมประกอบ` + สไลด์การ์ดหลายมุม (ภาพสินค้า + สัดส่วนเทียบคนแบบไร้ป้ายข้อความ) + ราคาประมาณการเดียว (`netPriceThb = totalMaxThb`)
-  - หน้าสินค้า (`DetailPage.tsx`): Header เหลือเฉพาะชื่อไทย/อังกฤษ/คำอธิบาย (ตัดขนาดรวมออก); ปุ่ม **`แสดงตัวอย่างสินค้า`** ใต้กล่องปรับแต่งเปิด `ProductPreviewModal.tsx` ที่มี 2 มุมมอง (`เฉพาะตัวสินค้า` 3D โต้ตอบคลิกเปิดบาน/ลิ้นชักได้, `เทียบขนาดกับคน` SVG ไร้ป้ายข้อความพร้อมคำอธิบายด้านล่าง + ปุ่ม `เสร็จสิ้น`)
-  - แท็บ `รายการตัดไม้` และ `รายการวัสดุและราคา` ใช้หน่วย `cm` อย่างเดียว (ไม่มีตัวสลับ `mm/cm`) และใช้ราคาสูงสุดของแต่ละรายการเป็นยอดสุทธิเดียว; ปุ่ม `สั่งซื้อ` เปิด `FlatPackOrderModal.tsx` แบบ 2 ขั้น (ขั้น 1: สเปก + ที่อยู่จัดส่ง/วิธีชำระเงิน + ราคาสุทธิ + ปุ่ม `ยกเลิก`/`ยืนยัน` ไร้ปุ่ม X; ขั้น 2: คัดลอกสเปกคำสั่งซื้อ + ดาวน์โหลด BOQ ส่งโรงไม้ + `<details>` QR คู่มือประกอบ 3D ชั่วคราวชี้ไป `#/manual/<slug>`)
-  - *Pitfall:* ข้อความคัดลอกสเปกใน `buildFlatPackOrderMessage` ต้องไม่แนบลิงก์ `#/manual/` เพื่อไม่ให้ผู้ที่ยังไม่สั่งซื้อเข้าดูคู่มือได้; รักษา pure libs และ `sortFurnitureByComplexity` ไว้ให้ unit tests เดิมผ่านครบ
+- **Storefront Restructure & Bag → Checkout Flow (`feat/restructure-flatpack-mvp`):**
+  - หน้าร้าน (`CatalogPage.tsx`): หัวข้อ `เฟอร์นิเจอร์ไม้พร้อมประกอบ` + สไลด์การ์ดหลายมุม + ราคาประมาณการเดียว (`netPriceThb = totalMaxThb`); แยก `FurnitureThumbSvg.tsx` ใช้ร่วมกับหน้า Bag
+  - หน้าสินค้า (`DetailPage.tsx`): Header เหลือเฉพาะชื่อไทย/อังกฤษ/คำอธิบาย; **ตัด `"ตามแบบมาตรฐาน"` ออก** และตั้งไม้จริงตามแบบผ่าน `resolveDefaultMaterialId`; ปุ่ม **`แสดงตัวอย่างสินค้า`** เปิด `ProductPreviewModal.tsx` (2 มุมมอง: 3D โต้ตอบ + ภาพเทียบคนไร้ป้ายข้อความ); หน่วย `cm` อย่างเดียว และใช้ราคาสูงสุดเป็นยอดสุทธิเดียว
+  - **Multi-Page Order Flow:** กด `สั่งซื้อ` → `#/order/<slug>` (`OrderSummaryPage.tsx` สไตล์ Bag มีปุ่ม `ชำระเงิน`, `คัดลอกสเปก`, `ดาวน์โหลด BOQ (.xlsx)`, และ `QR คู่มือประกอบ 3D`) → `#/checkout/<slug>` (`CheckoutPage.tsx` กรอกชื่อ/เบอร์/อีเมล + ที่อยู่แบบ cascading `จังหวัด→อำเภอ/เขต→ตำบล/แขวง→รหัสไปรษณีย์อัตโนมัติ` ด้วย lazy `thai-address-database` + ชำระเงิน `QR พร้อมเพย์` EMVCo หรือ `เลขบัญชีธนาคาร` + แนบสลิปก่อนกด `เสร็จสิ้น`)
+  - *Pitfall:* ใช้ `thai-address-database/database/db.json` แบบ dynamic import + pure TS decoder เพื่อกันปัญหา CJS และแยกเป็น lazy chunk; ตั้งค่าบัญชีรับเงินจริงผ่าน `VITE_PROMPTPAY_ID`, `VITE_PROMPTPAY_NAME`, `VITE_BANK_NAME`, `VITE_BANK_ACCOUNT_NO`, `VITE_BANK_ACCOUNT_NAME`
 
 ---
 
 ## 6. Active Status & Backlog
 
-- **`feat/restructure-flatpack-mvp`:** Storefront UX/UI แบบมินิมอล (`CatalogPage`, `DetailPage`, `ProductPreviewModal` 2 มุมมอง, `cm`-only, ราคาสุทธิยอดเดียว, 2-step `FlatPackOrderModal` พร้อมที่อยู่จัดส่ง/วิธีชำระเงิน + BOQ + QR ชั่วคราว, และหน้าลับคู่มือ `#/manual/<slug>`)
+- **`feat/restructure-flatpack-mvp`:** Storefront UX เต็มรูปแบบ (`CatalogPage` → `DetailPage` ไม้จริงเริ่มต้น + `ProductPreviewModal` → `OrderSummaryPage` `#/order` → `CheckoutPage` `#/checkout` พร้อมที่อยู่ไทย cascading + PromptPay QR/โอนบัญชี + แนบสลิป → หน้าลับคู่มือ `#/manual/<slug>`)
 - **Next / Backlog:**
   - **Phase 0 Validation:** ติดต่อโรงตัด HMR/CNC 5–10 แห่ง + ตัดต้นแบบจริง 1 ชิ้น เพื่อยืนยันต้นทุน/tolerance ก่อนทำ DXF หรือ Minifix
   - แยกหน้า QR ออกจาก Modal สั่งซื้อเป็นหน้าลับเจ้าของร้านเมื่อเริ่มรับออเดอร์จริง

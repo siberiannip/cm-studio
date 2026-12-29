@@ -16,6 +16,7 @@
     "qrcode": "^1.5.4",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
+    "thai-address-database": "^0.0.33",
     "three": "^0.174.0",
     "write-excel-file": "^4.1.23"
   },

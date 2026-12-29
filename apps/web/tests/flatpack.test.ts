@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_MATERIALS } from "@cm-studio/shared";
 import { CATALOG_ITEMS } from "../src/data";
-import { applyCustomization } from "../src/lib/customizer";
+import { applyCustomization, resolveDefaultMaterialId } from "../src/lib/customizer";
 import { computeCutLayout } from "../src/lib/cutLayout";
 import { inferEdgeBanding, summarizeEdgeBanding } from "../src/lib/edgeBanding";
 import { buildBoqWorkbookData } from "../src/lib/exportBoqExcel";
@@ -12,9 +12,13 @@ import {
   RECOMMENDED_MIN_TICKET_THB,
 } from "../src/lib/flatPackPricing";
 import { calculateBudget, getTotalCutPieces } from "../src/lib/format";
+import { buildPromptPayPayload, crc16CcittFalse } from "../src/lib/promptpay";
+import { formatThaiFullAddress, loadThaiAddressIndex } from "../src/lib/thaiAddress";
 import {
+  buildCheckoutHash,
   buildFurnitureHash,
   buildManualHash,
+  buildOrderHash,
   parseFurnitureHash,
   resolveInitialCustomization,
 } from "../src/lib/urlState";
@@ -220,6 +224,7 @@ describe("Flat-pack kit pricing and order message", () => {
       pricing: dkPrice,
       customerName: "สมชาย ใจดี",
       customerPhone: "081-234-5678",
+      customerEmail: "somchai@example.com",
       shippingAddress: "123 ถนนสุขุมวิท กรุงเทพฯ",
       paymentMethod: "โอนชำระผ่านธนาคาร / พร้อมเพย์",
     });
@@ -227,6 +232,7 @@ describe("Flat-pack kit pricing and order message", () => {
     expect(msg).toContain("122×244 cm");
     expect(msg).toContain("ราคาสุทธิ:");
     expect(msg).toContain("สมชาย ใจดี");
+    expect(msg).toContain("somchai@example.com");
     expect(msg).toContain("123 ถนนสุขุมวิท กรุงเทพฯ");
     expect(msg).toContain("โอนชำระผ่านธนาคาร / พร้อมเพย์");
     expect(msg).not.toContain("#/manual/");
@@ -251,5 +257,97 @@ describe("Excel BOQ PVC edge banding column", () => {
       cell && typeof cell === "object" && "value" in cell ? cell.value : null
     );
     expect(headerValues).toContain("ปิดขอบ PVC");
+  });
+});
+
+describe("Default wood material resolution", () => {
+  it("resolves sample-cabinet to plywood_rubber_15 and other models to rubberwood_18", () => {
+    for (const item of CATALOG_ITEMS) {
+      const matId = resolveDefaultMaterialId(item, DEFAULT_MATERIALS);
+      if (item.slug === "sample-cabinet") {
+        expect(matId).toBe("mat-plywood-rubber-15");
+      } else {
+        expect(matId).toBe("mat-rubberwood-18");
+      }
+    }
+  });
+});
+
+describe("Order and checkout routes", () => {
+  it("builds and parses #/order and #/checkout hashes", () => {
+    const desk = CATALOG_ITEMS.find((i) => i.slug === "desk-with-drawer")!;
+    const defaults = resolveInitialCustomization(desk, DEFAULT_MATERIALS);
+    const custom = { ...defaults, widthMm: 1400, materialId: "mat-hmr-green-18" };
+
+    const orderHash = buildOrderHash(desk.slug, custom, defaults, DEFAULT_MATERIALS);
+    const checkoutHash = buildCheckoutHash(desk.slug, custom, defaults, DEFAULT_MATERIALS);
+
+    const parsedOrder = parseFurnitureHash(`#${orderHash}`);
+    expect(parsedOrder.kind).toBe("order");
+    if (parsedOrder.kind === "order") {
+      expect(parsedOrder.slug).toBe("desk-with-drawer");
+      expect(parsedOrder.query.widthMm).toBe(1400);
+      expect(parsedOrder.query.materialKey).toBe("hmr_green_18");
+    }
+
+    const parsedCheckout = parseFurnitureHash(`#${checkoutHash}`);
+    expect(parsedCheckout.kind).toBe("checkout");
+    if (parsedCheckout.kind === "checkout") {
+      expect(parsedCheckout.slug).toBe("desk-with-drawer");
+    }
+  });
+});
+
+describe("PromptPay EMVCo QR payload", () => {
+  it("builds valid dynamic PromptPay payload with CRC16 checksum", () => {
+    const payload = buildPromptPayPayload("0812345678", 3500);
+    expect(payload.startsWith("000201")).toBe(true);
+    expect(payload).toContain("010212");
+    expect(payload).toContain("A000000677010111");
+    expect(payload).toContain("5303764");
+    expect(payload).toContain("54073500.00");
+    expect(payload).toContain("5802TH");
+    const body = payload.slice(0, -4);
+    const crc = payload.slice(-4);
+    expect(crc).toMatch(/^[0-9A-F]{4}$/);
+    expect(crc16CcittFalse(body)).toBe(crc);
+  });
+});
+
+describe("Thailand cascading address index", () => {
+  it("loads all 77 provinces, cascades districts/subdistricts, and formats Bangkok vs province", async () => {
+    const index = await loadThaiAddressIndex();
+    expect(index.provinces.length).toBe(77);
+    expect(index.provinces).toContain("กรุงเทพมหานคร");
+
+    const bkkDistricts = index.getDistricts("กรุงเทพมหานคร");
+    expect(bkkDistricts.length).toBeGreaterThan(30);
+    const firstDistrict = bkkDistricts[0];
+    const subs = index.getSubdistricts("กรุงเทพมหานคร", firstDistrict);
+    expect(subs.length).toBeGreaterThan(0);
+    expect(subs[0].postalCode).toMatch(/^\d{5}$/);
+
+    const bkkText = formatThaiFullAddress({
+      houseNo: "99/1",
+      soi: "สุขุมวิท 11",
+      road: "สุขุมวิท",
+      subdistrict: "คลองเตยเหนือ",
+      district: "วัฒนา",
+      province: "กรุงเทพมหานคร",
+      postalCode: "10110",
+    });
+    expect(bkkText).toContain("แขวงคลองเตยเหนือ");
+    expect(bkkText).toContain("เขตวัฒนา");
+
+    const cmText = formatThaiFullAddress({
+      houseNo: "12",
+      subdistrict: "สุเทพ",
+      district: "เมืองเชียงใหม่",
+      province: "เชียงใหม่",
+      postalCode: "50200",
+    });
+    expect(cmText).toContain("ต.สุเทพ");
+    expect(cmText).toContain("อ.เมืองเชียงใหม่");
+    expect(cmText).toContain("จ.เชียงใหม่");
   });
 });

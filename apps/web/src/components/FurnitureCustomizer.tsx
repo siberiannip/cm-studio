@@ -163,22 +163,6 @@ export function FurnitureCustomizer({
             ประเภทไม้
           </p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            <button
-              type="button"
-              onClick={() => onChange({ ...value, materialId: null })}
-              aria-pressed={value.materialId === null}
-              className={`rounded-xl border px-3 py-2.5 text-left transition ${
-                value.materialId === null
-                  ? "border-wood-accent bg-wood-soft/80 ring-1 ring-wood-accent/40"
-                  : "border-wood-border bg-wood-bg/50 hover:border-wood-accent/50"
-              }`}
-            >
-              <p className="text-xs font-bold text-wood-text">ตามแบบมาตรฐาน</p>
-              <p className="mt-0.5 text-[11px] text-wood-muted">
-                ใช้วัสดุและราคาตั้งต้นของแบบ
-              </p>
-            </button>
-
             {materials.map((mat) => {
               const active = value.materialId === mat.id;
               return (
