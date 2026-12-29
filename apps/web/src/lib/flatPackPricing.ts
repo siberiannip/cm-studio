@@ -75,7 +75,7 @@ export interface FlatPackOrderMessageInput {
   totalPieces: number;
   totalEdgeMeters: number;
   pricing: FlatPackPriceEstimate;
-  assembly3dUrl: string;
+  assembly3dUrl?: string;
 }
 
 export function buildFlatPackOrderMessage(
@@ -93,10 +93,6 @@ export function buildFlatPackOrderMessage(
     : thickness
       ? `วัสดุตามแบบ (${thickness} mm)`
       : "วัสดุตามแบบมาตรฐาน";
-  const joineryLabel =
-    input.joineryMode === "craft"
-      ? "ประณีต (เดือยไม้/เซาะร่อง)"
-      : "มาตรฐาน (สกรู/กาว)";
   const dutyLabel =
     input.loadDuty === "heavy" ? "เสริมแรง (heavy)" : "ปกติ (normal)";
   const priceLabel = formatBudgetRange(
@@ -109,11 +105,9 @@ export function buildFlatPackOrderMessage(
     `• แบบ: ${input.item.nameTh}`,
     `• ขนาดรวม: ${sizeLabel}`,
     `• วัสดุ: ${materialLabel}`,
-    `• การเข้าไม้: ${joineryLabel}`,
     `• ระดับรับน้ำหนัก: ${dutyLabel}`,
     `• ปริมาณงานตัด: ${input.totalPieces} ชิ้น / ${input.totalSheets} แผ่น (122×244 cm)`,
     `• ปิดขอบ PVC รวม: ${input.totalEdgeMeters.toFixed(1)} เมตร`,
-    `• ราคาประมาณการ: ${priceLabel} (ยังไม่รวมค่าขนส่งตามระยะจริง · ยืนยันยอดจริงก่อนโอน)`,
-    `• ลิงก์คู่มือประกอบ 3D ชิ้นนี้: ${input.assembly3dUrl}`,
+    `• ราคาสุทธิประมาณการ: ${priceLabel} (ยังไม่รวมค่าขนส่งตามระยะจริง · ยืนยันยอดจริงก่อนโอน)`,
   ].join("\n");
 }

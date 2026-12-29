@@ -8,11 +8,13 @@ import {
   Box,
   ChevronLeft,
   ChevronRight,
+  DoorOpen,
   Droplets,
   Eye,
   Play,
   RotateCcw,
   Ruler,
+  User,
   Wrench,
 } from "lucide-react";
 import type {
@@ -31,6 +33,7 @@ import {
   buildCoffeeTable3D,
   buildDesk3D,
   buildDoubleDoorCabinet3D,
+  buildHumanFigure160cm,
   buildOpenCabinet3D,
   buildShoeStorageBench3D,
   buildWallShelf3D,
@@ -47,12 +50,14 @@ import {
   resolveWoodVisualStyle,
 } from "../lib/textures3d";
 
+export type ShowcaseCameraPreset = "iso" | "front" | "side" | "open";
+
 interface AssemblyViewer3DProps {
   item: FurnitureItem;
   tierPlan: TierPlan;
   checklist: ChecklistStep[];
   activeStep?: ChecklistStep;
-  onSelectStep: (step: ChecklistStep) => void;
+  onSelectStep?: (step: ChecklistStep) => void;
   palette?: SvgColorPalette;
   modelAsset?: FurnitureAsset;
   screwsPerEdge: number;
@@ -60,6 +65,9 @@ interface AssemblyViewer3DProps {
   loadDuty?: LoadDuty;
   joineryMode?: JoineryMode;
   hideStepControls?: boolean;
+  mode?: "assembly" | "showcase";
+  cameraPreset?: ShowcaseCameraPreset;
+  showHumanDefault?: boolean;
 }
 
 export default function AssemblyViewer3D({
@@ -75,16 +83,29 @@ export default function AssemblyViewer3D({
   loadDuty = "normal",
   joineryMode = "standard",
   hideStepControls = false,
+  mode = "assembly",
+  cameraPreset = "iso",
+  showHumanDefault,
 }: AssemblyViewer3DProps) {
+  const isShowcase = mode === "showcase";
   const containerRef = useRef<HTMLDivElement>(null);
   const [xray, setXray] = useState(false);
   const [showMeasures, setShowMeasures] = useState(true);
+  const [showHuman, setShowHuman] = useState(showHumanDefault ?? isShowcase);
+  const [hasInteractiveParts, setHasInteractiveParts] = useState(false);
+  const [interactiveKind, setInteractiveKind] = useState<"door" | "drawer" | null>(null);
+  const [allInteractiveOpen, setAllInteractiveOpen] = useState(false);
   const [animTick, setAnimTick] = useState(0);
   const [glbError, setGlbError] = useState<string | null>(null);
   const [glbLoaded, setGlbLoaded] = useState(false);
 
   const xrayRef = useRef(xray);
   const showMeasuresRef = useRef(showMeasures);
+  const showHumanRef = useRef(showHuman);
+  const cameraPresetRef = useRef<ShowcaseCameraPreset>(cameraPreset);
+  const presetDirtyRef = useRef(false);
+  const toggleAllInteractiveRef = useRef<() => void>(() => {});
+  const setAllInteractiveRef = useRef<(open: boolean) => void>(() => {});
   const stepIndex = useMemo(() => {
     const idx = checklist.findIndex((s) => s.id === activeStep?.id);
     return idx >= 0 ? idx : 0;
@@ -120,6 +141,23 @@ export default function AssemblyViewer3D({
   }, [showMeasures]);
 
   useEffect(() => {
+    showHumanRef.current = showHuman;
+    presetDirtyRef.current = isShowcase;
+  }, [showHuman, isShowcase]);
+
+  useEffect(() => {
+    cameraPresetRef.current = cameraPreset;
+    if (isShowcase) {
+      presetDirtyRef.current = true;
+      if (cameraPreset === "open") {
+        setAllInteractiveRef.current(true);
+      } else {
+        setAllInteractiveRef.current(false);
+      }
+    }
+  }, [cameraPreset, isShowcase]);
+
+  useEffect(() => {
     stageRef.current = visualStage;
     stepStartRef.current = performance.now();
   }, [visualStage, stepIndex, animTick]);
@@ -139,9 +177,44 @@ export default function AssemblyViewer3D({
     const D = item.overallSizeMm.depthMm / 1000;
     const H = item.overallSizeMm.heightMm / 1000;
     const maxDim = Math.max(W, D, H, 0.4);
+    const isWallShelf = resolveModelKind(item) === "wall-shelf";
 
-    const defaultCamPos = new THREE.Vector3(maxDim * 1.48, maxDim * 1.12, maxDim * 1.68);
-    const defaultTarget = new THREE.Vector3(0, H / 2, 0);
+    const getShowcasePose = (preset: ShowcaseCameraPreset, withHuman: boolean) => {
+      const frameH = withHuman ? Math.max(H, 1.62) : Math.max(H, 0.45);
+      const frameCenterX = withHuman ? -0.22 : 0;
+      const frameSpan = Math.max(W + (withHuman ? 0.85 : 0), D, frameH, 0.6);
+      if (preset === "front") {
+        return {
+          pos: new THREE.Vector3(frameCenterX, frameH * 0.54, frameSpan * 1.62),
+          target: new THREE.Vector3(frameCenterX, frameH * 0.47, 0),
+        };
+      }
+      if (preset === "side") {
+        return {
+          pos: new THREE.Vector3(frameCenterX + frameSpan * 1.62, frameH * 0.54, 0.02),
+          target: new THREE.Vector3(frameCenterX, frameH * 0.47, 0),
+        };
+      }
+      if (preset === "open") {
+        return {
+          pos: new THREE.Vector3(frameCenterX + frameSpan * 0.88, frameH * 0.72, frameSpan * 1.42),
+          target: new THREE.Vector3(frameCenterX, frameH * 0.46, 0),
+        };
+      }
+      return {
+        pos: new THREE.Vector3(frameCenterX + frameSpan * 1.08, frameH * 0.78, frameSpan * 1.46),
+        target: new THREE.Vector3(frameCenterX, frameH * 0.47, 0),
+      };
+    };
+
+    const initialPose = isShowcase
+      ? getShowcasePose(cameraPresetRef.current, showHumanRef.current)
+      : {
+          pos: new THREE.Vector3(maxDim * 1.48, maxDim * 1.12, maxDim * 1.68),
+          target: new THREE.Vector3(0, H / 2, 0),
+        };
+    const defaultCamPos = initialPose.pos.clone();
+    const defaultTarget = initialPose.target.clone();
     camera.position.copy(defaultCamPos);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -166,12 +239,22 @@ export default function AssemblyViewer3D({
     controls.dampingFactor = 0.08;
     controls.target.copy(defaultTarget);
     controls.minDistance = 0.22;
-    controls.maxDistance = maxDim * 5;
+    controls.maxDistance = Math.max(maxDim * 5, 8);
     controls.update();
 
+    let camGoal: { pos: THREE.Vector3; target: THREE.Vector3 } | null = null;
+    const onControlStart = () => {
+      camGoal = null;
+    };
+    controls.addEventListener("start", onControlStart);
+
     cameraResetRef.current = () => {
-      camera.position.copy(defaultCamPos);
-      controls.target.copy(defaultTarget);
+      const pose = isShowcase
+        ? getShowcasePose(cameraPresetRef.current, showHumanRef.current)
+        : { pos: defaultCamPos, target: defaultTarget };
+      camera.position.copy(pose.pos);
+      controls.target.copy(pose.target);
+      camGoal = null;
       controls.update();
     };
 
@@ -196,18 +279,25 @@ export default function AssemblyViewer3D({
     scene.add(rimLight);
 
     // Subtle floor grid + soft shadow catcher
-    const grid = new THREE.GridHelper(Math.max(1.6, maxDim * 3), 16, 0xcabca9, 0xe2d6c6);
+    const grid = new THREE.GridHelper(Math.max(2.6, maxDim * 3.5), 16, 0xcabca9, 0xe2d6c6);
     grid.position.y = -0.002;
     scene.add(grid);
 
     const shadowFloor = new THREE.Mesh(
-      new THREE.PlaneGeometry(Math.max(3, maxDim * 5), Math.max(3, maxDim * 5)),
+      new THREE.PlaneGeometry(Math.max(4, maxDim * 6), Math.max(4, maxDim * 6)),
       new THREE.ShadowMaterial({ opacity: 0.14 })
     );
     shadowFloor.rotation.x = -Math.PI / 2;
     shadowFloor.position.y = -0.001;
     shadowFloor.receiveShadow = true;
     scene.add(shadowFloor);
+
+    const humanGroup = isShowcase ? buildHumanFigure160cm() : null;
+    if (humanGroup) {
+      humanGroup.position.set(-(W / 2 + 0.44), 0, 0);
+      humanGroup.visible = showHumanRef.current;
+      scene.add(humanGroup);
+    }
 
     // Procedural wood textures tuned to selected material
     const woodSpec = resolveWoodVisualStyle(materialCode, palette?.front, palette?.side);
@@ -296,12 +386,60 @@ export default function AssemblyViewer3D({
     const animatedGlue: AnimatedGlue3D[] = [];
     const animatedCallouts: AnimatedCallout3D[] = [];
     const animatedMeasures: AnimatedMeasure3D[] = [];
+    const interactiveEntries: Array<{
+      part: AnimatedPart3D;
+      target: number;
+      current: number;
+      clampedOffset?: THREE.Vector3;
+    }> = [];
     const allWoodMats: THREE.MeshStandardMaterial[] = [woodMainMat, woodSideMat, woodBackMat];
     let disposed = false;
 
     const rootGroup = new THREE.Group();
+    if (isShowcase && isWallShelf && showHumanRef.current) {
+      rootGroup.position.y = 1.32;
+    }
     scene.add(rootGroup);
     let draco: DRACOLoader | null = null;
+
+    const registerInteractiveParts = () => {
+      if (!isShowcase) return;
+      interactiveEntries.length = 0;
+      let kind: "door" | "drawer" | null = null;
+      for (const p of animatedParts) {
+        if (p.openAngleY !== undefined || p.openOffset !== undefined) {
+          const clampedOffset = p.openOffset
+            ? new THREE.Vector3(
+                p.openOffset.x,
+                p.openOffset.y,
+                Math.min(p.openOffset.z, D * 0.65)
+              )
+            : undefined;
+          interactiveEntries.push({
+            part: p,
+            target: cameraPresetRef.current === "open" ? 1 : 0,
+            current: cameraPresetRef.current === "open" ? 1 : 0,
+            clampedOffset,
+          });
+          if (p.openAngleY !== undefined) kind = "door";
+          else if (!kind) kind = "drawer";
+        }
+      }
+      setHasInteractiveParts(interactiveEntries.length > 0);
+      setInteractiveKind(kind);
+      setAllInteractiveOpen(cameraPresetRef.current === "open" && interactiveEntries.length > 0);
+
+      setAllInteractiveRef.current = (open: boolean) => {
+        for (const entry of interactiveEntries) {
+          entry.target = open ? 1 : 0;
+        }
+        setAllInteractiveOpen(open);
+      };
+      toggleAllInteractiveRef.current = () => {
+        const anyClosed = interactiveEntries.some((e) => e.target < 0.5);
+        setAllInteractiveRef.current(anyClosed);
+      };
+    };
 
     const buildProcedural = () => {
       const dims = {
@@ -351,6 +489,7 @@ export default function AssemblyViewer3D({
       animatedGlue.push(...built.glue);
       animatedCallouts.push(...built.callouts);
       animatedMeasures.push(...built.measures);
+      registerInteractiveParts();
     };
 
     if (modelAsset?.url) {
@@ -407,6 +546,57 @@ export default function AssemblyViewer3D({
       buildProcedural();
     }
 
+    // Game-like click raycasting for doors and drawers in showcase mode
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+    let downX = 0;
+    let downY = 0;
+
+    const findInteractiveHit = (clientX: number, clientY: number) => {
+      if (!isShowcase || interactiveEntries.length === 0) return null;
+      const rect = renderer.domElement.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return null;
+      pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNdc, camera);
+      const groups = interactiveEntries.map((e) => e.part.group);
+      const hits = raycaster.intersectObjects(groups, true);
+      if (hits.length === 0) return null;
+      let node: THREE.Object3D | null = hits[0].object;
+      while (node) {
+        const match = interactiveEntries.find((e) => e.part.group === node);
+        if (match) return match;
+        node = node.parent;
+      }
+      return null;
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      downX = e.clientX;
+      downY = e.clientY;
+    };
+    const onPointerMove = (e: PointerEvent) => {
+      if (!isShowcase || interactiveEntries.length === 0) return;
+      const hit = findInteractiveHit(e.clientX, e.clientY);
+      renderer.domElement.style.cursor = hit ? "pointer" : "grab";
+    };
+    const onPointerUp = (e: PointerEvent) => {
+      if (!isShowcase || interactiveEntries.length === 0) return;
+      const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
+      if (dist >= 6) return;
+      const hit = findInteractiveHit(e.clientX, e.clientY);
+      if (!hit) return;
+      hit.target = hit.target > 0.5 ? 0 : 1;
+      setAllInteractiveOpen(interactiveEntries.some((entry) => entry.target > 0.5));
+    };
+
+    if (isShowcase) {
+      renderer.domElement.style.cursor = "grab";
+      renderer.domElement.addEventListener("pointerdown", onPointerDown);
+      renderer.domElement.addEventListener("pointermove", onPointerMove);
+      renderer.domElement.addEventListener("pointerup", onPointerUp);
+    }
+
     const resizeObserver = new ResizeObserver(() => {
       const w = container.clientWidth;
       const h = container.clientHeight;
@@ -423,6 +613,69 @@ export default function AssemblyViewer3D({
       rafId = window.requestAnimationFrame(animate);
       const elapsed = (performance.now() - stepStartRef.current) / 1000;
       const curStage = stageRef.current;
+
+      if (isShowcase) {
+        if (humanGroup) {
+          humanGroup.visible = showHumanRef.current;
+        }
+        if (isWallShelf) {
+          const targetY = showHumanRef.current ? 1.32 : 0;
+          rootGroup.position.y += (targetY - rootGroup.position.y) * 0.14;
+        }
+        if (presetDirtyRef.current) {
+          presetDirtyRef.current = false;
+          camGoal = getShowcasePose(cameraPresetRef.current, showHumanRef.current);
+        }
+        if (camGoal) {
+          camera.position.lerp(camGoal.pos, 0.12);
+          controls.target.lerp(camGoal.target, 0.12);
+          if (
+            camera.position.distanceTo(camGoal.pos) < 0.01 &&
+            controls.target.distanceTo(camGoal.target) < 0.01
+          ) {
+            camGoal = null;
+          }
+        }
+
+        const interactiveMap = new Map(interactiveEntries.map((e) => [e.part, e]));
+        for (const p of animatedParts) {
+          const hiddenInShowcase = p.hiddenInStages?.includes(99) ?? false;
+          p.group.visible = !hiddenInShowcase;
+          if (hiddenInShowcase) continue;
+
+          const entry = interactiveMap.get(p);
+          if (entry) {
+            entry.current += (entry.target - entry.current) * 0.14;
+            const pos = p.restPos.clone();
+            if (entry.clampedOffset) {
+              pos.addScaledVector(entry.clampedOffset, entry.current);
+            }
+            p.group.position.copy(pos);
+            if (p.openAngleY !== undefined) {
+              p.group.rotation.y = p.openAngleY * entry.current;
+            }
+          } else {
+            p.group.position.copy(p.restPos);
+            if (p.openAngleY !== undefined) {
+              p.group.rotation.y = 0;
+            }
+          }
+        }
+        for (const f of animatedFasteners) {
+          const show = f.onlyInStage === undefined;
+          f.mesh.visible = show;
+          if (!show) continue;
+          f.mesh.position.copy(f.restPos);
+          if (f.spinTarget) f.spinTarget.rotation.y = 0;
+        }
+        for (const g of animatedGlue) g.mesh.visible = false;
+        for (const c of animatedCallouts) c.sprite.visible = false;
+        for (const m of animatedMeasures) m.group.visible = false;
+
+        controls.update();
+        renderer.render(scene, camera);
+        return;
+      }
 
       // Sequential easing helper (default: parts 0 -> 0.78s, fasteners 0.58 -> 1.32s)
       const easeOutCubic = (t: number) => 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
@@ -557,6 +810,12 @@ export default function AssemblyViewer3D({
       disposed = true;
       window.cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
+      controls.removeEventListener("start", onControlStart);
+      if (isShowcase) {
+        renderer.domElement.removeEventListener("pointerdown", onPointerDown);
+        renderer.domElement.removeEventListener("pointermove", onPointerMove);
+        renderer.domElement.removeEventListener("pointerup", onPointerUp);
+      }
       draco?.dispose();
       controls.dispose();
       scene.traverse((obj) => {
@@ -608,6 +867,7 @@ export default function AssemblyViewer3D({
     screwsPerEdge,
     loadDuty,
     joineryMode,
+    isShowcase,
   ]);
 
   const currentStep = checklist[stepIndex];
@@ -620,7 +880,7 @@ export default function AssemblyViewer3D({
         <div className="flex items-center gap-2">
           <Box className="h-4.5 w-4.5 text-wood-accent" aria-hidden="true" />
           <h3 className="flex items-center gap-2 text-base font-bold text-wood-text">
-            <span>มุมมอง 3D</span>
+            <span>{isShowcase ? "ตัวอย่าง 3D โต้ตอบ" : "มุมมอง 3D"}</span>
             {modelAsset && glbLoaded && (
               <span className="rounded-full bg-wood-soft px-2 py-0.5 text-[10px] font-semibold text-wood-accent-dark">
                 โมเดล .glb
@@ -630,38 +890,77 @@ export default function AssemblyViewer3D({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowMeasures((prev) => !prev)}
-            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
-              showMeasures
-                ? "border-sky-600 bg-sky-600 text-white"
-                : "border-wood-border bg-wood-bg text-wood-text hover:bg-wood-soft"
-            }`}
-          >
-            <Ruler className="h-3.5 w-3.5" aria-hidden="true" />
-            ระยะเจาะ
-          </button>
-          <button
-            type="button"
-            onClick={() => setXray((prev) => !prev)}
-            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
-              xray
-                ? "border-wood-accent bg-wood-accent text-white"
-                : "border-wood-border bg-wood-bg text-wood-text hover:bg-wood-soft"
-            }`}
-          >
-            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-            X-Ray
-          </button>
-          <button
-            type="button"
-            onClick={() => setAnimTick((n) => n + 1)}
-            className="inline-flex items-center gap-1 rounded-lg border border-wood-border bg-wood-bg px-2.5 py-1 text-xs font-semibold text-wood-text hover:bg-wood-soft"
-          >
-            <Play className="h-3.5 w-3.5" aria-hidden="true" />
-            เล่นซ้ำ
-          </button>
+          {isShowcase ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setShowHuman((prev) => !prev)}
+                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                  showHuman
+                    ? "border-wood-accent bg-wood-accent text-white"
+                    : "border-wood-border bg-wood-bg text-wood-text hover:bg-wood-soft"
+                }`}
+              >
+                <User className="h-3.5 w-3.5" aria-hidden="true" />
+                เทียบคน 160 cm
+              </button>
+              {hasInteractiveParts && (
+                <button
+                  type="button"
+                  onClick={() => toggleAllInteractiveRef.current()}
+                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                    allInteractiveOpen
+                      ? "border-emerald-700 bg-emerald-700 text-white"
+                      : "border-wood-border bg-wood-bg text-wood-text hover:bg-wood-soft"
+                  }`}
+                >
+                  <DoorOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                  {interactiveKind === "door"
+                    ? allInteractiveOpen
+                      ? "ปิดบานประตู"
+                      : "เปิดบานประตู"
+                    : allInteractiveOpen
+                      ? "เก็บลิ้นชัก"
+                      : "ดึงลิ้นชัก"}
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => setShowMeasures((prev) => !prev)}
+                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                  showMeasures
+                    ? "border-sky-600 bg-sky-600 text-white"
+                    : "border-wood-border bg-wood-bg text-wood-text hover:bg-wood-soft"
+                }`}
+              >
+                <Ruler className="h-3.5 w-3.5" aria-hidden="true" />
+                ระยะเจาะ
+              </button>
+              <button
+                type="button"
+                onClick={() => setXray((prev) => !prev)}
+                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                  xray
+                    ? "border-wood-accent bg-wood-accent text-white"
+                    : "border-wood-border bg-wood-bg text-wood-text hover:bg-wood-soft"
+                }`}
+              >
+                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                X-Ray
+              </button>
+              <button
+                type="button"
+                onClick={() => setAnimTick((n) => n + 1)}
+                className="inline-flex items-center gap-1 rounded-lg border border-wood-border bg-wood-bg px-2.5 py-1 text-xs font-semibold text-wood-text hover:bg-wood-soft"
+              >
+                <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                เล่นซ้ำ
+              </button>
+            </>
+          )}
           <button
             type="button"
             onClick={() => cameraResetRef.current()}
@@ -681,45 +980,57 @@ export default function AssemblyViewer3D({
 
       {/* 3D Canvas */}
       <div className="relative overflow-hidden rounded-xl border border-wood-border bg-[#f3ede4]">
-        <div ref={containerRef} className="h-[340px] w-full sm:h-[420px]" />
+        <div ref={containerRef} className={isShowcase ? "h-[380px] w-full sm:h-[460px]" : "h-[340px] w-full sm:h-[420px]"} />
 
-        <div className="pointer-events-none absolute top-2.5 left-2.5 flex flex-wrap gap-1.5 text-[10px] font-semibold">
-          <span className="inline-flex items-center gap-1 rounded-full border border-wood-border bg-wood-surface/90 px-2 py-0.5 text-cyan-800">
-            <span className="h-2 w-2 rounded-full bg-cyan-500" />
-            แนวกาว
-          </span>
-          {joineryMode === "craft" ? (
-            <>
-              <span className="inline-flex items-center gap-1 rounded-full border border-wood-border bg-wood-surface/90 px-2 py-0.5 text-amber-950">
-                <span className="h-2 w-2 rounded-full bg-amber-800" />
-                เดือยไม้กลม
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full border border-wood-border bg-wood-surface/90 px-2 py-0.5 text-emerald-900">
-                <span className="h-2 w-2 rounded-full bg-emerald-700" />
-                ร่องเซาะ Dado/Rabbet
-              </span>
-            </>
-          ) : (
-            <span className="inline-flex items-center gap-1 rounded-full border border-wood-border bg-wood-surface/90 px-2 py-0.5 text-amber-900">
-              <span className="h-2 w-2 rounded-full bg-amber-500" />
-              จุดยิงสกรู/ตะปู
+        {isShowcase ? (
+          <div className="pointer-events-none absolute top-2.5 left-2.5 flex flex-wrap gap-1.5 text-[10px] font-semibold">
+            <span className="inline-flex items-center gap-1 rounded-full border border-wood-border bg-wood-surface/90 px-2.5 py-1 text-wood-text shadow-xs">
+              {hasInteractiveParts
+                ? interactiveKind === "door"
+                  ? "คลิกที่บานประตูเพื่อเปิด–ปิด"
+                  : "คลิกที่ลิ้นชักเพื่อดึงเปิด–ปิด"
+                : "ลากหมุนดูรอบทิศทาง 360°"}
             </span>
-          )}
-        </div>
+          </div>
+        ) : (
+          <div className="pointer-events-none absolute top-2.5 left-2.5 flex flex-wrap gap-1.5 text-[10px] font-semibold">
+            <span className="inline-flex items-center gap-1 rounded-full border border-wood-border bg-wood-surface/90 px-2 py-0.5 text-cyan-800">
+              <span className="h-2 w-2 rounded-full bg-cyan-500" />
+              แนวกาว
+            </span>
+            {joineryMode === "craft" ? (
+              <>
+                <span className="inline-flex items-center gap-1 rounded-full border border-wood-border bg-wood-surface/90 px-2 py-0.5 text-amber-950">
+                  <span className="h-2 w-2 rounded-full bg-amber-800" />
+                  เดือยไม้กลม
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full border border-wood-border bg-wood-surface/90 px-2 py-0.5 text-emerald-900">
+                  <span className="h-2 w-2 rounded-full bg-emerald-700" />
+                  ร่องเซาะ Dado/Rabbet
+                </span>
+              </>
+            ) : (
+              <span className="inline-flex items-center gap-1 rounded-full border border-wood-border bg-wood-surface/90 px-2 py-0.5 text-amber-900">
+                <span className="h-2 w-2 rounded-full bg-amber-500" />
+                จุดยิงสกรู/ตะปู
+              </span>
+            )}
+          </div>
+        )}
 
         <span className="pointer-events-none absolute right-2.5 bottom-2 rounded-full bg-black/50 px-2.5 py-0.5 text-[10px] text-white">
           ลากเพื่อหมุน · เลื่อนลูกกลิ้งเพื่อซูม
         </span>
       </div>
 
-      {/* Controls Bar & active step (hidden when hosted by Slide Panel) */}
-      {!hideStepControls && (
+      {/* Controls Bar & active step (hidden when hosted by Slide Panel or showcase mode) */}
+      {!isShowcase && !hideStepControls && (
         <>
           <div className="flex flex-wrap items-center justify-center gap-2 rounded-xl border border-wood-border bg-wood-bg/60 p-3">
             <button
               type="button"
               disabled={!canPrev}
-              onClick={() => onSelectStep(checklist[stepIndex - 1])}
+              onClick={() => onSelectStep?.(checklist[stepIndex - 1])}
               className="inline-flex items-center gap-1 rounded-lg border border-wood-border bg-wood-surface px-2.5 py-1.5 text-xs font-semibold text-wood-text hover:bg-wood-soft disabled:opacity-40"
             >
               <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -731,7 +1042,7 @@ export default function AssemblyViewer3D({
             <button
               type="button"
               disabled={!canNext}
-              onClick={() => onSelectStep(checklist[stepIndex + 1])}
+              onClick={() => onSelectStep?.(checklist[stepIndex + 1])}
               className="inline-flex items-center gap-1 rounded-lg border border-wood-border bg-wood-surface px-2.5 py-1.5 text-xs font-semibold text-wood-text hover:bg-wood-soft disabled:opacity-40"
             >
               ถัดไป

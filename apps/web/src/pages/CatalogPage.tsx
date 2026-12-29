@@ -1,12 +1,20 @@
 import { useMemo, useState } from "react";
-import { ArrowRight, Clock, Search, Sparkles } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, Search, Sparkles } from "lucide-react";
 import type {
   ComplexityLevel,
   FurnitureCategory,
   FurnitureItem,
 } from "@cm-studio/shared";
 import { isParametricOpenCabinet } from "../lib/customizer";
-import { calculateBudget, formatBudgetRange, formatOverallSize } from "../lib/format";
+import { computeCutLayout } from "../lib/cutLayout";
+import { summarizeEdgeBanding } from "../lib/edgeBanding";
+import { estimateFlatPackKitPrice } from "../lib/flatPackPricing";
+import {
+  calculateBudget,
+  formatBudgetRange,
+  formatOverallSize,
+  getTotalCutPieces,
+} from "../lib/format";
 
 interface CatalogPageProps {
   catalogItems: FurnitureItem[];
@@ -21,12 +29,6 @@ const CATEGORY_OPTIONS: Array<{ value: "all" | FurnitureCategory; label: string 
   { value: "desk", label: "โต๊ะทำงาน" },
   { value: "cabinet", label: "ตู้เก็บของ" },
 ];
-
-const COMPLEXITY_LABELS: Record<ComplexityLevel, string> = {
-  low: "ง่าย",
-  medium: "ปานกลาง",
-  high: "ซับซ้อน",
-};
 
 const COMPLEXITY_ORDER: Record<ComplexityLevel, number> = {
   low: 0,
@@ -154,14 +156,6 @@ function FurnitureThumb({ item }: { item: FurnitureItem }) {
           <rect x="45" y="76" width="90" height="6" rx="1" fill="#cfa97e" stroke="#6c431d" strokeWidth="1" />
         </g>
       )}
-      {category === "table" && (
-        <g fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
-          <line x1="2" y1="6" x2="18" y2="6" />
-          <line x1="4" y1="6" x2="4" y2="16" />
-          <line x1="16" y1="6" x2="16" y2="16" />
-          <line x1="4" y1="12" x2="16" y2="12" />
-        </g>
-      )}
       {category === "desk" && (
         <g>
           <rect x="26" y="29" width="128" height="8" rx="1.5" fill="#ebd3b3" stroke="#6c431d" strokeWidth="1.4" />
@@ -201,40 +195,168 @@ function FurnitureThumb({ item }: { item: FurnitureItem }) {
   );
 }
 
+function ScaleThumb160cm({ item }: { item: FurnitureItem }) {
+  const groundY = 98;
+  const pxPerMm = 76 / 1600;
+  const itemW = Math.max(18, Math.min(82, item.overallSizeMm.widthMm * pxPerMm));
+  const itemH = Math.max(10, Math.min(78, item.overallSizeMm.heightMm * pxPerMm));
+  const itemX = 86;
+  const itemY =
+    item.slug === "wall-shelf"
+      ? groundY - 1320 * pxPerMm - itemH
+      : groundY - itemH;
+  const wCm = (item.overallSizeMm.widthMm / 10).toFixed(0);
+  const hCm = (item.overallSizeMm.heightMm / 10).toFixed(0);
+
+  return (
+    <svg
+      viewBox="0 0 180 110"
+      className="h-28 w-full rounded-xl bg-wood-bg/80 p-2"
+      aria-hidden="true"
+    >
+      <line x1="18" y1={groundY} x2="166" y2={groundY} stroke="#c8b8a6" strokeWidth="1.2" />
+      {/* 160 cm silhouette */}
+      <line x1="34" y1={groundY} x2="34" y2={groundY - 76} stroke="#8c7a68" strokeWidth="1" strokeDasharray="2 2" />
+      <text x="34" y={groundY - 80} textAnchor="middle" fontSize="7" fill="#6b5b4b" fontWeight="600">
+        160 cm
+      </text>
+      <circle cx="56" cy={groundY - 70} r="5.5" fill="#a69b8e" />
+      <rect x="49" y={groundY - 63} width="14" height="27" rx="5" fill="#a69b8e" />
+      <rect x="50.5" y={groundY - 37} width="4.5" height="37" rx="2" fill="#a69b8e" />
+      <rect x="57" y={groundY - 37} width="4.5" height="37" rx="2" fill="#a69b8e" />
+
+      {/* Furniture block to scale */}
+      <rect
+        x={itemX}
+        y={itemY}
+        width={itemW}
+        height={itemH}
+        rx="2"
+        fill="#dfc097"
+        stroke="#6c431d"
+        strokeWidth="1.3"
+      />
+      <text
+        x={itemX + itemW / 2}
+        y={Math.max(12, itemY - 4)}
+        textAnchor="middle"
+        fontSize="7"
+        fill="#5b3b18"
+        fontWeight="700"
+      >
+        {wCm}×{hCm} cm
+      </text>
+    </svg>
+  );
+}
+
+function CardMediaSlider({ item }: { item: FurnitureItem }) {
+  const slides = useMemo(() => {
+    const list: Array<{ id: string; kind: "thumb" | "scale" | "image"; url?: string }> = [
+      { id: "thumb", kind: "thumb" },
+      { id: "scale", kind: "scale" },
+    ];
+    for (const asset of item.assets ?? []) {
+      if (asset.kind === "photo" || asset.kind === "cover") {
+        list.push({ id: asset.id, kind: "image", url: asset.url });
+      }
+    }
+    return list;
+  }, [item.assets]);
+
+  const [idx, setIdx] = useState(0);
+  const current = slides[idx % slides.length];
+
+  return (
+    <div className="relative">
+      {current.kind === "thumb" && <FurnitureThumb item={item} />}
+      {current.kind === "scale" && <ScaleThumb160cm item={item} />}
+      {current.kind === "image" && current.url && (
+        <img
+          src={current.url}
+          alt={item.nameTh}
+          className="h-28 w-full rounded-xl bg-wood-bg/80 object-cover"
+        />
+      )}
+
+      {slides.length > 1 && (
+        <>
+          <button
+            type="button"
+            aria-label="รูปก่อนหน้า"
+            onClick={(e) => {
+              e.stopPropagation();
+              setIdx((prev) => (prev - 1 + slides.length) % slides.length);
+            }}
+            className="absolute top-1/2 left-1.5 -translate-y-1/2 rounded-full border border-wood-border bg-wood-surface/90 p-1 text-wood-text opacity-85 transition hover:bg-wood-soft hover:opacity-100"
+          >
+            <ChevronLeft className="h-3 w-3" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            aria-label="รูปถัดไป"
+            onClick={(e) => {
+              e.stopPropagation();
+              setIdx((prev) => (prev + 1) % slides.length);
+            }}
+            className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-full border border-wood-border bg-wood-surface/90 p-1 text-wood-text opacity-85 transition hover:bg-wood-soft hover:opacity-100"
+          >
+            <ChevronRight className="h-3 w-3" aria-hidden="true" />
+          </button>
+          <div className="absolute bottom-1.5 left-1/2 flex -translate-x-1/2 gap-1">
+            {slides.map((s, sIdx) => (
+              <span
+                key={s.id}
+                className={`h-1.5 rounded-full transition-all ${
+                  sIdx === idx % slides.length
+                    ? "w-3.5 bg-wood-accent"
+                    : "w-1.5 bg-wood-border"
+                }`}
+              />
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function CatalogPage({
   catalogItems,
   onOpenItem,
 }: CatalogPageProps) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<"all" | FurnitureCategory>("all");
-  const [complexity, setComplexity] = useState<"all" | ComplexityLevel>("all");
 
   const filteredCatalog = useMemo(() => {
     const q = query.trim().toLowerCase();
     const filtered = catalogItems.filter((item) => {
       if (category !== "all" && item.category !== category) return false;
-      if (complexity !== "all" && item.complexity !== complexity) return false;
       if (!q) return true;
       const haystack = `${item.nameTh} ${item.nameEn} ${item.summary} ${item.tags.join(" ")}`.toLowerCase();
       return haystack.includes(q);
     });
     return sortFurnitureByComplexity(filtered);
-  }, [catalogItems, query, category, complexity]);
+  }, [catalogItems, query, category]);
 
   function renderCard(item: FurnitureItem) {
     const beginnerBudget = calculateBudget(item.tiers.beginner.shoppingList);
+    const cutLayout = computeCutLayout(item.tiers.beginner.cutList);
+    const edgeSummary = summarizeEdgeBanding(item.tiers.beginner.cutList, item.slug);
+    const kitPrice = estimateFlatPackKitPrice({
+      materialMinThb: beginnerBudget.minThb,
+      materialMaxThb: beginnerBudget.maxThb,
+      totalSheets: cutLayout.totalSheets,
+      totalEdgeMeters: edgeSummary.totalMeters,
+      totalPieces: getTotalCutPieces(item.tiers.beginner.cutList),
+    });
 
     return (
       <article
         key={item.slug}
         className="group flex flex-col rounded-2xl border border-wood-border bg-wood-surface p-4 shadow-xs transition hover:-translate-y-0.5 hover:border-wood-accent/60 hover:shadow-sm"
       >
-        <div className="relative">
-          <FurnitureThumb item={item} />
-          <span className="absolute top-2 left-2 rounded-full border border-wood-border bg-wood-surface/90 px-2.5 py-0.5 text-[11px] font-medium text-wood-text">
-            {COMPLEXITY_LABELS[item.complexity]}
-          </span>
-        </div>
+        <CardMediaSlider item={item} />
 
         <div className="mt-3 flex-1">
           <h3 className="text-base font-bold text-wood-text group-hover:text-wood-accent-dark">
@@ -254,15 +376,11 @@ export function CatalogPage({
                 item.defaultUnit
               )}
             </span>
-            <span className="inline-flex items-center gap-1 rounded-md bg-wood-bg px-2 py-1 text-wood-muted">
-              <Clock className="h-3 w-3" aria-hidden="true" />
-              {item.tiers.beginner.estimatedHours}–{item.tiers.pro.estimatedHours} ชม.
-            </span>
           </div>
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="font-semibold text-wood-accent-dark">
-              เริ่มต้น ~{formatBudgetRange(beginnerBudget.minThb, beginnerBudget.maxThb)}
+              ราคาประมาณการ {formatBudgetRange(kitPrice.totalMinThb, kitPrice.totalMaxThb)}
             </span>
           </div>
         </div>
@@ -272,7 +390,7 @@ export function CatalogPage({
           onClick={() => onOpenItem(item.slug)}
           className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-wood-accent px-3 py-2 text-sm font-semibold text-white transition hover:bg-wood-accent-dark"
         >
-          ดูรายละเอียดและปรับแต่ง
+          ดูรายละเอียดและสั่งซื้อ
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </button>
       </article>
@@ -289,11 +407,11 @@ export function CatalogPage({
             CM Studio
           </p>
           <h1 className="mt-3 text-2xl font-bold tracking-tight text-wood-text sm:text-3xl">
-            คลังแบบเฟอร์นิเจอร์ไม้
+            เฟอร์นิเจอร์ไม้พร้อมประกอบ สั่งปรับขนาดได้
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-wood-muted">
-            เลือกแบบเฟอร์นิเจอร์ ปรับขนาดและประเภทไม้ได้ตามต้องการ
-            พร้อมคำนวณรายการตัดไม้ และประมาณการงบประมาณให้อัตโนมัติ
+            เลือกแบบที่ชอบ ปรับขนาดและชนิดไม้ตามพื้นที่จริง
+            ตัดแผ่น ปิดขอบ และเจาะรูนำพร้อมประกอบได้ง่ายด้วยไขควง ตลับเมตร และกาวงานไม้
           </p>
         </div>
       </section>
@@ -327,36 +445,22 @@ export function CatalogPage({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-wood-border/80 bg-wood-bg/60 p-2.5">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {CATEGORY_OPTIONS.map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => setCategory(opt.value)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                    category === opt.value
-                      ? "bg-wood-accent text-white shadow-xs"
-                      : "bg-wood-surface text-wood-text hover:bg-wood-soft"
-                  }`}
-                >
-                  <CategoryIcon category={opt.value} />
-                  <span>{opt.label}</span>
-                </button>
-              ))}
-            </div>
-
-            <select
-              aria-label="กรองตามความซับซ้อน"
-              value={complexity}
-              onChange={(e) => setComplexity(e.target.value as "all" | ComplexityLevel)}
-              className="rounded-lg border border-wood-border bg-wood-surface px-2.5 py-1.5 text-xs font-medium text-wood-text focus:border-wood-accent focus:outline-none"
-            >
-              <option value="all">ทุกระดับความยาก</option>
-              <option value="low">ง่าย</option>
-              <option value="medium">ปานกลาง</option>
-              <option value="high">ซับซ้อน</option>
-            </select>
+          <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-wood-border/80 bg-wood-bg/60 p-2.5">
+            {CATEGORY_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => setCategory(opt.value)}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  category === opt.value
+                    ? "bg-wood-accent text-white shadow-xs"
+                    : "bg-wood-surface text-wood-text hover:bg-wood-soft"
+                }`}
+              >
+                <CategoryIcon category={opt.value} />
+                <span>{opt.label}</span>
+              </button>
+            ))}
           </div>
         </div>
 

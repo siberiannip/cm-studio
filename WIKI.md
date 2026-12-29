@@ -113,14 +113,18 @@ Catalog เรียงลำดับจากง่าย → ยาก (`low 
   - *Pitfall:* ทุกครั้งที่เพิ่มโมเดลใน catalog หรือเปลี่ยนจำนวนชีต Excel BOQ ต้องอัปเดต assertion ใน `apps/web/tests/customizer.test.ts` ให้ตรงกัน และระวัง `edit_file` target ซ้ำกันใน `CatalogPage.tsx` (`CategoryIcon` vs `FurnitureThumb`)
 - **Flat-Pack Kit MVP & Business Positioning (`feat/restructure-flatpack-mvp`):**
   - Positioning หลัก: ทดสอบโมเดล **Zero-Machine Custom Flat-Pack Kit** (Pre-order → ส่งโรงตัดพาร์ทเนอร์ตัด/ปิดขอบ/เจาะ → แปะ QR 3D เฉพาะชิ้น); **ห้ามสร้าง DXF/Minifix/Backend ก่อนผ่าน Phase 0** (หาโรงตัดพาร์ทเนอร์ + ตัดต้นแบบจริง 1 ชิ้น) และปิดยอดทดลองจริง
-  - เพิ่ม `urlState.ts` (hash deep-link `?w&d&h&mat&duty&joinery&tab`), `edgeBanding.ts` (สเปกปิดขอบ PVC รายชิ้นใน UI และคอลัมน์ `ปิดขอบ PVC` ในชีต `Cut List` ของ Excel BOQ), `flatPackPricing.ts` (Floor margin 1,200 บ. + เตือนชิ้น `< 3,500 บ.`), `FlatPackOrderModal.tsx` (คัดลอกสเปกสั่งตัด + lazy `qrcode` SVG Data URI + รองรับ `VITE_ORDER_CONTACT_URL` เมื่อมีแชทจริง) และรวม Workspace skill `.agents/skills/production-business-advisor/SKILL.md`
+  - เพิ่ม `urlState.ts` (hash deep-link `?w&d&h&mat&duty&joinery&tab` + unlisted `#/manual/<slug>` สำหรับ QR ในกล่อง), `edgeBanding.ts` (สเปกปิดขอบ PVC รายชิ้นใน UI และคอลัมน์ `ปิดขอบ PVC` ในชีต `Cut List` ของ Excel BOQ), `flatPackPricing.ts` (Floor margin 1,200 บ. + เตือนชิ้น `< 3,500 บ.`), `FlatPackOrderModal.tsx` (คัดลอกสเปกสั่งตัด + ดาวน์โหลด BOQ + lazy `qrcode` SVG ชี้ไป `#/manual/<slug>` ชั่วคราว), และรวม Workspace skill `.agents/skills/production-business-advisor/SKILL.md`
+- **Storefront Restructure & 3D Interactive Showcase (`feat/restructure-flatpack-mvp`):**
+  - ปรับหน้าสาธารณะเป็นหน้าร้านเลือกซื้อเฟอร์นิเจอร์พร้อมประกอบ: การ์ดสินค้ามีสไลด์หลายมุม (ภาพสินค้า + สัดส่วนเทียบคน `160 cm`) และราคาประมาณการชุดพร้อมประกอบ; หน้า `DetailPage` ตัดรูปแบบการเข้าไม้, เครื่องมือช่าง, สถานะ, งบประมาณใน header, ปุ่มคำนวณฟิสิกส์, 2D SVG, แผนผังตัดไม้ และแท็บขั้นตอนประกอบออกทั้งหมด
+  - เพิ่ม `ProductShowcaseGallery.tsx` + `AssemblyViewer3D` `mode="showcase"` (คลิกบานประตู/ลิ้นชักเปิด–ปิดได้แบบ raycast พร้อมหุ่นคนเทียบขนาด `160 cm` คงที่, ยก `wall-shelf` ระดับผนัง) และแยกคู่มือประกอบทีละขั้นออกไปที่หน้าลับ `#/manual/<slug>?...` (`AssemblyManualPage.tsx`)
+  - *Pitfall:* ข้อความคัดลอกสเปกใน `buildFlatPackOrderMessage` ต้องไม่แนบลิงก์ `#/manual/` เพื่อไม่ให้ผู้ที่ยังไม่สั่งซื้อเข้าดูคู่มือได้; รักษา pure libs (`customizer.ts`, `joineryCraft.ts`, `workshop.ts`, `structuralPhysics.ts`) และ `sortFurnitureByComplexity` ไว้ให้ unit tests เดิมผ่านครบ
 
 ---
 
 ## 6. Active Status & Backlog
 
-- **`feat/restructure-flatpack-mvp`:** ต่อยอดจาก `main` (8 โมเดล + Phase 1/2) เพิ่ม Flat-Pack MVP (URL deep-link + QR 3D offline + PVC edge-banding UI/Excel + `FlatPackOrderModal` + `production-business-advisor` skill) — พร้อมเปิด PR และเอาไปคุยโรงตัดพาร์ทเนอร์ Phase 0
+- **`feat/restructure-flatpack-mvp`:** Storefront restructure เต็มรูปแบบ (Catalog สไลด์หลายมุม + ราคาประมาณการ, Minimal DetailPage + 3D Interactive เทียบคน `160 cm` + คลิกเปิดบาน/ลิ้นชัก, Cut List/Materials + ปุ่ม `สั่งซื้อ`, Pop-up สรุปราคา + คัดลอกสเปก + BOQ + QR ชั่วคราว, และหน้าลับคู่มือ `#/manual/<slug>`)
 - **Next / Backlog:**
   - **Phase 0 Validation:** ติดต่อโรงตัด HMR/CNC 5–10 แห่ง + ตัดต้นแบบจริง 1 ชิ้น เพื่อยืนยันต้นทุน/tolerance ก่อนทำ DXF หรือ Minifix
+  - แยกหน้า QR ออกจาก Modal สั่งซื้อเป็นหน้าลับเจ้าของร้านเมื่อเริ่มรับออเดอร์จริง
   - แตก branch แยก (`docs/woodworking-knowledge-base`) และเปิด PR สำหรับ `README.md`, `docs/README.md`, `docs/knowledge/` (`changmaiindy` 300 คลิป + `731woodworks` 40 คลิป)
-  - ไอเดียต่อยอดที่วางไว้: **D** (ตัวเลือกชนิดผนังปูน/ผนังเบา + พุกเหล็ก Ø8mm), **E** (Shop Safety Callout ต่อขั้น), **F** (Maker Pricing Calculator ในแท็บ BOQ)

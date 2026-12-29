@@ -14,6 +14,7 @@ import {
 import { calculateBudget, getTotalCutPieces } from "../src/lib/format";
 import {
   buildFurnitureHash,
+  buildManualHash,
   parseFurnitureHash,
   resolveInitialCustomization,
 } from "../src/lib/urlState";
@@ -92,6 +93,38 @@ describe("URL state deep-linking", () => {
       expect(resolved.widthMm).toBeLessThanOrEqual(2400);
       expect(resolved.depthMm).toBe(shoeBench.overallSizeMm.depthMm);
       expect(resolved.loadDuty).toBe("normal");
+    }
+  });
+
+  it("parses and builds unlisted #/manual/<slug> URLs for box QR codes", () => {
+    const defaults = resolveInitialCustomization(shoeBench, DEFAULT_MATERIALS);
+    const custom = {
+      ...defaults,
+      widthMm: 1050,
+      materialId: "mat-hmr-green-18",
+      loadDuty: "heavy" as const,
+      joineryMode: "craft" as const,
+    };
+    const manualHash = buildManualHash(
+      shoeBench.slug,
+      custom,
+      defaults,
+      DEFAULT_MATERIALS
+    );
+    expect(manualHash).toMatch(/^\/manual\/shoe-storage-bench\?/);
+    expect(manualHash).toContain("w=1050");
+    expect(manualHash).toContain("mat=hmr_green_18");
+    expect(manualHash).toContain("duty=heavy");
+    expect(manualHash).not.toContain("joinery=");
+    expect(manualHash).not.toContain("tab=");
+
+    const parsed = parseFurnitureHash(`#${manualHash}`);
+    expect(parsed.kind).toBe("manual");
+    if (parsed.kind === "manual") {
+      expect(parsed.slug).toBe("shoe-storage-bench");
+      expect(parsed.query.widthMm).toBe(1050);
+      expect(parsed.query.materialKey).toBe("hmr_green_18");
+      expect(parsed.query.loadDuty).toBe("heavy");
     }
   });
 });
@@ -184,11 +217,11 @@ describe("Flat-pack kit pricing and order message", () => {
       totalPieces: getTotalCutPieces(dkCustom.tierPlan.cutList),
       totalEdgeMeters: dkEdge.totalMeters,
       pricing: dkPrice,
-      assembly3dUrl: "https://example.com/#/furniture/desk-with-drawer?tab=checklist",
     });
     expect(msg).toContain("cm");
     expect(msg).toContain("122×244 cm");
     expect(msg).toContain("ปิดขอบ PVC รวม");
+    expect(msg).not.toContain("#/manual/");
     expect(msg).not.toMatch(/ikea|shopee|tylko|opendesk|lalamove/i);
   });
 });

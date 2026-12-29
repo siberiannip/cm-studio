@@ -232,7 +232,7 @@ export function FlatPackOrderModal({
               className="flex items-center gap-2 text-base font-bold text-wood-text sm:text-lg"
             >
               <Package className="h-5 w-5 text-wood-accent" aria-hidden="true" />
-              สั่งตัดครบชุดพร้อมประกอบ & QR คู่มือ 3D
+              สรุปคำสั่งซื้อชุดพร้อมประกอบ
             </h2>
             <p className="text-xs text-wood-muted">
               {item.nameTh} · {sizeLabelCm}
@@ -266,7 +266,7 @@ export function FlatPackOrderModal({
             </div>
 
             <div className="rounded-xl border border-wood-border bg-wood-soft/60 p-3.5">
-              <p className="text-xs text-wood-muted">ราคาประมาณการชุดพร้อมประกอบ</p>
+              <p className="text-xs text-wood-muted">ราคาสุทธิประมาณการ</p>
               <p className="mt-0.5 text-xl font-bold text-wood-accent-dark">
                 {formatBudgetRange(pricing.totalMinThb, pricing.totalMaxThb)}
               </p>
@@ -356,10 +356,10 @@ export function FlatPackOrderModal({
             <div className="space-y-1">
               <p className="inline-flex items-center gap-1.5 text-xs font-bold text-wood-text">
                 <QrCode className="h-4 w-4 text-wood-accent" aria-hidden="true" />
-                QR Code คู่มือประกอบ 3D เฉพาะชิ้นนี้
+                QR คู่มือประกอบ 3D (สำหรับแนบในกล่องสินค้า)
               </p>
               <p className="text-[11px] text-wood-muted">
-                สแกนเพื่อเปิดดูขั้นตอนและ 3D Animation ตรงสเปก {sizeLabelCm}
+                สแกนเพื่อเปิดหน้าคู่มือประกอบทีละขั้นตอน ตรงสเปก {sizeLabelCm}
               </p>
             </div>
 
