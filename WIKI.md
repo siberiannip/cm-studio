@@ -13,7 +13,7 @@ Monorepo แบบ **Static Frontend-Only** (`npm workspaces`: `packages/*`, `ap
 | `packages/shared` (`@cm-studio/shared`) | TypeScript, Zod | Shared types & validation schemas (`furnitureItemSchema`, `LoadDuty`, `JoineryMode`, `DrillingGuide`, `Assembly3DStage`) + `DEFAULT_MATERIALS` (`hmr_green_18`, `plaswood_18` ฯลฯ) / `DEFAULT_FINISHES` |
 | `apps/web` (`@cm-studio/web`) | React 19, Vite 6, Tailwind CSS v4, Lucide, Three.js (lazy), `write-excel-file`, Vitest | Catalog, customizer, `normal`/`heavy` load capacity, `standard`/`craft` joinery, `BoardDrillingMapSvg`, `woodworkingWarnings.ts`, on-demand physics modal, 2D Front+Side & cut layout SVGs (`122×244 cm`), lazy 3D assembly viewer, 3-sheet Excel BOQ export |
 
-- **Deploy:** **GitHub Pages** อย่างเดียว ผ่าน [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) (ดูขั้นตอนที่ [`docs/DEPLOY.md`](docs/DEPLOY.md))
+- **Deploy:** **GitHub Pages** อย่างเดียว ผ่าน [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) (ปิด auto-deploy ชั่วคราว เหลือ `workflow_dispatch` จนกว่าจะเปิด GitHub Pages ใน Settings — ดูขั้นตอนที่ [`docs/DEPLOY.md`](docs/DEPLOY.md))
 - **Data Source:** Static JSON ใน `apps/web/src/data/furniture/*.json` (validate ด้วย Zod ใน `scripts/verify.mjs`)
 
 ---
