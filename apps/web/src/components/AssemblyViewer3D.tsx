@@ -19,15 +19,20 @@ import type {
   ChecklistStep,
   FurnitureAsset,
   FurnitureItem,
+  JoineryMode,
   LoadDuty,
   SvgColorPalette,
   TierPlan,
 } from "@cm-studio/shared";
 import { isParametricOpenCabinet } from "../lib/customizer";
+import { resolveModelKind } from "../lib/joineryCraft";
 import {
+  buildBedsideNightstand3D,
+  buildCoffeeTable3D,
   buildDesk3D,
   buildDoubleDoorCabinet3D,
   buildOpenCabinet3D,
+  buildShoeStorageBench3D,
   buildWallShelf3D,
   buildWoodBench3D,
   resolveStepVisualStage,
@@ -53,6 +58,7 @@ interface AssemblyViewer3DProps {
   screwsPerEdge: number;
   materialCode?: string | null;
   loadDuty?: LoadDuty;
+  joineryMode?: JoineryMode;
   hideStepControls?: boolean;
 }
 
@@ -67,6 +73,7 @@ export default function AssemblyViewer3D({
   screwsPerEdge,
   materialCode,
   loadDuty = "normal",
+  joineryMode = "standard",
   hideStepControls = false,
 }: AssemblyViewer3DProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -97,7 +104,8 @@ export default function AssemblyViewer3D({
     isOpenCabinet,
     checklist[stepIndex],
     stepIndex,
-    checklist.length
+    checklist.length,
+    item.slug
   );
   const stageRef = useRef<number>(visualStage);
   const stepStartRef = useRef<number>(performance.now());
@@ -304,6 +312,7 @@ export default function AssemblyViewer3D({
         backThickMm: backThicknessMm,
         screwsPerEdge,
         loadDuty,
+        joineryMode,
       };
       const mats = {
         woodMainMat,
@@ -320,15 +329,23 @@ export default function AssemblyViewer3D({
         plugMat,
         measureLineMat,
       };
-      const built = isOpenCabinet
-        ? buildOpenCabinet3D(rootGroup, dims, mats)
-        : item.category === "storage"
-          ? buildWallShelf3D(rootGroup, dims, mats)
-          : item.category === "seating"
-            ? buildWoodBench3D(rootGroup, dims, mats)
-            : item.category === "desk"
-              ? buildDesk3D(rootGroup, dims, mats)
-              : buildDoubleDoorCabinet3D(rootGroup, dims, mats);
+      const modelKind = resolveModelKind(item);
+      const built =
+        modelKind === "open-cabinet" || isOpenCabinet
+          ? buildOpenCabinet3D(rootGroup, dims, mats)
+          : modelKind === "wall-shelf"
+            ? buildWallShelf3D(rootGroup, dims, mats)
+            : modelKind === "wood-bench"
+              ? buildWoodBench3D(rootGroup, dims, mats)
+              : modelKind === "bedside-nightstand"
+                ? buildBedsideNightstand3D(rootGroup, dims, mats)
+                : modelKind === "shoe-storage-bench"
+                  ? buildShoeStorageBench3D(rootGroup, dims, mats)
+                  : modelKind === "coffee-table"
+                    ? buildCoffeeTable3D(rootGroup, dims, mats)
+                    : modelKind === "desk-with-drawer"
+                      ? buildDesk3D(rootGroup, dims, mats)
+                      : buildDoubleDoorCabinet3D(rootGroup, dims, mats);
       animatedParts.push(...built.parts);
       animatedFasteners.push(...built.fasteners);
       animatedGlue.push(...built.glue);
@@ -577,6 +594,7 @@ export default function AssemblyViewer3D({
     item.overallSizeMm.widthMm,
     item.overallSizeMm.depthMm,
     item.overallSizeMm.heightMm,
+    item.slug,
     item.category,
     sideThicknessMm,
     backThicknessMm,
@@ -589,6 +607,7 @@ export default function AssemblyViewer3D({
     isOpenCabinet,
     screwsPerEdge,
     loadDuty,
+    joineryMode,
   ]);
 
   const currentStep = checklist[stepIndex];
@@ -669,10 +688,23 @@ export default function AssemblyViewer3D({
             <span className="h-2 w-2 rounded-full bg-cyan-500" />
             แนวกาว
           </span>
-          <span className="inline-flex items-center gap-1 rounded-full border border-wood-border bg-wood-surface/90 px-2 py-0.5 text-amber-900">
-            <span className="h-2 w-2 rounded-full bg-amber-500" />
-            จุดยิงสกรู/ตะปู
-          </span>
+          {joineryMode === "craft" ? (
+            <>
+              <span className="inline-flex items-center gap-1 rounded-full border border-wood-border bg-wood-surface/90 px-2 py-0.5 text-amber-950">
+                <span className="h-2 w-2 rounded-full bg-amber-800" />
+                เดือยไม้กลม
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full border border-wood-border bg-wood-surface/90 px-2 py-0.5 text-emerald-900">
+                <span className="h-2 w-2 rounded-full bg-emerald-700" />
+                ร่องเซาะ Dado/Rabbet
+              </span>
+            </>
+          ) : (
+            <span className="inline-flex items-center gap-1 rounded-full border border-wood-border bg-wood-surface/90 px-2 py-0.5 text-amber-900">
+              <span className="h-2 w-2 rounded-full bg-amber-500" />
+              จุดยิงสกรู/ตะปู
+            </span>
+          )}
         </div>
 
         <span className="pointer-events-none absolute right-2.5 bottom-2 rounded-full bg-black/50 px-2.5 py-0.5 text-[10px] text-white">

@@ -1,6 +1,13 @@
 import * as THREE from "three";
 
-export type WoodStyle = "finger_joint" | "pine" | "teak" | "plywood" | "laminate";
+export type WoodStyle =
+  | "finger_joint"
+  | "pine"
+  | "teak"
+  | "plywood"
+  | "laminate"
+  | "hmr"
+  | "plaswood";
 
 export interface WoodVisualSpec {
   style: WoodStyle;
@@ -79,6 +86,24 @@ export function resolveWoodVisualStyle(
       bumpScale: 0.0015,
     };
   }
+  if (code.includes("hmr")) {
+    return {
+      style: "hmr",
+      baseHex: fallbackFrontHex ?? "#a7bca7",
+      sideHex: fallbackSideHex ?? "#8fa88f",
+      roughness: 0.66,
+      bumpScale: 0.0008,
+    };
+  }
+  if (code.includes("plaswood")) {
+    return {
+      style: "plaswood",
+      baseHex: fallbackFrontHex ?? "#f2f2ee",
+      sideHex: fallbackSideHex ?? "#e6e6e0",
+      roughness: 0.34,
+      bumpScale: 0.0004,
+    };
+  }
   if (code.includes("laminate") || code.includes("melamine")) {
     return {
       style: "laminate",
@@ -111,7 +136,19 @@ export function createWoodTextures(baseHex: string, style: WoodStyle): WoodTextu
 
   const base = parseHex(baseHex);
   const rand = mulberry32(
-    style === "teak" ? 41 : style === "pine" ? 29 : style === "plywood" ? 17 : style === "laminate" ? 53 : 11
+    style === "teak"
+      ? 41
+      : style === "pine"
+        ? 29
+        : style === "plywood"
+          ? 17
+          : style === "laminate"
+            ? 53
+            : style === "hmr"
+              ? 67
+              : style === "plaswood"
+                ? 79
+                : 11
   );
 
   // Base fill
@@ -120,7 +157,32 @@ export function createWoodTextures(baseHex: string, style: WoodStyle): WoodTextu
   bCtx.fillStyle = "rgb(128,128,128)";
   bCtx.fillRect(0, 0, size, size);
 
-  if (style === "finger_joint") {
+  if (style === "hmr") {
+    for (let i = 0; i < 4200; i++) {
+      const x = rand() * size;
+      const y = rand() * size;
+      const delta = (rand() - 0.5) * 18;
+      ctx.fillStyle = shiftRgb(base, delta);
+      ctx.globalAlpha = 0.25;
+      ctx.fillRect(x, y, 2, 2);
+      const bVal = clampByte(128 + delta * 1.4);
+      bCtx.fillStyle = `rgb(${bVal},${bVal},${bVal})`;
+      bCtx.globalAlpha = 0.2;
+      bCtx.fillRect(x, y, 2, 2);
+    }
+    ctx.globalAlpha = 1;
+    bCtx.globalAlpha = 1;
+  } else if (style === "plaswood") {
+    for (let i = 0; i < 1600; i++) {
+      const x = rand() * size;
+      const y = rand() * size;
+      const delta = (rand() - 0.5) * 6;
+      ctx.fillStyle = shiftRgb(base, delta);
+      ctx.globalAlpha = 0.14;
+      ctx.fillRect(x, y, 3, 3);
+    }
+    ctx.globalAlpha = 1;
+  } else if (style === "finger_joint") {
     const staveCount = 8;
     const staveH = size / staveCount;
     for (let s = 0; s < staveCount; s++) {

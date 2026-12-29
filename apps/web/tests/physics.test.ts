@@ -178,4 +178,31 @@ describe("Structural physics engine", () => {
     expect(tSec.isComposite).toBe(true);
     expect(tSec.momentInertiaMm4).toBeGreaterThan(rect.momentInertiaMm4 * 4);
   });
+
+  it("supports HMR green and Plaswood mechanical properties in physics engine", () => {
+    const hmr = DEFAULT_MATERIALS.find((m) => m.code === "hmr_green_18")!;
+    const plaswood = DEFAULT_MATERIALS.find((m) => m.code === "plaswood_18")!;
+    const coffee = CATALOG_ITEMS.find((i) => i.slug === "coffee-table")!;
+    const hmrRep = computeStructuralPhysics({
+      item: coffee,
+      cutList: coffee.tiers.beginner.cutList,
+      dims: coffee.overallSizeMm,
+      selectedMaterial: hmr,
+      duty: "normal",
+      testLoadKg: 30,
+      loadMode: "udl",
+    });
+    const pwRep = computeStructuralPhysics({
+      item: coffee,
+      cutList: coffee.tiers.beginner.cutList,
+      dims: coffee.overallSizeMm,
+      selectedMaterial: plaswood,
+      duty: "normal",
+      testLoadKg: 30,
+      loadMode: "udl",
+    });
+    expect(pwRep.active.deflection.deltaMm).toBeGreaterThan(hmrRep.active.deflection.deltaMm);
+    expect(hmrRep.mechanics.modulusElasticityMpa).toBe(3400);
+    expect(pwRep.mechanics.modulusElasticityMpa).toBe(1550);
+  });
 });

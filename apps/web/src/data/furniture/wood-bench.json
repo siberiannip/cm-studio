@@ -130,10 +130,25 @@
             "drillingGuides": [
               {
                 "boardName": "แผงขาตั้งซ้าย–ขวา (ยึดคานคู่หน้า–หลัง)",
-                "fromEdgeX": "ห่างขอบหน้า–หลังแผงขา 2.75 cm (กึ่งกลางความหนาไม้ 25 mm)",
+                "operationKind": "screw",
+                "faceSide": "ผิวด้านนอกแผงขา",
+                "refEdge1Name": "ขอบหน้า–หลังแผงขา",
+                "fromEdgeX": "ห่างขอบหน้าและขอบหลังแผงขา 2.75 cm (กึ่งกลางความหนาไม้ 25 mm)",
+                "refEdge2Name": "ขอบบนแผงขา",
                 "fromEdgeY": "ห่างขอบบนแผงขา 2.2 cm และ 5.8 cm",
+                "depthSpec": "เจาะผ่านแผงขา 25 mm · เจาะนำปลายคานลึก 2.5 cm",
                 "holeCount": "มุมละ 2 จุด (รวม 8 จุด)",
-                "drillSpec": "เจาะนำ Ø3 mm · สกรู 2 นิ้ว"
+                "drillSpec": "เจาะผ่าน Ø4.5 mm + เจาะนำ Ø3 mm · สกรู 2 นิ้ว",
+                "boardWidthMm": 310,
+                "boardLengthMm": 425,
+                "axisXLabel": "ลึก 31 cm",
+                "axisYLabel": "สูง 42.5 cm",
+                "markers": [
+                  { "kind": "hole", "xMm": 27.5, "yMm": 22, "diameterMm": 4.5, "label": "2.75×2.2" },
+                  { "kind": "hole", "xMm": 27.5, "yMm": 58, "diameterMm": 4.5 },
+                  { "kind": "hole", "xMm": 282.5, "yMm": 22, "diameterMm": 4.5 },
+                  { "kind": "hole", "xMm": 282.5, "yMm": 58, "diameterMm": 4.5 }
+                ]
               }
             ]
           }
@@ -164,7 +179,7 @@
           "phase": "join",
           "title": "วางแผ่นที่นั่งและยึดโครงจากด้านใต้",
           "detail": "วางแผ่นที่นั่งจัดระยะยื่นซ้าย–ขวาเท่ากันข้างละ 12 cm ยึดด้วยฉากเหล็กตัว L และสกรูสั้นไม่เกิน 2 cm จากใต้คานคู่และแผงขา",
-          "tip": "เลือกใช้สกรูยาวไม่เกิน 2 cm เมื่อขันยึดใต้แผ่นที่นั่งหนา 25 mm เพื่อไม่ให้ทะลุหน้าไม้",
+          "tip": "เลือกใช้สกรูยาวไม่เกิน 2 cm · สำหรับแผ่นที่นั่งไม้จริงแนะนำใช้รูสล็อตหรือตัวจับท็อป (Z-Clips) เพื่อเผื่อการยืด–หดตัวตามความชื้น และลบมุมก้นขา 3–6 mm กันเสี้ยนแตกตอนลาก",
           "highlightPartIds": ["wb-b-seat", "wb-b-apron", "wb-b-leg"],
           "assembly3d": {
             "stage": "install_shelf",
@@ -172,10 +187,25 @@
             "drillingGuides": [
               {
                 "boardName": "ใต้แผ่นที่นั่ง (ยึดฉากเหล็กเข้ากับแผงขา)",
+                "operationKind": "screw",
+                "faceSide": "ผิวด้านใต้แผ่นที่นั่ง",
+                "refEdge1Name": "ปลายซ้าย–ขวาแผ่นที่นั่ง",
                 "fromEdgeX": "ห่างปลายซ้าย–ขวาของที่นั่ง 18 cm (แนบด้านในแผงขา)",
-                "fromEdgeY": "ห่างขอบหน้า–หลังแผ่นที่นั่ง 8.8 cm",
+                "refEdge2Name": "ขอบหน้า–หลังแผ่นที่นั่ง",
+                "fromEdgeY": "ห่างขอบหน้าและขอบหลัง 8.8 cm",
+                "depthSpec": "ลึกไม่เกิน 1.8 cm (กันทะลุแผ่นที่นั่ง 25 mm)",
                 "holeCount": "ข้างละ 2 จุด (รวม 4 จุด)",
-                "drillSpec": "สกรูสั้นไม่เกิน 2 cm (กันทะลุแผ่นที่นั่ง 25 mm)"
+                "drillSpec": "สกรูสั้นไม่เกิน 2 cm (แนะนำใช้รูสล็อตเผื่อไม้ขยับ)",
+                "boardWidthMm": 1200,
+                "boardLengthMm": 350,
+                "axisXLabel": "ยาว 120 cm",
+                "axisYLabel": "ลึก 35 cm",
+                "markers": [
+                  { "kind": "hole", "xMm": 180, "yMm": 88, "diameterMm": 4, "label": "18×8.8" },
+                  { "kind": "hole", "xMm": 180, "yMm": 262, "diameterMm": 4 },
+                  { "kind": "hole", "xMm": 1020, "yMm": 88, "diameterMm": 4 },
+                  { "kind": "hole", "xMm": 1020, "yMm": 262, "diameterMm": 4 }
+                ]
               }
             ]
           }

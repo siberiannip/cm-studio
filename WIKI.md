@@ -10,8 +10,8 @@ Monorepo แบบ **Static Frontend-Only** (`npm workspaces`: `packages/*`, `ap
 
 | Workspace | Stack | Role |
 | :--- | :--- | :--- |
-| `packages/shared` (`@cm-studio/shared`) | TypeScript, Zod | Shared types & validation schemas (`furnitureItemSchema`, `LoadDuty`, `DrillingGuide`, `Assembly3DStage`) + `DEFAULT_MATERIALS` / `DEFAULT_FINISHES` |
-| `apps/web` (`@cm-studio/web`) | React 19, Vite 6, Tailwind CSS v4, Lucide, Three.js (lazy), `write-excel-file`, Vitest | Catalog, customizer, `normal`/`heavy` load capacity, on-demand physics modal, 2D Front+Side & cut layout SVGs (`122×244 cm`), lazy 3D assembly viewer, Excel BOQ export |
+| `packages/shared` (`@cm-studio/shared`) | TypeScript, Zod | Shared types & validation schemas (`furnitureItemSchema`, `LoadDuty`, `JoineryMode`, `DrillingGuide`, `Assembly3DStage`) + `DEFAULT_MATERIALS` (`hmr_green_18`, `plaswood_18` ฯลฯ) / `DEFAULT_FINISHES` |
+| `apps/web` (`@cm-studio/web`) | React 19, Vite 6, Tailwind CSS v4, Lucide, Three.js (lazy), `write-excel-file`, Vitest | Catalog, customizer, `normal`/`heavy` load capacity, `standard`/`craft` joinery, `BoardDrillingMapSvg`, `woodworkingWarnings.ts`, on-demand physics modal, 2D Front+Side & cut layout SVGs (`122×244 cm`), lazy 3D assembly viewer, 3-sheet Excel BOQ export |
 
 - **Deploy:** **GitHub Pages** อย่างเดียว ผ่าน [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) (ดูขั้นตอนที่ [`docs/DEPLOY.md`](docs/DEPLOY.md))
 - **Data Source:** Static JSON ใน `apps/web/src/data/furniture/*.json` (validate ด้วย Zod ใน `scripts/verify.mjs`)
@@ -24,11 +24,14 @@ Catalog เรียงลำดับจากง่าย → ยาก (`low 
 
 | # | File / Slug | Category | Complexity | Key Spec & Assembly Notes |
 | :-: | :--- | :--- | :--- | :--- |
-| 1 | `wall-shelf.json` (`wall-shelf`) | `storage` | `low` | ชั้นวางของติดผนังแบบเดี่ยว (2D & 3D มีชิ้นเดียว) + `heavy` เพิ่มฉาก L กลาง & พุกเหล็ก Ø8mm |
-| 2 | `open-cabinet-40x30x54.json` (`open-cabinet-40x30x54`) | `cabinet` | `low` | ตู้เก็บของแบบเปิด 5 ด้าน (`40×30×54 cm`, ไม้ 18mm, หลัง 9mm) ไม่เซาะร่อง ใช้กาว + สกรู |
-| 3 | `wood-bench.json` (`wood-bench`) | `seating` | `medium` | ม้านั่งแบบยาว โครงขาเสริมความแข็งแรง + `heavy` เพิ่มแผงขาค้ำกลางหนา 25 mm |
-| 4 | `sample-cabinet.json` (`sample-cabinet`) | `cabinet` | `medium` | ตู้เก็บของบานคู่ บานพับถ้วย Ø35mm (Step 1 ไฮไลต์ `sc-b-top`, Stage 3 สกรูหลัง 12 จุดตรงขอบโครงตู้) |
-| 5 | `desk-with-drawer.json` (`desk-with-drawer`) | `desk` | `high` | โต๊ะ 2 ลิ้นชักเต็มหน้า (`120×60×75 cm`) รางลูกปืน 3 ตอนติดด้านข้างส่วนล่าง + animation ประกอบลิ้นชัก 6 จังหวะ |
+| 1 | `wall-shelf.json` (`wall-shelf`) | `storage` | `low` | ชั้นวางของติดผนังแบบเดี่ยว + `heavy` เพิ่มฉาก L กลาง & พุกเหล็ก Ø8mm + `craft` แกนลอยซ่อน Ø10mm |
+| 2 | `open-cabinet-40x30x54.json` (`open-cabinet-40x30x54`) | `cabinet` | `low` | ตู้เก็บของแบบเปิด 5 ด้าน (`40×30×54 cm`) ติดแผ่นหลังล็อกฉากก่อนใส่ชั้นกลาง |
+| 3 | `wood-bench.json` (`wood-bench`) | `seating` | `medium` | ม้านั่งแบบยาว + `heavy` เพิ่มแผงขาค้ำกลางหนา 25 mm + `craft` บ่า Dado/Z-Clips |
+| 4 | `bedside-nightstand.json` (`bedside-nightstand`) | `cabinet` | `medium` | โต๊ะข้างเตียง 1 ลิ้นชัก (`45×40×55 cm`) รางลูกปืน 35 cm + ขาฐาน 4×4 cm |
+| 5 | `shoe-storage-bench.json` (`shoe-storage-bench`) | `seating` | `medium` | ม้านั่งเก็บรองเท้า (`90×35×48 cm`) ที่นั่ง 25 mm + แผงกั้นกลางรับแรง + ตีนตู้ 6 cm |
+| 6 | `sample-cabinet.json` (`sample-cabinet`) | `cabinet` | `medium` | ตู้เก็บของบานคู่ บานพับถ้วย Ø35mm (2.2 cm) + `craft` บังใบ Rabbet & รูชั้น 3 ระดับ |
+| 7 | `coffee-table.json` (`coffee-table`) | `table` | `medium` | โต๊ะกลางรับแขก (`100×55×45 cm`) ขา 4.5×4.5 cm + คานร่น 5 mm + Z-Clips |
+| 8 | `desk-with-drawer.json` (`desk-with-drawer`) | `desk` | `high` | โต๊ะ 2 ลิ้นชักเต็มหน้า (`120×60×75 cm`) รางลูกปืน 3 ตอน (หักราง 2.7 cm) |
 
 ---
 
@@ -51,8 +54,16 @@ Catalog เรียงลำดับจากง่าย → ยาก (`low 
 - **Workshop Filter:**
   - แสดงตัวเลือกเครื่องมือใน `DetailPage` เท่านั้น (หน้าแรกเป็น catalog-only รวมช่องค้นหา/ตัวกรอง/กริดในกล่องเดียว)
   - ทั้ง 4 ระดับ (`none`, `drill_basic`, `handheld_power`, `full_shop`) ใช้ template กรอบแจ้งเตือนสีเหลืองรูปแบบเดียวกันใน `apps/web/src/lib/workshop.ts`
+- **DetailPage & Craft Mode:**
+  - ลบหัวข้อ `ระดับงาน (เริ่มต้น)` ออกจาก `DetailPage.tsx` แล้ว (ไม่นำกลับมา)
+  - โหมดประณีต (`craft`) ใช้กฎเดือยไม้ `1/3` ความหนา (`≤15→Ø6`, `16–22→Ø8`, `≥23→Ø10`) ร่อง Dado/Rabbet บวกความยาว `+2×grooveDepth` และ **ไม่แสดงสกรูภายนอก** (2D/3D/Cut List)
+  - การ dispatch ลอจิก 2D/3D/LoadCapacity/Physics ใช้ `slug`-first (`resolveModelKind`) แทน `category`
+- **Knowledge Base & Git Remotes:**
+  - คลังความรู้อยู่ที่ `docs/knowledge/README.md` (`docs/knowledge/sources/<slug>/SUMMARY.md`) — **แยก PR โค้ดออกจาก PR `docs/knowledge/`** เสมอ (ห้าม stage `docs/knowledge/` ปนกับ code commit)
+  - ห้ามแต่ง/เดาเนื้อหาคลิปที่ไม่มีซับ ให้ระบุตามจริงว่าไม่มีซับ
+  - Remote: `origin` (`siberiannip/cm-studio`) เป็นหลัก, ห้ามแตะ remote `personal` (`wongsatornn/cm-studio`) เว้นแต่ผู้ใช้สั่ง
 - **Excel BOQ Export:**
-  - 2 ชีต (`สรุปรายการวัสดุ`, `รายการตัดไม้`) ใช้ฟอนต์ไทย `Cordia New` ขนาด 14pt (`apps/web/src/lib/exportBoqExcel.ts`)
+  - 3 ชีต (`BOQ`, `Cut List`, `ระยะเจาะและเซาะร่อง`) ใช้ฟอนต์ไทย `Cordia New` ขนาด 14pt (`apps/web/src/lib/exportBoqExcel.ts`)
 
 ---
 
@@ -92,15 +103,20 @@ Catalog เรียงลำดับจากง่าย → ยาก (`low 
   - *Pitfall:* ใน `structuralPhysics.ts` (Composite T-section สำหรับคานเสริมใต้ชั้นกว้างอย่าง `sample-cabinet`), การใช้ `I / cMax` ตรงๆ ทำให้ `S` ลดลงกว่าแผ่นเรียบได้ → ใช้ค่าไม่ต่ำกว่า `sRect + sRib` เพื่อให้การเสริมไม้คานสะท้อนกำลังรับแรงที่เพิ่มขึ้นจริง
   - *Pitfall:* ใน `packages/shared/src/schemas/furniture.ts` เคยเกิด TS2448/TS2454 เพราะอ้าง `nonEmptyString` ก่อนประกาศ
 - **No Indexing MCP / Extra Memory Files:** ให้อ่านโค้ดจริง + ใช้ `WIKI.md` ไฟล์เดียว (และ `GEMINI.md` แบบย่อ) เพื่อลด token และกันข้อมูลขัดแย้ง
-- **Rename to `cm-studio` (`chore/rename-cm-studio`):** เปลี่ยนชื่อโฟลเดอร์, ชื่อแบรนด์ (`CM Studio`), และ npm workspaces (`@chang-mai/*` → `@cm-studio/*`) พร้อมอัปเดตเอกสารและ `docs/DEPLOY.md`
-  - *Pitfall:* หลังเปลี่ยนชื่อโฟลเดอร์โปรเจกต์บน Windows ต้องลบ NTFS workspace junction เก่าด้วย `cmd /c rmdir` (ห้ามใช้ `Remove-Item -Recurse` เพราะอาจลบไฟล์จริงใน `packages/shared` / `apps/web`) แล้วสร้าง junction `@cm-studio/*` ใหม่
+- **Rename to `cm-studio` (`chore/rename-cm-studio`, merged PR #1 `40a21c8`):** เปลี่ยนชื่อโฟลเดอร์, ชื่อแบรนด์ (`CM Studio`), และ npm workspaces (`@chang-mai/*` → `@cm-studio/*`)
+- **Craft Mode & 5-Model Knowledge Upgrades (`feat/craft-mode-and-model-upgrades` — Phase 1):**
+  - เพิ่ม `JoineryMode` (`standard` | `craft`), ขยาย `DrillingGuide` (อ้างอิง 2 ขอบ + `faceSide` + `markers` สำหรับผัง 2D SVG) และเพิ่ม `joineryCraft.ts` (เดือยไม้ `1/3` ความหนา, ร่อง Dado/Rabbet บวกความยาว `+2×grooveDepth`, Z-Clips, แกนลอยซ่อน)
+  - ปรับ `open-cabinet` ให้ติดแผ่นหลังล็อกฉากก่อนใส่ชั้น, `sample-cabinet` บานพับ `2.2 cm`, `desk-with-drawer` หักราง `2.7 cm`, และเปลี่ยน dispatch 2D/3D/Physics เป็น `slug`-first
+  - เพิ่ม `BoardDrillingMapSvg.tsx` และชีตที่ 3 ใน BOQ Excel (`ระยะเจาะและเซาะร่อง`)
+- **New Models, Smart Warnings & Thai Materials (`feat/new-models-and-woodworking-ux` — Phase 2):**
+  - เพิ่ม 3 โมเดล (`bedside-nightstand`, `shoe-storage-bench`, `coffee-table`), หมวด `table`, stage `install_top`, Smart Warnings (`apps/web/src/lib/woodworkingWarnings.ts` แสดงใน `FurnitureCustomizer.tsx`), และวัสดุใหม่ `hmr_green_18` (`E=3400 / MOR=32`) + `plaswood_18` (`E=1550 / MOR=22`) พร้อม texture `"hmr"`/`"plaswood"` ใน `textures3d.ts`
+  - *Pitfall:* ทุกครั้งที่เพิ่มโมเดลใน catalog หรือเปลี่ยนจำนวนชีต Excel BOQ ต้องอัปเดต assertion ใน `apps/web/tests/customizer.test.ts` ให้ตรงกัน และระวัง `edit_file` target ซ้ำกันใน `CatalogPage.tsx` (`CategoryIcon` vs `FurnitureThumb`)
 
 ---
 
 ## 6. Active Status & Backlog
 
-- **`main` (`efbc6d5`):** รวมงานถึง **PR #11** เรียบร้อย (Hybrid Boris × 9arm Workflow, Load Duty `normal`/`heavy`, 3D `ระยะเจาะ`, Physics Calculator Modal, Static Frontend-Only Deploy)
-- **Active branch (`chore/rename-cm-studio`):** เปลี่ยนชื่อ `chang-mai` → `cm-studio` (`CM Studio`, `@cm-studio/*`) ทั้งโฟลเดอร์, โค้ด, เอกสาร และ workspace junctions
+- **`main` (PR `feat/new-models-and-woodworking-ux`):** รวมงานถึง Phase 1 (Craft Mode + อัปเกรด 5 โมเดล + `BoardDrillingMapSvg` + Excel 3 ชีต) และ Phase 2 (3 โมเดลใหม่: `bedside-nightstand`, `shoe-storage-bench`, `coffee-table`, หมวด `table`, stage `install_top`, Smart Warnings **A**, วัสดุ `HMR ไส้เขียว`/`พลาสวูด` **B**, `SessionStart` WIKI hook) — `npm.cmd run verify` ผ่าน 8/8 JSON schemas, 28/28 tests
 - **Next / Backlog:**
-  - Review/commit และเปิด PR สำหรับ `chore/rename-cm-studio` เข้า `main`
-  - ทยอยปรับราคาและสเปกจริงหลังรีวิวจากช่าง (ปัจจุบัน `reviewMeta.status: "draft"`)
+  - แตก branch แยก (`docs/woodworking-knowledge-base`) และเปิด PR สำหรับ `README.md`, `docs/README.md`, `docs/knowledge/` (`changmaiindy` 300 คลิป + `731woodworks` 40 คลิป)
+  - ไอเดียต่อยอดที่วางไว้: **D** (ตัวเลือกชนิดผนังปูน/ผนังเบา + พุกเหล็ก Ø8mm), **E** (Shop Safety Callout ต่อขั้น), **F** (Maker Pricing Calculator ในแท็บ BOQ)

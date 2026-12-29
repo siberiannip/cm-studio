@@ -12,5 +12,14 @@
         ]
       }
     ]
+  },
+  "wiki-entry-reminder": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "node ../scripts/wiki-entry-hook.mjs",
+        "timeout": 5
+      }
+    ]
   }
 }

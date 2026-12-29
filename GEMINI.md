@@ -5,7 +5,7 @@
 ## Hybrid Workflow Rules
 
 1. **Single-File Memory (`WIKI.md`)**
-   - อ่าน `WIKI.md` ก่อนเริ่มงานที่ไม่ใช่แก้จุดเล็กน้อย (สถาปัตยกรรม, สเปกเฟอร์นิเจอร์, กติกา, pitfalls)
+   - **บังคับ (Mandatory):** อ่าน `WIKI.md` เป็นขั้นตอนแรกของทุก session ใหม่ และทุกครั้งหลัง `/compact` (มี `.agents/hooks.json` `SessionStart` คอยย้ำให้อัตโนมัติเมื่อเปิดจาก root ของ repo นี้)
    - อัปเดต **Decisions & Pitfalls** และ **Active Status** ใน `WIKI.md` ก่อนเปิด PR และคอย prune บรรทัดที่ล้าสมัยออก
    - **ห้าม** เพิ่ม Indexing MCP หรือสร้างไฟล์ memory/rules ซ้อนหลายชั้น
 

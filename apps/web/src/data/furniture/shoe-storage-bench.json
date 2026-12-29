@@ -1,0 +1,399 @@
+{
+  "id": "shoe-storage-bench-01",
+  "slug": "shoe-storage-bench",
+  "nameTh": "ม้านั่งเก็บรองเท้า",
+  "nameEn": "Shoe Storage Bench",
+  "category": "seating",
+  "complexity": "medium",
+  "defaultUnit": "cm",
+  "overallSizeMm": {
+    "widthMm": 900,
+    "depthMm": 350,
+    "heightMm": 480
+  },
+  "sizeConstraints": {
+    "minWidthMm": 650,
+    "maxWidthMm": 1400,
+    "minDepthMm": 300,
+    "maxDepthMm": 450,
+    "minHeightMm": 420,
+    "maxHeightMm": 550
+  },
+  "summary": "ม้านั่งใส่รองเท้าหน้าบ้านพร้อมชั้นเก็บรองเท้า 2 ช่อง แผ่นที่นั่งหนา 25 mm และแผงกั้นกลางรับแรงกดลงพื้นโดยตรง เสริมคิ้วตีนตู้ 6 cm และแผ่นหลัง 9 mm กันโครงโยก",
+  "tags": ["ม้านั่งเก็บรองเท้า", "หน้าบ้าน", "รับน้ำหนัก", "ไม้ยางพาราประสาน"],
+  "status": "published",
+  "source": {
+    "kind": "catalog"
+  },
+  "reviewMeta": {
+    "status": "draft",
+    "priceDisclaimer": "ราคาเป็นค่าประมาณการเบื้องต้นสำหรับวัสดุในประเทศไทย โปรดตรวจสอบราคาจริงกับร้านค้าไม้ก่อนสั่งซื้อ"
+  },
+  "tiers": {
+    "beginner": {
+      "tier": "beginner",
+      "label": "Beginner (เรียบง่าย)",
+      "joineryMethod": "กาวลาเท็กซ์ + สกรูเจาะผ่าน/เจาะนำ + ฉากเหล็กใต้ที่นั่ง",
+      "finishMethod": "น้ำมันเคลือบผิวไม้หรือแลคเกอร์ด้าน 2 รอบ",
+      "minRecommendedWorkshop": "drill_basic",
+      "estimatedHours": 6.5,
+      "overview": "ประกอบแผงข้าง พื้นล่าง และคิ้วตีนตู้ 6 cm จับฉากติดแผ่นหลัง 9 mm ก่อนใส่แผงกั้นกลางรับน้ำหนักและชั้นรองเท้า 2 ข้าง จากนั้นปิดแผ่นที่นั่งหนา 25 mm จากด้านใต้",
+      "cutList": [
+        {
+          "id": "sb-seat",
+          "partName": "แผ่นที่นั่งไม้หนา 25 mm",
+          "material": "ไม้ยางพาราประสาน",
+          "widthMm": 350,
+          "lengthMm": 900,
+          "thicknessMm": 25,
+          "qty": 1,
+          "role": "panel",
+          "notes": "ยื่นชายหน้า–ซ้าย–ขวาข้างละ 1 cm · ลบคมขอบหน้าเพื่อความสบายเวลานั่ง"
+        },
+        {
+          "id": "sb-side",
+          "partName": "แผงข้างซ้าย–ขวา",
+          "material": "ไม้ยางพาราประสาน",
+          "widthMm": 330,
+          "lengthMm": 455,
+          "thicknessMm": 18,
+          "qty": 2,
+          "role": "leg",
+          "notes": "รับน้ำหนักตรงจากแผ่นที่นั่งลงพื้น"
+        },
+        {
+          "id": "sb-bottom",
+          "partName": "แผ่นพื้นล่างโครงตู้",
+          "material": "ไม้ยางพาราประสาน",
+          "widthMm": 330,
+          "lengthMm": 844,
+          "thicknessMm": 18,
+          "qty": 1,
+          "role": "panel",
+          "notes": "ยกสูงจากพื้น 6 cm เพื่อทำตีนตู้กันเตะ"
+        },
+        {
+          "id": "sb-toekick",
+          "partName": "ไม้ปิดตีนตู้ด้านหน้า",
+          "material": "ไม้ยางพาราประสาน",
+          "widthMm": 60,
+          "lengthMm": 844,
+          "thicknessMm": 18,
+          "qty": 1,
+          "role": "frame",
+          "notes": "สูง 6 cm เว้นถอยจากขอบหน้าตู้ 2 cm กันปลายเท้าเตะ"
+        },
+        {
+          "id": "sb-divider",
+          "partName": "แผงกั้นกลางรับแรงกดแนวตั้ง",
+          "material": "ไม้ยางพาราประสาน",
+          "widthMm": 311,
+          "lengthMm": 377,
+          "thicknessMm": 18,
+          "qty": 1,
+          "role": "frame",
+          "notes": "แบ่งช่วงพาดแผ่นนั่งเหลือครึ่งเดียว เพิ่มความแข็งแรงรับน้ำหนักนั่งได้สูง"
+        },
+        {
+          "id": "sb-shelf",
+          "partName": "ชั้นวางรองเท้าซ้าย–ขวา",
+          "material": "ไม้ยางพาราประสาน",
+          "widthMm": 311,
+          "lengthMm": 413,
+          "thicknessMm": 18,
+          "qty": 2,
+          "role": "shelf",
+          "notes": "ความสูงช่องละ ~18 cm พอดีกับรองเท้าผ้าใบและรองเท้าหุ้มส้น"
+        },
+        {
+          "id": "sb-back",
+          "partName": "แผ่นหลังตู้ไม้อัด 9 mm",
+          "material": "ไม้อัดยาง",
+          "widthMm": 844,
+          "lengthMm": 377,
+          "thicknessMm": 9,
+          "qty": 1,
+          "role": "panel",
+          "notes": "เว้นถอยจากขอบหลังตู้ 1 cm ช่วยล็อกฉากกันโยกเมื่อนั่ง"
+        }
+      ],
+      "shoppingList": [
+        {
+          "id": "sb-seat-wood",
+          "name": "ไม้ยางพาราประสาน 25mm (แผ่นที่นั่ง)",
+          "category": "wood",
+          "spec": "35×90 cm จำนวน 1 แผ่น",
+          "qty": 1,
+          "unit": "แผ่น",
+          "priceMinThb": 420,
+          "priceMaxThb": 650
+        },
+        {
+          "id": "sb-carcass-wood",
+          "name": "ไม้ยางพาราประสาน 18mm (โครงตู้+ชั้นรองเท้า)",
+          "category": "wood",
+          "spec": "แผ่นมาตรฐาน 122×244 cm",
+          "qty": 1,
+          "unit": "แผ่น",
+          "priceMinThb": 850,
+          "priceMaxThb": 1250
+        },
+        {
+          "id": "sb-back-wood",
+          "name": "ไม้อัดยาง 9mm (แผ่นหลัง)",
+          "category": "wood",
+          "spec": "84.4×37.7 cm",
+          "qty": 1,
+          "unit": "แผ่น",
+          "priceMinThb": 180,
+          "priceMaxThb": 290
+        },
+        {
+          "id": "sb-brackets",
+          "name": "ฉากเหล็กตัว L 4×4 cm พร้อมสกรูสั้น",
+          "category": "hardware",
+          "spec": "ยึดแผ่นที่นั่งจากด้านใต้ (ไม่โชว์หัวสกรู)",
+          "qty": 6,
+          "unit": "ตัว",
+          "priceMinThb": 20,
+          "priceMaxThb": 35
+        },
+        {
+          "id": "sb-screw",
+          "name": "สกรูเกลียวปล่อยงานไม้ M4×45mm และ M4×35mm",
+          "category": "hardware",
+          "spec": "สำหรับประกอบโครงและแผ่นหลัง",
+          "qty": 1,
+          "unit": "ชุด",
+          "priceMinThb": 95,
+          "priceMaxThb": 150
+        },
+        {
+          "id": "sb-glue",
+          "name": "กาวลาเท็กซ์งานไม้",
+          "category": "adhesive",
+          "spec": "500g",
+          "qty": 1,
+          "unit": "ขวด",
+          "priceMinThb": 95,
+          "priceMaxThb": 145
+        },
+        {
+          "id": "sb-finish",
+          "name": "น้ำมันเคลือบผิวไม้ (Wood Oil)",
+          "category": "finish",
+          "spec": "0.5 ลิตร",
+          "qty": 1,
+          "unit": "กระป๋อง",
+          "priceMinThb": 240,
+          "priceMaxThb": 380
+        }
+      ],
+      "checklist": [
+        {
+          "id": "sb-s1-glue",
+          "phase": "join",
+          "title": "ทากาวที่สันขอบแผ่นพื้นล่างและไม้ปิดตีนตู้",
+          "detail": "ทากาวลาเท็กซ์ที่สันซ้าย–ขวาของแผ่นพื้นล่าง (33×84.4 cm) และคิ้วตีนตู้ (6×84.4 cm) เพื่อเตรียมยึดเข้าแผงข้าง",
+          "highlightPartIds": ["sb-bottom", "sb-toekick"],
+          "assembly3d": {
+            "stage": "glue_frame",
+            "glueInstruction": "ทากาวลาเท็กซ์สันซ้าย–ขวาของพื้นล่างและไม้ปิดตีนตู้"
+          }
+        },
+        {
+          "id": "sb-s2-frame",
+          "phase": "join",
+          "title": "ประกอบแผงข้าง พื้นล่าง (สูง 6 cm) และคิ้วตีนตู้",
+          "detail": "วางแผงข้างซ้าย–ขวา (33×45.5 cm) ยกแผ่นพื้นล่างสูงจากพื้น 6 cm และถอยคิ้วตีนตู้เข้าจากขอบหน้า 2 cm เจาะผ่าน Ø4.5 mm และเจาะนำสันไม้ Ø3 mm ยิงสกรู M4×45mm",
+          "highlightPartIds": ["sb-side", "sb-bottom", "sb-toekick"],
+          "assembly3d": {
+            "stage": "assemble_frame",
+            "fastenerSpec": "สกรูเกลียวปล่อย M4×45mm — มุมละ 2 ตัว",
+            "drillingGuides": [
+              {
+                "boardName": "แผงข้างซ้าย–ขวา (ยึดพื้นล่างและตีนตู้)",
+                "operationKind": "screw",
+                "faceSide": "ผิวด้านนอกแผงข้าง",
+                "refEdge1Name": "ขอบหน้า",
+                "fromEdgeX": "พื้นล่างห่างขอบหน้า 6 cm และ 27 cm · ตีนตู้ห่างขอบหน้า 2.9 cm",
+                "refEdge2Name": "ขอบล่างแผงข้าง",
+                "fromEdgeY": "พื้นล่างสูงจากพื้น 6.9 cm · ตีนตู้สูง 3 cm",
+                "depthSpec": "เจาะผ่าน 18 mm · เจาะนำสันไม้ลึก 2.5 cm",
+                "holeCount": "ข้างละ 3 จุด (รวม 6 จุด)",
+                "drillSpec": "เจาะผ่าน Ø4.5 mm + เจาะนำ Ø3 mm · สกรู M4×45mm",
+                "boardWidthMm": 330,
+                "boardLengthMm": 455,
+                "axisXLabel": "ลึก 33 cm",
+                "axisYLabel": "สูงแผงข้าง 45.5 cm",
+                "markers": [
+                  { "kind": "hole", "xMm": 60, "yMm": 386, "diameterMm": 4.5, "label": "6×6.9" },
+                  { "kind": "hole", "xMm": 270, "yMm": 386, "diameterMm": 4.5 },
+                  { "kind": "hole", "xMm": 29, "yMm": 425, "diameterMm": 4.5 }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "sb-s3-back",
+          "phase": "join",
+          "title": "จับฉากและติดแผ่นหลัง 9 mm ล็อกโครงกันโยก",
+          "detail": "จับฉากทแยงมุมให้เท่ากันแล้ววางแผ่นหลัง 9 mm (84.4×37.7 cm) เว้นถอยจากขอบหลังตู้ 1 cm ยิงยึดขอบข้างซ้าย–ขวาเพื่อล็อกฉากก่อนใส่แผงกั้นกลาง",
+          "highlightPartIds": ["sb-back"],
+          "assembly3d": {
+            "stage": "install_back",
+            "fastenerSpec": "สกรู M4×35mm ยึดขอบแผ่นหลัง 4 จุด",
+            "drillingGuides": [
+              {
+                "boardName": "แผงข้างซ้าย–ขวา (ยึดขอบแผ่นหลัง)",
+                "operationKind": "screw",
+                "faceSide": "ผิวด้านนอกแผงข้าง",
+                "refEdge1Name": "ขอบหลังตู้",
+                "fromEdgeX": "ห่างขอบหลัง 1.45 cm (เว้นถอย 1 cm + ครึ่งความหนา 9 mm)",
+                "refEdge2Name": "ขอบล่างแผงข้าง",
+                "fromEdgeY": "ห่างขอบล่าง 17 cm และ 36 cm",
+                "depthSpec": "เจาะผ่าน 18 mm · ยิงเข้าขอบแผ่นหลัง 1.7 cm",
+                "holeCount": "ข้างละ 2 จุด (รวม 4 จุด)",
+                "drillSpec": "เจาะผ่าน Ø4 mm · สกรู M4×35mm",
+                "boardWidthMm": 330,
+                "boardLengthMm": 455,
+                "axisXLabel": "ลึก 33 cm",
+                "axisYLabel": "สูงแผงข้าง 45.5 cm",
+                "markers": [
+                  { "kind": "hole", "xMm": 315.5, "yMm": 95, "diameterMm": 4, "label": "1.45 จากหลัง" },
+                  { "kind": "hole", "xMm": 315.5, "yMm": 285, "diameterMm": 4 }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "sb-s4-shelf",
+          "phase": "join",
+          "title": "ใส่แผงกั้นกลางรับแรงกดและชั้นรองเท้า 2 ข้าง",
+          "detail": "วางแผงกั้นกลาง (31.1×37.7 cm) ที่กึ่งกลางตู้ (45 cm) เพื่อลดช่วงพาดของแผ่นที่นั่งลงครึ่งหนึ่ง แล้วยึดชั้นวางรองเท้าซ้าย–ขวาที่ความสูงกึ่งกลางช่อง (26.7 cm จากพื้น)",
+          "highlightPartIds": ["sb-divider", "sb-shelf"],
+          "assembly3d": {
+            "stage": "install_shelf",
+            "glueInstruction": "ทากาวลาเท็กซ์ที่สันขอบบน–ล่างแผงกั้นกลางและขอบชั้นรองเท้า",
+            "fastenerSpec": "สกรูเกลียวปล่อย M4×45mm ยึดชั้นรองเท้าซ้าย–ขวา",
+            "drillingGuides": [
+              {
+                "boardName": "แผงข้างซ้าย–ขวา (ยึดชั้นรองเท้า)",
+                "operationKind": "screw",
+                "faceSide": "ผิวด้านนอกแผงข้าง",
+                "refEdge1Name": "ขอบหน้า",
+                "fromEdgeX": "ห่างขอบหน้า 6 cm และ 25 cm",
+                "refEdge2Name": "ขอบล่างแผงข้าง",
+                "fromEdgeY": "ห่างขอบล่าง 26.7 cm (กึ่งกลางความหนาชั้นรองเท้า)",
+                "depthSpec": "เจาะผ่าน 18 mm · เจาะนำสันชั้นลึก 2.5 cm",
+                "holeCount": "ข้างละ 2 จุด (รวม 4 จุด)",
+                "drillSpec": "เจาะผ่าน Ø4.5 mm + เจาะนำ Ø3 mm · สกรู M4×45mm",
+                "boardWidthMm": 330,
+                "boardLengthMm": 455,
+                "axisXLabel": "ลึก 33 cm",
+                "axisYLabel": "สูงแผงข้าง 45.5 cm",
+                "markers": [
+                  { "kind": "hole", "xMm": 60, "yMm": 188, "diameterMm": 4.5, "label": "6×26.7" },
+                  { "kind": "hole", "xMm": 250, "yMm": 188, "diameterMm": 4.5 }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "sb-s5-top",
+          "phase": "join",
+          "title": "ยึดแผ่นที่นั่งหนา 25 mm ด้วยฉากเหล็กจากด้านใต้",
+          "detail": "วางแผ่นที่นั่ง (35×90 cm) จัดระยะชายยื่นหน้าและซ้าย–ขวาข้างละ 1 cm เสมอขอบหลัง ยึดด้วยฉากเหล็กตัว L ด้านใต้แผงข้างและแผงกั้นกลางด้วยสกรูสั้นไม่เกิน 2 cm เพื่อไม่ให้ทะลุผิวบน",
+          "tip": "หากใช้ไม้จริงหนา 25 mm แนะนำเจาะรูสล็อตเล็กน้อยบนฉากเหล็กหรือเปลี่ยนเป็นโหมดประณีต (Z-Clips) เพื่อเผื่อไม้ยืด–หดตัว",
+          "highlightPartIds": ["sb-seat"],
+          "assembly3d": {
+            "stage": "install_top",
+            "fastenerSpec": "ฉากเหล็กตัว L 6 ตัว + สกรูสั้น M4×20mm (ไม่ทะลุผิวบน)",
+            "drillingGuides": [
+              {
+                "boardName": "ใต้แผ่นที่นั่ง (ยึดฉากเหล็ก 6 จุด)",
+                "operationKind": "screw",
+                "faceSide": "ผิวด้านใต้แผ่นที่นั่ง",
+                "refEdge1Name": "ขอบซ้ายแผ่นที่นั่ง",
+                "fromEdgeX": "ห่างขอบซ้าย 3 cm, กึ่งกลาง 45 cm และห่างขอบขวา 3 cm",
+                "refEdge2Name": "ขอบหน้าแผ่นที่นั่ง",
+                "fromEdgeY": "ห่างขอบหน้า 8 cm และ 26 cm",
+                "depthSpec": "ลึกไม่เกิน 1.8 cm (กันทะลุแผ่นนั่ง 25 mm)",
+                "holeCount": "6 จุด (แนวละ 2 จุด)",
+                "drillSpec": "สกรูสั้น M4×20mm",
+                "boardWidthMm": 900,
+                "boardLengthMm": 350,
+                "axisXLabel": "ยาว 90 cm",
+                "axisYLabel": "ลึก 35 cm",
+                "markers": [
+                  { "kind": "hole", "xMm": 30, "yMm": 80, "diameterMm": 4, "label": "3×8" },
+                  { "kind": "hole", "xMm": 30, "yMm": 260, "diameterMm": 4 },
+                  { "kind": "hole", "xMm": 450, "yMm": 80, "diameterMm": 4 },
+                  { "kind": "hole", "xMm": 450, "yMm": 260, "diameterMm": 4 },
+                  { "kind": "hole", "xMm": 870, "yMm": 80, "diameterMm": 4 },
+                  { "kind": "hole", "xMm": 870, "yMm": 260, "diameterMm": 4 }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "sb-s6-finish",
+          "phase": "finish",
+          "title": "ขัดลบคมขอบที่นั่ง เคลือบผิว และตรวจรับน้ำหนัก",
+          "detail": "ขัดกระดาษทราย #120 → #180 → #240 ลบมุมคมด้านหน้าแผ่นนั่ง ทาน้ำมันเคลือบไม้ 2 รอบทั่วทุกด้าน (รวมด้านใต้กันความชื้นจากรองเท้า)",
+          "highlightPartIds": ["sb-seat", "sb-side", "sb-divider", "sb-shelf"],
+          "assembly3d": {
+            "stage": "complete"
+          }
+        }
+      ],
+      "workshopAdaptations": {
+        "none": {
+          "note": "สั่งตัดชิ้นไม้จากร้านแล้วใช้ไขควงมือประกอบได้ แต่การมีสว่านจะช่วยให้ยึดแน่นและเร็วขึ้นมาก"
+        }
+      }
+    },
+    "intermediate": {
+      "tier": "intermediate",
+      "label": "Intermediate",
+      "joineryMethod": "กาว + สกรูซ่อน",
+      "finishMethod": "เคลือบผิว",
+      "minRecommendedWorkshop": "drill_basic",
+      "estimatedHours": 7.5,
+      "overview": "ใช้การปรับแต่งโหมดประณีตในหน้าปรับสเปกเพื่อเข้าเดือยและเซาะร่อง Dado",
+      "cutList": [
+        { "id": "sb-i-seat", "partName": "แผ่นที่นั่ง", "material": "ไม้ยางพาราประสาน", "widthMm": 350, "lengthMm": 900, "thicknessMm": 25, "qty": 1, "role": "panel" }
+      ],
+      "shoppingList": [
+        { "id": "sb-i-wood", "name": "ไม้ยางพาราประสาน 25mm", "category": "wood", "spec": "ชุดมาตรฐาน", "qty": 1, "unit": "แผ่น", "priceMinThb": 420, "priceMaxThb": 650 }
+      ],
+      "checklist": [
+        { "id": "sb-i-1", "phase": "join", "title": "ประกอบม้านั่งเก็บรองเท้า", "detail": "เลือกโหมดประณีตในหน้าปรับขนาดเพื่อดูผังเดือยไม้และร่อง Dado" }
+      ],
+      "workshopAdaptations": {}
+    },
+    "pro": {
+      "tier": "pro",
+      "label": "Pro",
+      "joineryMethod": "เดือยไม้ + ร่อง Dado + Z-Clips",
+      "finishMethod": "เคลือบผิว",
+      "minRecommendedWorkshop": "full_shop",
+      "estimatedHours": 9,
+      "overview": "ใช้การปรับแต่งโหมดประณีตในหน้าปรับสเปกเพื่อเข้าเดือยและเซาะร่อง Dado",
+      "cutList": [
+        { "id": "sb-p-seat", "partName": "แผ่นที่นั่ง", "material": "ไม้ยางพาราประสาน", "widthMm": 350, "lengthMm": 900, "thicknessMm": 25, "qty": 1, "role": "panel" }
+      ],
+      "shoppingList": [
+        { "id": "sb-p-wood", "name": "ไม้ยางพาราประสาน 25mm", "category": "wood", "spec": "ชุดมาตรฐาน", "qty": 1, "unit": "แผ่น", "priceMinThb": 420, "priceMaxThb": 650 }
+      ],
+      "checklist": [
+        { "id": "sb-p-1", "phase": "join", "title": "ประกอบม้านั่งเก็บรองเท้า", "detail": "เลือกโหมดประณีตในหน้าปรับขนาดเพื่อดูผังเดือยไม้และร่อง Dado" }
+      ],
+      "workshopAdaptations": {}
+    }
+  }
+}

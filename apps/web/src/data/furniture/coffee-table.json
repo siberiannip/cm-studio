@@ -1,0 +1,368 @@
+{
+  "id": "coffee-table-01",
+  "slug": "coffee-table",
+  "nameTh": "โต๊ะกลางรับแขก",
+  "nameEn": "Living Room Coffee Table",
+  "category": "table",
+  "complexity": "medium",
+  "defaultUnit": "cm",
+  "overallSizeMm": {
+    "widthMm": 1000,
+    "depthMm": 550,
+    "heightMm": 450
+  },
+  "sizeConstraints": {
+    "minWidthMm": 700,
+    "maxWidthMm": 1400,
+    "minDepthMm": 450,
+    "maxDepthMm": 750,
+    "minHeightMm": 380,
+    "maxHeightMm": 520
+  },
+  "summary": "โต๊ะกลางรับแขกโครงสร้างขา–คาน (Apron and Leg) ท็อปไม้จริงหนา 25 mm ยื่นชายขอบ 3 cm รอบด้าน พร้อมชั้นวางของด้านล่าง ยึดท็อปด้วยตัวจับ Z-Clips เพื่อเผื่อไม้จริงยืด–หดตัวตามความชื้น",
+  "tags": ["โต๊ะกลาง", "ห้องรับแขก", "โครงขาคาน", "Z-Clips"],
+  "status": "published",
+  "source": {
+    "kind": "catalog"
+  },
+  "reviewMeta": {
+    "status": "draft",
+    "priceDisclaimer": "ราคาเป็นค่าประมาณการเบื้องต้นสำหรับวัสดุในประเทศไทย โปรดตรวจสอบราคาจริงกับร้านค้าไม้ก่อนสั่งซื้อ"
+  },
+  "tiers": {
+    "beginner": {
+      "tier": "beginner",
+      "label": "Beginner (เรียบง่าย)",
+      "joineryMethod": "กาวลาเท็กซ์ + สกรูเจาะเอียง/เจาะผ่าน + ตัวจับท็อป Z-Clips",
+      "finishMethod": "โพลียูรีเทนสูตรน้ำด้านหรือน้ำมันเคลือบไม้ 3 รอบ",
+      "minRecommendedWorkshop": "drill_basic",
+      "estimatedHours": 7,
+      "overview": "ประกอบกรอบขา–คานบน (ร่นคานเข้า 5 mm จากหน้าขาเพื่อมิติสวยงาม) ติดคานล่างรับชั้นวาง วางชั้นล่าง แล้วจึงยึดแผ่นท็อปไม้จริง 25 mm ด้วยตัวจับท็อป Z-Clips เผื่อการยืด–หดตัว",
+      "cutList": [
+        {
+          "id": "ct-top",
+          "partName": "แผ่นท็อปโต๊ะไม้จริง 25 mm",
+          "material": "ไม้ยางพาราประสาน",
+          "widthMm": 550,
+          "lengthMm": 1000,
+          "thicknessMm": 25,
+          "qty": 1,
+          "role": "panel",
+          "notes": "ชายยื่นรอบด้าน 3 cm · ลบมุมคมขอบบน–ล่างและขัดละเอียด"
+        },
+        {
+          "id": "ct-leg",
+          "partName": "เสาขาโต๊ะ 4.5×4.5 cm",
+          "material": "ไม้ยางพาราประสาน",
+          "widthMm": 45,
+          "lengthMm": 425,
+          "thicknessMm": 45,
+          "qty": 4,
+          "role": "leg",
+          "notes": "รวมความหนาท็อป 2.5 cm = สูงรวม 45 cm · ลบมุมก้นขากันเสี้ยนแตก"
+        },
+        {
+          "id": "ct-apron-long",
+          "partName": "คานบนยาวหน้า–หลัง",
+          "material": "ไม้ยางพาราประสาน",
+          "widthMm": 75,
+          "lengthMm": 850,
+          "thicknessMm": 20,
+          "qty": 2,
+          "role": "frame",
+          "notes": "ร่นจากขอบหน้าเสาขา 5 mm เพื่อมิติขอบที่สวยเรียบร้อย"
+        },
+        {
+          "id": "ct-apron-short",
+          "partName": "คานบนสั้นซ้าย–ขวา",
+          "material": "ไม้ยางพาราประสาน",
+          "widthMm": 75,
+          "lengthMm": 400,
+          "thicknessMm": 20,
+          "qty": 2,
+          "role": "frame",
+          "notes": "ร่นจากขอบข้างเสาขา 5 mm เช่นเดียวกับคานยาว"
+        },
+        {
+          "id": "ct-rail-low",
+          "partName": "คานรับชั้นล่างซ้าย–ขวา",
+          "material": "ไม้ยางพาราประสาน",
+          "widthMm": 40,
+          "lengthMm": 400,
+          "thicknessMm": 20,
+          "qty": 2,
+          "role": "frame",
+          "notes": "ติดที่ความสูง 12 cm จากพื้นเพื่อรับแผ่นชั้นวางล่าง"
+        },
+        {
+          "id": "ct-shelf",
+          "partName": "แผ่นชั้นวางล่าง",
+          "material": "ไม้ยางพาราประสาน",
+          "widthMm": 450,
+          "lengthMm": 910,
+          "thicknessMm": 18,
+          "qty": 1,
+          "role": "shelf",
+          "notes": "วางพาดบนคานรับชั้นล่างที่ความสูง 14 cm (บากมุมหลบเสาขา 4×4 cm หากต้องการชิดขอบนอก)"
+        }
+      ],
+      "shoppingList": [
+        {
+          "id": "ct-top-wood",
+          "name": "ไม้ยางพาราประสาน 25mm (แผ่นท็อป)",
+          "category": "wood",
+          "spec": "55×100 cm จำนวน 1 แผ่น",
+          "qty": 1,
+          "unit": "แผ่น",
+          "priceMinThb": 780,
+          "priceMaxThb": 1180
+        },
+        {
+          "id": "ct-frame-wood",
+          "name": "ชุดเสาขา 4.5×4.5 cm + คาน 20mm + ชั้นล่าง 18mm",
+          "category": "wood",
+          "spec": "สั่งตัดตามรายการ",
+          "qty": 1,
+          "unit": "ชุด",
+          "priceMinThb": 980,
+          "priceMaxThb": 1480
+        },
+        {
+          "id": "ct-zclips",
+          "name": "ตัวจับท็อปไม้จริง Z-Clips พร้อมสกรู",
+          "category": "hardware",
+          "spec": "ยึดท็อปไม้จริงเผื่อการยืด–หดตัวตามความชื้น",
+          "qty": 6,
+          "unit": "ตัว",
+          "priceMinThb": 12,
+          "priceMaxThb": 20
+        },
+        {
+          "id": "ct-screw",
+          "name": "สกรูเกลียวปล่อยงานไม้ 2 นิ้ว และ M4×35mm",
+          "category": "hardware",
+          "spec": "สำหรับประกอบโครงขา–คานและชั้นล่าง",
+          "qty": 1,
+          "unit": "ชุด",
+          "priceMinThb": 95,
+          "priceMaxThb": 150
+        },
+        {
+          "id": "ct-glue",
+          "name": "กาวลาเท็กซ์งานไม้",
+          "category": "adhesive",
+          "spec": "500g",
+          "qty": 1,
+          "unit": "ขวด",
+          "priceMinThb": 95,
+          "priceMaxThb": 145
+        },
+        {
+          "id": "ct-finish",
+          "name": "โพลียูรีเทนสูตรน้ำด้าน",
+          "category": "finish",
+          "spec": "0.9 ลิตร (ท็อปโต๊ะแนะนำ 3 รอบ)",
+          "qty": 1,
+          "unit": "กระป๋อง",
+          "priceMinThb": 380,
+          "priceMaxThb": 560
+        }
+      ],
+      "checklist": [
+        {
+          "id": "ct-s1-glue",
+          "phase": "join",
+          "title": "ประกอบชุดขาซ้ายและขวาเข้ากับคานสั้นบน–ล่าง",
+          "detail": "ทากาวลาเท็กซ์ที่ปลายคานสั้นบน (7.5×40 cm) และคานรับชั้นล่าง (4×40 cm) ประกบเข้ากับเสาขาคู่ซ้าย–ขวา ร่นผิวคานจากหน้าขา 5 mm ใช้แคลมป์หนีบเช็กฉากแล้วขันสกรูยึดจากด้านใน",
+          "tip": "วางไม้เศษหนา 5 mm รองใต้คานขณะประกอบ จะช่วยให้ร่นระยะเสมอกันเป๊ะทั้ง 4 ขา",
+          "highlightPartIds": ["ct-leg", "ct-apron-short", "ct-rail-low"],
+          "assembly3d": {
+            "stage": "glue_frame",
+            "glueInstruction": "ทากาวลาเท็กซ์ปลายคานสั้นบนและคานรับชั้นล่าง",
+            "fastenerSpec": "สกรูเกลียวปล่อยยึดด้านในเข้าเสาขา 4.5×4.5 cm",
+            "drillingGuides": [
+              {
+                "boardName": "เสาขาโต๊ะ 4.5×4.5 cm (ด้านในรับคานสั้น)",
+                "operationKind": "screw",
+                "faceSide": "ผิวด้านในเสาขา",
+                "refEdge1Name": "ขอบนอกเสาขา",
+                "fromEdgeX": "ห่างขอบนอกเสาขา 1.5 cm (คานร่นเข้า 5 mm + ครึ่งความหนา 20 mm)",
+                "refEdge2Name": "ขอบบนและขอบล่างเสาขา",
+                "fromEdgeY": "คานบนห่างขอบบน 2 cm และ 5.5 cm · คานล่างสูงจากพื้น 12 cm",
+                "depthSpec": "เจาะนำลึก 2.5 cm (ระวังสกรูชนกันมุมเสา)",
+                "holeCount": "เสาละ 3 จุด (รวม 12 จุด)",
+                "drillSpec": "เจาะนำ Ø3 mm · สกรู 2 นิ้ว",
+                "boardWidthMm": 45,
+                "boardLengthMm": 425,
+                "axisXLabel": "กว้างขา 4.5 cm",
+                "axisYLabel": "สูงขา 42.5 cm",
+                "markers": [
+                  { "kind": "hole", "xMm": 15, "yMm": 20, "diameterMm": 4, "label": "1.5×2" },
+                  { "kind": "hole", "xMm": 15, "yMm": 55, "diameterMm": 4 },
+                  { "kind": "hole", "xMm": 15, "yMm": 305, "diameterMm": 4 }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "ct-s2-frame",
+          "phase": "join",
+          "title": "เชื่อมคานบนยาวหน้า–หลังเข้าเป็นโครงโต๊ะเต็มใบ",
+          "detail": "ทากาวปลายคานบนยาว (7.5×85 cm) ยึดเชื่อมชุดขาซ้าย–ขวาเข้าด้วยกันบนพื้นราบ วัดเส้นทแยงมุมให้เท่ากันทั้ง 2 ด้านเพื่อป้องกันโต๊ะโยก",
+          "highlightPartIds": ["ct-leg", "ct-apron-long"],
+          "assembly3d": {
+            "stage": "assemble_frame",
+            "fastenerSpec": "สกรูยึดด้านในเชื่อมคานยาวเข้าเสาขา (จุดละ 2 ตัว รวม 8 ตัว)",
+            "drillingGuides": [
+              {
+                "boardName": "ปลายคานบนยาวหน้า–หลัง (จุดยึดเข้าเสาขา)",
+                "operationKind": "screw",
+                "faceSide": "ผิวด้านในคานยาว",
+                "refEdge1Name": "ปลายซ้าย–ขวาคานยาว",
+                "fromEdgeX": "เจาะเอียง/ยึดเข้าเสาขาที่ระยะ 1.8 cm จากปลาย",
+                "refEdge2Name": "ขอบบนคานยาว",
+                "fromEdgeY": "ห่างขอบบนคาน 2 cm และ 5.5 cm",
+                "depthSpec": "เจาะนำ Ø3 mm · ระวังชนสกรูคานสั้น",
+                "holeCount": "มุมละ 2 จุด (รวม 8 จุด)",
+                "drillSpec": "สกรูงานไม้ 2 นิ้ว",
+                "boardWidthMm": 850,
+                "boardLengthMm": 75,
+                "axisXLabel": "ยาว 85 cm",
+                "axisYLabel": "สูงคาน 7.5 cm",
+                "markers": [
+                  { "kind": "hole", "xMm": 18, "yMm": 20, "diameterMm": 4, "label": "1.8×2" },
+                  { "kind": "hole", "xMm": 18, "yMm": 55, "diameterMm": 4 },
+                  { "kind": "hole", "xMm": 832, "yMm": 20, "diameterMm": 4 },
+                  { "kind": "hole", "xMm": 832, "yMm": 55, "diameterMm": 4 }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "ct-s3-shelf",
+          "phase": "join",
+          "title": "ติดตั้งแผ่นชั้นวางล่าง (สูงจากพื้น 12 cm)",
+          "detail": "วางแผ่นชั้นล่าง (45×91 cm) พาดบนคานรับชั้นซ้าย–ขวา ทากาวบางๆ แล้วขันสกรู M4×35mm จากด้านใต้คานขึ้นมายึดชั้นล่าง",
+          "highlightPartIds": ["ct-shelf", "ct-rail-low"],
+          "assembly3d": {
+            "stage": "install_shelf",
+            "fastenerSpec": "สกรูเกลียวปล่อย M4×35mm ยึดจากใต้คานรับชั้น (6 ตัว)",
+            "drillingGuides": [
+              {
+                "boardName": "ใต้คานรับชั้นล่างซ้าย–ขวา",
+                "operationKind": "screw",
+                "faceSide": "ผิวด้านล่างคานรับชั้น",
+                "refEdge1Name": "ปลายคานรับชั้น",
+                "fromEdgeX": "ห่างปลายหน้า–หลัง 6 cm และกึ่งกลาง 20 cm",
+                "refEdge2Name": "ขอบนอกคานรับชั้น",
+                "fromEdgeY": "กึ่งกลางความหนา 1 cm",
+                "depthSpec": "เจาะผ่าน 4 cm · เข้าแผ่นชั้น 1.2 cm (ไม่ทะลุ)",
+                "holeCount": "ข้างละ 3 จุด (รวม 6 จุด)",
+                "drillSpec": "เจาะนำ Ø3 mm · สกรู M4×35mm",
+                "boardWidthMm": 400,
+                "boardLengthMm": 20,
+                "axisXLabel": "ยาวคาน 40 cm",
+                "axisYLabel": "หนา 2 cm",
+                "markers": [
+                  { "kind": "hole", "xMm": 60, "yMm": 10, "diameterMm": 4, "label": "6×1" },
+                  { "kind": "hole", "xMm": 200, "yMm": 10, "diameterMm": 4 },
+                  { "kind": "hole", "xMm": 340, "yMm": 10, "diameterMm": 4 }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "ct-s4-top",
+          "phase": "join",
+          "title": "ยึดแผ่นท็อปไม้จริง 25 mm ด้วยตัวจับท็อป Z-Clips",
+          "detail": "วางแผ่นท็อป (55×100 cm) คว่ำบนผ้านุ่ม วางโครงโต๊ะกลับหัวลงจัดชายยื่น 3 cm รอบด้านเท่ากัน เสียบตัวจับท็อป Z-Clips ในร่องด้านในคานบน (6 ตัว) เจาะนำแล้วขันสกรูสั้นยึดใต้ท็อป",
+          "tip": "ห้ามยึดท็อปไม้จริงตายตัวด้วยสกรูทแยง เพราะเมื่อความชื้นเปลี่ยนแผ่นท็อปอาจโก่งหรือแตกร้าวตามแนวเสี้ยน",
+          "highlightPartIds": ["ct-top"],
+          "assembly3d": {
+            "stage": "install_top",
+            "fastenerSpec": "ตัวจับท็อป Z-Clips 6 ตัว + สกรูสั้น M4×20mm",
+            "drillingGuides": [
+              {
+                "boardName": "ด้านในคานบนยาวหน้า–หลัง (ร่องใส่ Z-Clips)",
+                "operationKind": "top_clip",
+                "faceSide": "ผิวด้านในคานยาว",
+                "refEdge1Name": "ปลายซ้าย–ขวาคานยาว",
+                "fromEdgeX": "ห่างปลายซ้าย–ขวา 14 cm และกึ่งกลาง 42.5 cm",
+                "refEdge2Name": "ขอบบนคานยาว",
+                "fromEdgeY": "ห่างขอบบนคาน 1 cm",
+                "depthSpec": "ร่องสูง 4 mm ลึก 1 cm",
+                "holeCount": "คานละ 3 ตัว (รวม 6 ตัว)",
+                "drillSpec": "ดอกเราเตอร์ตรง Ø4 mm · สกรูใต้ท็อป M4×20mm",
+                "boardWidthMm": 850,
+                "boardLengthMm": 75,
+                "axisXLabel": "ยาว 85 cm",
+                "axisYLabel": "สูงคาน 7.5 cm",
+                "markers": [
+                  { "kind": "groove_h", "xMm": 120, "yMm": 10, "grooveWidthMm": 4, "grooveLengthMm": 40, "label": "Z-Clip 1 cm" },
+                  { "kind": "groove_h", "xMm": 405, "yMm": 10, "grooveWidthMm": 4, "grooveLengthMm": 40 },
+                  { "kind": "groove_h", "xMm": 690, "yMm": 10, "grooveWidthMm": 4, "grooveLengthMm": 40 }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "ct-s5-finish",
+          "phase": "finish",
+          "title": "ขัดละเอียดและเคลือบโพลียูรีเทนสูตรน้ำ 3 รอบ",
+          "detail": "ขัดกระดาษทราย #120 → #180 → #240 (ห้ามเขย่ากระป๋องเคลือบใสสูตรน้ำ ให้คนเบาๆ) ทา 3 รอบโดยลูบกระดาษทรายเบอร์ #320 ระหว่างรอบ",
+          "highlightPartIds": ["ct-top", "ct-leg", "ct-apron-long", "ct-shelf"],
+          "assembly3d": {
+            "stage": "complete"
+          }
+        }
+      ],
+      "workshopAdaptations": {
+        "none": {
+          "note": "ควรมีสว่านไฟฟ้าอย่างน้อยสำหรับประกอบโครงและเจาะนำใต้ท็อปไม้จริง"
+        }
+      }
+    },
+    "intermediate": {
+      "tier": "intermediate",
+      "label": "Intermediate",
+      "joineryMethod": "เดือยไม้กลม + Z-Clips",
+      "finishMethod": "โพลียูรีเทนสูตรน้ำด้าน 3 รอบ",
+      "minRecommendedWorkshop": "handheld_power",
+      "estimatedHours": 8.5,
+      "overview": "ใช้การปรับแต่งโหมดประณีตในหน้าปรับสเปกเพื่อเข้าเดือยคู่ Ø10mm ไร้สกรูโชว์",
+      "cutList": [
+        { "id": "ct-i-top", "partName": "แผ่นท็อปโต๊ะ", "material": "ไม้ยางพาราประสาน", "widthMm": 550, "lengthMm": 1000, "thicknessMm": 25, "qty": 1, "role": "panel" }
+      ],
+      "shoppingList": [
+        { "id": "ct-i-wood", "name": "ไม้ยางพาราประสาน 25mm", "category": "wood", "spec": "ชุดมาตรฐาน", "qty": 1, "unit": "แผ่น", "priceMinThb": 780, "priceMaxThb": 1180 }
+      ],
+      "checklist": [
+        { "id": "ct-i-1", "phase": "join", "title": "ประกอบโต๊ะกลางรับแขก", "detail": "เลือกโหมดประณีตในหน้าปรับขนาดเพื่อดูผังเดือยคู่ Ø10mm และร่อง Z-Clips" }
+      ],
+      "workshopAdaptations": {}
+    },
+    "pro": {
+      "tier": "pro",
+      "label": "Pro",
+      "joineryMethod": "เดือยคู่ Ø10mm + Z-Clips",
+      "finishMethod": "โพลียูรีเทนสูตรน้ำด้าน 3 รอบ",
+      "minRecommendedWorkshop": "full_shop",
+      "estimatedHours": 9.5,
+      "overview": "ใช้การปรับแต่งโหมดประณีตในหน้าปรับสเปกเพื่อเข้าเดือยคู่ Ø10mm ไร้สกรูโชว์",
+      "cutList": [
+        { "id": "ct-p-top", "partName": "แผ่นท็อปโต๊ะ", "material": "ไม้ยางพาราประสาน", "widthMm": 550, "lengthMm": 1000, "thicknessMm": 25, "qty": 1, "role": "panel" }
+      ],
+      "shoppingList": [
+        { "id": "ct-p-wood", "name": "ไม้ยางพาราประสาน 25mm", "category": "wood", "spec": "ชุดมาตรฐาน", "qty": 1, "unit": "แผ่น", "priceMinThb": 780, "priceMaxThb": 1180 }
+      ],
+      "checklist": [
+        { "id": "ct-p-1", "phase": "join", "title": "ประกอบโต๊ะกลางรับแขก", "detail": "เลือกโหมดประณีตในหน้าปรับขนาดเพื่อดูผังเดือยคู่ Ø10mm และร่อง Z-Clips" }
+      ],
+      "workshopAdaptations": {}
+    }
+  }
+}

@@ -155,7 +155,8 @@
           "id": "sc-b-s2",
           "phase": "join",
           "title": "ประกอบโครงกล่องตู้ 4 ด้านและขันสกรู",
-          "detail": "มาร์กตำแหน่งเจาะนำบนแผงข้างซ้าย–ขวา (ห่างขอบหน้า–หลัง 6 cm) นำแผงข้าง (สูง 90 cm) เข้าประกบครอบแผ่นบน–ล่าง วัดเส้นทแยงมุมให้เท่ากันเพื่อล็อกฉาก 90° แล้วยิงสกรู M4×40mm ด้านละ 3 ตัว",
+          "detail": "มาร์กตำแหน่งเจาะผ่านแผ่นข้างซ้าย–ขวา Ø4.5 mm (ห่างขอบหน้า–หลัง 6 cm และกึ่งกลาง 19.2 cm) นำแผงข้าง (สูง 90 cm) เข้าประกบครอบแผ่นบน–ล่าง วัดเส้นทแยงมุมให้เท่ากันเพื่อล็อกฉาก 90° เจาะนำสันไม้ Ø3 mm แล้วยิงสกรู M4×40mm ด้านละ 3 ตัว",
+          "tip": "เจาะผ่าน Ø4.5 mm ที่แผงข้างจะทำให้เกลียวสกรูดูดแผ่นบน–ล่างเข้าหากันแน่นสนิท (Clearance Hole)",
           "highlightPartIds": ["sc-b-side", "sc-b-top"],
           "assembly3d": {
             "stage": "assemble_frame",
@@ -163,10 +164,27 @@
             "drillingGuides": [
               {
                 "boardName": "แผงข้างซ้าย–ขวา (ยึดแผ่นบน–ล่าง)",
-                "fromEdgeX": "ห่างขอบหน้า–หลัง 6 cm และกึ่งกลาง 19.2 cm",
-                "fromEdgeY": "ห่างขอบบน–ล่าง 0.75 cm (กึ่งกลางไม้ 15 mm)",
+                "operationKind": "screw",
+                "faceSide": "ผิวด้านนอกแผงข้าง",
+                "refEdge1Name": "ขอบหน้า",
+                "fromEdgeX": "ห่างขอบหน้า 6 cm, กึ่งกลาง 19.2 cm และห่างขอบหลัง 6 cm",
+                "refEdge2Name": "ขอบบนและขอบล่าง",
+                "fromEdgeY": "ห่างขอบบนและขอบล่าง 0.75 cm (กึ่งกลางไม้ 15 mm)",
+                "depthSpec": "เจาะผ่านทะลุแผงข้าง 15 mm · เจาะนำสันไม้ลึก 2.5 cm",
                 "holeCount": "มุมละ 3 จุด (รวม 12 จุด)",
-                "drillSpec": "เจาะนำ Ø3 mm · สกรู M4×40mm"
+                "drillSpec": "เจาะผ่าน Ø4.5 mm + เจาะนำ Ø3 mm · สกรู M4×40mm",
+                "boardWidthMm": 383,
+                "boardLengthMm": 900,
+                "axisXLabel": "ความลึก 38.3 cm",
+                "axisYLabel": "ความสูง 90 cm",
+                "markers": [
+                  { "kind": "hole", "xMm": 60, "yMm": 7.5, "diameterMm": 4.5, "label": "6×0.75" },
+                  { "kind": "hole", "xMm": 192, "yMm": 7.5, "diameterMm": 4.5 },
+                  { "kind": "hole", "xMm": 323, "yMm": 7.5, "diameterMm": 4.5 },
+                  { "kind": "hole", "xMm": 60, "yMm": 892.5, "diameterMm": 4.5 },
+                  { "kind": "hole", "xMm": 192, "yMm": 892.5, "diameterMm": 4.5 },
+                  { "kind": "hole", "xMm": 323, "yMm": 892.5, "diameterMm": 4.5 }
+                ]
               }
             ]
           }
@@ -183,17 +201,51 @@
             "drillingGuides": [
               {
                 "boardName": "แผ่นหลัง (แถวบน–ล่าง)",
-                "fromEdgeX": "ห่างขอบซ้าย–ขวา 12.6 cm และกึ่งกลาง 39.8 cm",
-                "fromEdgeY": "ห่างขอบบน–ล่างแผ่นหลัง 0.55 cm (ตรงกึ่งกลางแผ่นบน–ล่าง)",
+                "operationKind": "screw",
+                "faceSide": "ผิวด้านหลังแผ่นหลัง",
+                "refEdge1Name": "ขอบซ้ายแผ่นหลัง",
+                "fromEdgeX": "ห่างขอบซ้าย 12.6 cm, 39.8 cm และ 67 cm",
+                "refEdge2Name": "ขอบบนและขอบล่างแผ่นหลัง",
+                "fromEdgeY": "ห่างขอบบนและล่างแผ่นหลัง 0.55 cm (กึ่งกลางไม้ 15 mm)",
+                "depthSpec": "เจาะผ่านแผ่นหลัง 6 mm · เข้าสันบน–ล่าง 1.6 cm",
                 "holeCount": "แถวละ 3 จุด (รวม 6 จุด)",
-                "drillSpec": "สกรูเกลียวปล่อย M3.5×22mm"
+                "drillSpec": "สกรูเกลียวปล่อย M3.5×22mm",
+                "boardWidthMm": 796,
+                "boardLengthMm": 896,
+                "axisXLabel": "กว้าง 79.6 cm",
+                "axisYLabel": "สูง 89.6 cm",
+                "markers": [
+                  { "kind": "hole", "xMm": 126, "yMm": 5.5, "diameterMm": 3.5, "label": "12.6×0.55" },
+                  { "kind": "hole", "xMm": 398, "yMm": 5.5, "diameterMm": 3.5 },
+                  { "kind": "hole", "xMm": 670, "yMm": 5.5, "diameterMm": 3.5 },
+                  { "kind": "hole", "xMm": 126, "yMm": 890.5, "diameterMm": 3.5 },
+                  { "kind": "hole", "xMm": 398, "yMm": 890.5, "diameterMm": 3.5 },
+                  { "kind": "hole", "xMm": 670, "yMm": 890.5, "diameterMm": 3.5 }
+                ]
               },
               {
                 "boardName": "แผ่นหลัง (แถวซ้าย–ขวา)",
-                "fromEdgeX": "ห่างขอบซ้าย–ขวาแผ่นหลัง 0.55 cm (ตรงกึ่งกลางแผงข้าง)",
+                "operationKind": "screw",
+                "faceSide": "ผิวด้านหลังแผ่นหลัง",
+                "refEdge1Name": "ขอบซ้ายและขอบขวาแผ่นหลัง",
+                "fromEdgeX": "ห่างขอบซ้ายและขอบขวาแผ่นหลัง 0.55 cm (กึ่งกลางแผงข้าง)",
+                "refEdge2Name": "ขอบล่างแผ่นหลัง",
                 "fromEdgeY": "ห่างขอบล่าง 22.3 cm, 44.8 cm และ 67.3 cm",
+                "depthSpec": "เจาะผ่านแผ่นหลัง 6 mm · เข้าสันแผงข้าง 1.6 cm",
                 "holeCount": "ข้างละ 3 จุด (รวม 6 จุด)",
-                "drillSpec": "สกรูเกลียวปล่อย M3.5×22mm"
+                "drillSpec": "สกรูเกลียวปล่อย M3.5×22mm",
+                "boardWidthMm": 796,
+                "boardLengthMm": 896,
+                "axisXLabel": "กว้าง 79.6 cm",
+                "axisYLabel": "สูง 89.6 cm",
+                "markers": [
+                  { "kind": "hole", "xMm": 5.5, "yMm": 223, "diameterMm": 3.5, "label": "0.55×22.3" },
+                  { "kind": "hole", "xMm": 5.5, "yMm": 448, "diameterMm": 3.5 },
+                  { "kind": "hole", "xMm": 5.5, "yMm": 673, "diameterMm": 3.5 },
+                  { "kind": "hole", "xMm": 790.5, "yMm": 223, "diameterMm": 3.5 },
+                  { "kind": "hole", "xMm": 790.5, "yMm": 448, "diameterMm": 3.5 },
+                  { "kind": "hole", "xMm": 790.5, "yMm": 673, "diameterMm": 3.5 }
+                ]
               }
             ]
           }
@@ -210,10 +262,23 @@
             "drillingGuides": [
               {
                 "boardName": "ด้านในแผงข้างซ้าย–ขวา (รูเสียบปุ่มรับชั้น)",
-                "fromEdgeX": "ห่างขอบหน้า–หลังของแผ่นชั้น 6 cm",
+                "operationKind": "dowel",
+                "faceSide": "ผิวด้านในแผงข้าง",
+                "refEdge1Name": "ขอบหน้า",
+                "fromEdgeX": "ห่างขอบหน้า 6 cm และ 30.5 cm (ห่างขอบหลัง 7.8 cm)",
+                "refEdge2Name": "ขอบล่างตู้",
                 "fromEdgeY": "ห่างขอบล่างตู้ 43.9 cm (ให้ผิวบนชั้นอยู่ที่ 45.8 cm)",
+                "depthSpec": "ลึก 1 cm (ระวังไม่ให้ทะลุแผงข้าง 15 mm)",
                 "holeCount": "ข้างละ 2 รู (รวม 4 รู)",
-                "drillSpec": "ดอกสว่าน Ø5 mm ลึก 1 cm (ระวังไม่ให้ทะลุแผงข้าง 15 mm)"
+                "drillSpec": "ดอกสว่าน Ø5 mm ลึก 1 cm",
+                "boardWidthMm": 383,
+                "boardLengthMm": 900,
+                "axisXLabel": "ความลึก 38.3 cm",
+                "axisYLabel": "ความสูง 90 cm",
+                "markers": [
+                  { "kind": "hole", "xMm": 60, "yMm": 439, "diameterMm": 5, "label": "6×43.9" },
+                  { "kind": "hole", "xMm": 305, "yMm": 439, "diameterMm": 5 }
+                ]
               }
             ]
           }
@@ -222,8 +287,8 @@
           "id": "sc-b-s5",
           "phase": "join",
           "title": "เจาะหลุมบานพับถ้วยและติดตั้งหน้าบานคู่",
-          "detail": "เจาะหลุมถ้วย Ø35 mm ลึก 1.2 cm ห่างขอบบน–ล่างบาน 10 cm และห่างขอบข้าง 2.15 cm ยึดฐานบานพับด้านในตู้ลึก 3.7 cm จากขอบหน้า แขวนบานคู่ (39.6×89.6 cm) แล้วปรับสกรูบานพับให้ได้ขอบนอก 2 mm และช่องไฟกลาง 4 mm พร้อมติดมือจับ",
-          "tip": "หมุนสกรูปรับซ้าย–ขวาบนตัวบานพับเพื่อตั้งช่องไฟกลางให้เสมอกันตลอดแนว",
+          "detail": "เจาะหลุมถ้วย Ø35 mm ลึก 1.2 cm ห่างขอบบน–ล่างบาน 10.8 cm และศูนย์กลางหลุมห่างขอบข้าง 2.2 cm (มาตรฐาน 7 หุน) ยึดฐานบานพับด้านในตู้ลึก 3.7 cm จากขอบหน้า แขวนบานคู่ (39.6×89.6 cm) เช็กแนวก่อนยิงสกรูครบทุกรู และปรับช่องไฟกลางให้สม่ำเสมอ",
+          "tip": "ตั้งฐานบานพับให้อยู่กึ่งกลางก่อน ยิงสกรูฐานเพียงบน 1 ตัว ล่าง 1 ตัว ทดลองปิดเช็กแนวแล้วค่อยยิงครบ · หากพ่นสีหนาควรเผื่อช่องไฟรวมเพิ่มเป็น 7–8 mm",
           "highlightPartIds": ["sc-b-door"],
           "assembly3d": {
             "stage": "install_doors",
@@ -231,17 +296,43 @@
             "drillingGuides": [
               {
                 "boardName": "ด้านหลังหน้าบานซ้าย–ขวา (หลุมถ้วย)",
-                "fromEdgeX": "ห่างขอบด้านบานพับ 2.15 cm (ศูนย์กลางหลุม)",
+                "operationKind": "hinge",
+                "faceSide": "ผิวด้านหลังหน้าบาน",
+                "refEdge1Name": "ขอบด้านบานพับ",
+                "fromEdgeX": "ห่างขอบด้านบานพับ 2.2 cm (ศูนย์กลางหลุมมาตรฐาน 7 หุน)",
+                "refEdge2Name": "ขอบบนและขอบล่างบาน",
                 "fromEdgeY": "ห่างขอบบนและขอบล่างบาน 10.8 cm",
+                "depthSpec": "ลึก 1.2 cm (เหลือเนื้อหน้าบาน 3 mm)",
                 "holeCount": "บานละ 2 หลุม (รวม 4 หลุม)",
-                "drillSpec": "ดอก Forstner Ø35 mm ลึก 1.2 cm"
+                "drillSpec": "ดอก Forstner Ø35 mm ลึก 1.2 cm",
+                "boardWidthMm": 396,
+                "boardLengthMm": 896,
+                "axisXLabel": "กว้างบาน 39.6 cm",
+                "axisYLabel": "สูงบาน 89.6 cm",
+                "markers": [
+                  { "kind": "hole", "xMm": 22, "yMm": 108, "diameterMm": 35, "label": "Ø35 (2.2×10.8)" },
+                  { "kind": "hole", "xMm": 22, "yMm": 788, "diameterMm": 35 }
+                ]
               },
               {
                 "boardName": "ด้านในแผงข้าง (ฐานบานพับ)",
+                "operationKind": "hinge",
+                "faceSide": "ผิวด้านในแผงข้าง",
+                "refEdge1Name": "ขอบหน้าแผงข้าง",
                 "fromEdgeX": "ห่างขอบหน้าแผงข้าง 3.7 cm",
+                "refEdge2Name": "ขอบบนและขอบล่างตู้",
                 "fromEdgeY": "ห่างขอบบนและขอบล่างตู้ 10.8 cm",
+                "depthSpec": "สกรูฐานบานพับลึก 1.3 cm",
                 "holeCount": "ข้างละ 2 ฐาน (รวม 4 ฐาน)",
-                "drillSpec": "สกรูฐานบานพับ M4×16mm"
+                "drillSpec": "สกรูฐานบานพับ M4×16mm (ยิงนำ 1+1 ตัวก่อนปรับแนว)",
+                "boardWidthMm": 383,
+                "boardLengthMm": 900,
+                "axisXLabel": "ความลึก 38.3 cm",
+                "axisYLabel": "ความสูง 90 cm",
+                "markers": [
+                  { "kind": "hole", "xMm": 37, "yMm": 108, "diameterMm": 5, "label": "3.7×10.8" },
+                  { "kind": "hole", "xMm": 37, "yMm": 792, "diameterMm": 5 }
+                ]
               }
             ]
           }

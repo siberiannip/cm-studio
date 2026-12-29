@@ -7,6 +7,7 @@ import type {
   MaterialOption,
   ShoppingListItem,
 } from "@cm-studio/shared";
+import { resolveModelKind } from "./joineryCraft";
 
 export interface LoadCapacitySummary {
   duty: LoadDuty;
@@ -30,7 +31,7 @@ function fmtCm(mm: number): string {
 function isOpenCabinetItem(item: FurnitureItem, cutList: CutListItem[]): boolean {
   const ids = new Set(cutList.map((c) => c.id));
   return (
-    item.slug === "open-cabinet-40x30x54" ||
+    resolveModelKind(item) === "open-cabinet" ||
     (ids.has("part_side") &&
       ids.has("part_top_bottom") &&
       ids.has("part_shelf") &&
@@ -45,10 +46,14 @@ function materialStrengthFactor(selectedMaterial: MaterialOption | null): number
   const densityBonus =
     code.includes("teak") || code.includes("rubberwood")
       ? 1.08
-      : code.includes("pine")
-        ? 0.94
-        : 1.0;
-  return Math.max(0.8, Math.min(1.25, baseThick * densityBonus));
+      : code.includes("hmr")
+        ? 0.95
+        : code.includes("plaswood")
+          ? 0.78
+          : code.includes("pine")
+            ? 0.94
+            : 1.0;
+  return Math.max(0.7, Math.min(1.25, baseThick * densityBonus));
 }
 
 function spanFactor(widthMm: number, baseWidthMm: number): number {
@@ -68,9 +73,52 @@ export function computeLoadCapacity(
   duty: LoadDuty
 ): LoadCapacitySummary {
   const cutList = item.tiers.beginner.cutList;
+  const kind = resolveModelKind(item);
   const matF = materialStrengthFactor(selectedMaterial);
   const sF = spanFactor(dims.widthMm, item.overallSizeMm.widthMm);
   const scale = matF * sF;
+
+  if (kind === "bedside-nightstand") {
+    const normal = roundTo5(35 * scale);
+    const heavy = roundTo5(65 * scale);
+    const active = duty === "heavy" ? heavy : normal;
+    return {
+      duty,
+      normalMaxLoadKg: normal,
+      heavyMaxLoadKg: heavy,
+      activeMaxLoadKg: active,
+      breakdownTh: `ท็อปตู้ ~${roundTo5(active * 0.5)} kg + ชั้นล่าง ~${roundTo5(active * 0.35)} kg + ลิ้นชัก ~${duty === "heavy" ? 15 : 10} kg`,
+      heavyUpgradeSummaryTh: "เพิ่มคานเสริมใต้แผ่นบน 2×4 cm + ฉากเหล็กมุม 4 ตัว + รางรับน้ำหนัก 45 kg",
+    };
+  }
+
+  if (kind === "shoe-storage-bench") {
+    const normal = roundTo5(160 * scale);
+    const heavy = roundTo5(260 * scale);
+    const active = duty === "heavy" ? heavy : normal;
+    return {
+      duty,
+      normalMaxLoadKg: normal,
+      heavyMaxLoadKg: heavy,
+      activeMaxLoadKg: active,
+      breakdownTh: `รองรับผู้ใหญ่ 2–3 คน (~${active} kg มีแผงกั้นกลางรับแรงลงพื้น)`,
+      heavyUpgradeSummaryTh: "เพิ่มคานสันใต้แผ่นที่นั่ง 2.5×4 cm + ฉากเหล็ก L 5×5 cm เพิ่ม 4 ตัว",
+    };
+  }
+
+  if (kind === "coffee-table") {
+    const normal = roundTo5(55 * scale);
+    const heavy = roundTo5(100 * scale);
+    const active = duty === "heavy" ? heavy : normal;
+    return {
+      duty,
+      normalMaxLoadKg: normal,
+      heavyMaxLoadKg: heavy,
+      activeMaxLoadKg: active,
+      breakdownTh: `ท็อปโต๊ะ ~${roundTo5(active * 0.7)} kg + ชั้นล่าง ~${roundTo5(active * 0.3)} kg`,
+      heavyUpgradeSummaryTh: "เพิ่มคานกลางรับใต้ท็อป 3×5 cm + ฉากเหล็กเข้ามุมขา 4 ตัว",
+    };
+  }
 
   if (item.category === "storage") {
     const normal = roundTo5(15 * scale);
@@ -171,6 +219,83 @@ export function buildHeavyDutyBundle(
   const wMm = dims.widthMm;
   const dMm = dims.depthMm;
   const hMm = dims.heightMm;
+  const kind = resolveModelKind(item);
+
+  if (kind === "bedside-nightstand" || kind === "shoe-storage-bench" || kind === "coffee-table") {
+    const cleatLen = Math.max(120, wMm - 100);
+    const cleatId = `hv-${kind}-cleat`;
+    const extraCutList: CutListItem[] = [
+      {
+        id: cleatId,
+        partName: kind === "coffee-table" ? "คานกลางเสริมใต้ท็อป 3×5 cm" : "คานเสริมรับแรงใต้ท็อป",
+        material: matName,
+        widthMm: kind === "coffee-table" ? 50 : 40,
+        lengthMm: cleatLen,
+        thicknessMm: 25,
+        qty: 1,
+        role: "frame",
+        notes: "เสริมความแข็งแรงลดการแอ่นตัวสำหรับโหมดรับน้ำหนักสูง (heavy)",
+      },
+    ];
+    const extraShoppingList: ShoppingListItem[] = [
+      {
+        id: `hv-${kind}-wood`,
+        name: kind === "coffee-table" ? "ไม้คานเสริมใต้ท็อป 3×5 cm" : "ไม้คานเสริมรับแรง 2.5×4 cm",
+        category: "wood",
+        spec: `ยาว ${fmtCm(cleatLen)} cm จำนวน 1 เส้น`,
+        qty: 1,
+        unit: "เส้น",
+        priceMinThb: 55,
+        priceMaxThb: 95,
+      },
+      {
+        id: `hv-${kind}-brackets`,
+        name: "ฉากเหล็กเข้ามุมหนาพิเศษ 4×4 cm พร้อมสกรู",
+        category: "hardware",
+        spec: "เสริมมุมโครงสร้าง 4 จุด",
+        qty: 4,
+        unit: "ตัว",
+        priceMinThb: 20,
+        priceMaxThb: 35,
+      },
+    ];
+    const extraStep: ChecklistStep = {
+      id: "hv-step-reinforce",
+      phase: "join",
+      title: `เสริมแรงรับน้ำหนักสูง: คานกลางใต้ท็อปและฉากเหล็ก 4 มุม`,
+      detail: `ทากาวและยึดคานเสริมยาว ${fmtCm(cleatLen)} cm ใต้แผ่นบน/แผ่นที่นั่ง พร้อมติดฉากเหล็กเข้ามุม 4 ตัวเพื่อเพิ่มกำลังรับแรงและลดการแอ่นตัวระยะยาว`,
+      highlightPartIds: [cleatId],
+      assembly3d: {
+        stage: "reinforce_heavy",
+        glueInstruction: "ทากาวลาเท็กซ์ด้านบนคานเสริมก่อนขันยึด",
+        fastenerSpec: "คานเสริมใต้ท็อป (1 เส้น) + ฉากเหล็กเข้ามุม 4×4 cm (4 ตัว)",
+        drillingGuides: [
+          {
+            boardName: "คานเสริมใต้ท็อป (ยึดกึ่งกลาง)",
+            operationKind: "screw",
+            faceSide: "ผิวด้านใต้แผ่นบน",
+            refEdge1Name: "ขอบซ้าย–ขวาโครง",
+            fromEdgeX: "เว้นระยะซ้าย–ขวาข้างละ 5 cm",
+            refEdge2Name: "ขอบหน้า",
+            fromEdgeY: `กึ่งกลางความลึก (${fmtCm(dMm / 2)} cm)`,
+            depthSpec: "เจาะนำ Ø3 mm · ขันสกรูสั้นไม่ทะลุผิวบน",
+            holeCount: "3–4 จุด",
+            drillSpec: "สกรูเกลียวปล่อย M4×35mm",
+            boardWidthMm: cleatLen,
+            boardLengthMm: 40,
+            axisXLabel: `ยาว ${fmtCm(cleatLen)} cm`,
+            axisYLabel: "สูง 4 cm",
+            markers: [
+              { kind: "hole", xMm: 40, yMm: 20, diameterMm: 4 },
+              { kind: "hole", xMm: Math.round(cleatLen / 2), yMm: 20, diameterMm: 4 },
+              { kind: "hole", xMm: Math.max(80, cleatLen - 40), yMm: 20, diameterMm: 4 },
+            ],
+          },
+        ],
+      },
+    };
+    return { extraCutList, extraShoppingList, extraStep };
+  }
 
   if (item.category === "storage") {
     const midCm = fmtCm(wMm / 2);

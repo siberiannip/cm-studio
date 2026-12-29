@@ -10,6 +10,7 @@ import {
 import { ALL_SEEDED_ITEMS, CATALOG_ITEMS } from "../src/data";
 import { applyCustomization, getEffectiveSizeBounds, getPartCode } from "../src/lib/customizer";
 import { buildBoqWorkbookData } from "../src/lib/exportBoqExcel";
+import { evaluateWoodworkingWarnings } from "../src/lib/woodworkingWarnings";
 import { evaluateWorkshopCompatibility } from "../src/lib/workshop";
 import { sortFurnitureByComplexity } from "../src/pages/CatalogPage";
 
@@ -210,7 +211,7 @@ describe("Furniture customizer", () => {
       "cm"
     );
 
-    expect(wb.sheets.map((s) => s.sheet)).toEqual(["BOQ", "Cut List"]);
+    expect(wb.sheets.map((s) => s.sheet)).toEqual(["BOQ", "Cut List", "ระยะเจาะและเซาะร่อง"]);
     expect(wb.fontFamily).toBe("Cordia New");
     expect(wb.fontSize).toBe(14);
     expect(wb.fileName).toMatch(/^open-cabinet-40x30x54-400x300x540mm-BOQ\.xlsx$/);
@@ -278,13 +279,19 @@ describe("Furniture customizer", () => {
       "low",
       "medium",
       "medium",
+      "medium",
+      "medium",
+      "medium",
       "high",
     ]);
     expect(sorted.map((i) => i.slug)).toEqual([
       "wall-shelf",
       "open-cabinet-40x30x54",
       "wood-bench",
+      "bedside-nightstand",
+      "shoe-storage-bench",
       "sample-cabinet",
+      "coffee-table",
       "desk-with-drawer",
     ]);
   });
@@ -424,5 +431,148 @@ describe("Furniture customizer", () => {
       (s) => s.assembly3d?.stage === "install_shelf"
     );
     expect(shelfStep?.assembly3d?.drillingGuides?.[0]?.fromEdgeY).toContain("40 cm");
+  });
+
+  it("places install_back before install_shelf for open-cabinet (square lock order)", () => {
+    const steps = openCabinetItem.tiers.beginner.checklist;
+    const backIdx = steps.findIndex((s) => s.assembly3d?.stage === "install_back");
+    const shelfIdx = steps.findIndex((s) => s.assembly3d?.stage === "install_shelf");
+    expect(backIdx).toBeGreaterThanOrEqual(0);
+    expect(shelfIdx).toBeGreaterThan(backIdx);
+  });
+
+  it("supports craft joinery mode with Dado/Rabbet extensions, 2-ref guides, and workshop escalation", () => {
+    for (const item of CATALOG_ITEMS) {
+      const craft = applyCustomization(
+        item,
+        item.tiers.beginner,
+        {
+          widthMm: item.overallSizeMm.widthMm,
+          depthMm: item.overallSizeMm.depthMm,
+          heightMm: item.overallSizeMm.heightMm,
+          materialId: null,
+          finishId: null,
+          loadDuty: "normal",
+          joineryMode: "craft",
+        },
+        DEFAULT_MATERIALS,
+        DEFAULT_FINISHES
+      );
+
+      expect(craft.isCustomized).toBe(true);
+      expect(craft.joineryMode).toBe("craft");
+      expect(craft.tierPlan.joineryMethod).toContain("โหมดประณีต");
+      expect(["handheld_power", "full_shop"]).toContain(craft.tierPlan.minRecommendedWorkshop);
+
+      const guides = craft.tierPlan.checklist.flatMap((s) => s.assembly3d?.drillingGuides ?? []);
+      expect(guides.length).toBeGreaterThan(0);
+      for (const g of guides) {
+        expect(g.fromEdgeX.length).toBeGreaterThan(0);
+        expect(g.fromEdgeY.length).toBeGreaterThan(0);
+        expect(g.refEdge1Name).toBeTruthy();
+        expect(g.refEdge2Name).toBeTruthy();
+        expect(g.faceSide).toBeTruthy();
+        expect((g.markers ?? []).length).toBeGreaterThan(0);
+      }
+
+      const wb = buildBoqWorkbookData(craft.item, craft.tierPlan, "cm", craft.loadCapacity, "craft");
+      expect(wb.sheets.length).toBe(3);
+      expect(wb.sheets[2].sheet).toBe("ระยะเจาะและเซาะร่อง");
+      expect(wb.drillingRows.length).toBeGreaterThan(3);
+      expect(wb.fontFamily).toBe("Cordia New");
+      expect(wb.fontSize).toBe(14);
+    }
+
+    // Open cabinet craft mode extends shelf & back panel by +2 * grooveDepth (12 mm for 18 mm board)
+    const ocCraft = applyCustomization(
+      openCabinetItem,
+      openCabinetItem.tiers.beginner,
+      {
+        widthMm: 400,
+        depthMm: 300,
+        heightMm: 540,
+        materialId: null,
+        finishId: null,
+        loadDuty: "normal",
+        joineryMode: "craft",
+      },
+      DEFAULT_MATERIALS,
+      DEFAULT_FINISHES
+    );
+    const stdShelf = openCabinetItem.tiers.beginner.cutList.find((p) => p.id === "part_shelf")!;
+    const craftShelf = ocCraft.tierPlan.cutList.find((p) => p.id === "part_shelf")!;
+    expect(craftShelf.lengthMm).toBe(stdShelf.lengthMm + 12);
+
+    // Switching material thickness updates dowel diameter (15 mm -> Ø6, 20 mm -> Ø8)
+    const ply15 = DEFAULT_MATERIALS.find((m) => m.code === "plywood_rubber_15")!;
+    const teak20 = DEFAULT_MATERIALS.find((m) => m.code === "teak_20")!;
+    const oc15 = applyCustomization(
+      openCabinetItem,
+      openCabinetItem.tiers.beginner,
+      { widthMm: 400, depthMm: 300, heightMm: 540, materialId: ply15.id, finishId: null, loadDuty: "normal", joineryMode: "craft" },
+      DEFAULT_MATERIALS,
+      DEFAULT_FINISHES
+    );
+    const oc20 = applyCustomization(
+      openCabinetItem,
+      openCabinetItem.tiers.beginner,
+      { widthMm: 400, depthMm: 300, heightMm: 540, materialId: teak20.id, finishId: null, loadDuty: "normal", joineryMode: "craft" },
+      DEFAULT_MATERIALS,
+      DEFAULT_FINISHES
+    );
+    expect(oc15.tierPlan.joineryMethod).toContain("Ø6mm");
+    expect(oc20.tierPlan.joineryMethod).toContain("Ø8mm");
+  });
+
+  it("enforces naming and branding rules across all furniture JSON files", () => {
+    const bannedBrands = /\b(IKEA|Shopee|Kreg|DeWalt|Bosch|Makita|Stanley)\b/i;
+    expect(CATALOG_ITEMS.length).toBe(8);
+    for (const item of CATALOG_ITEMS) {
+      expect(item.nameTh).not.toMatch(/[()]/);
+      expect(item.nameEn).not.toMatch(/[()]/);
+      expect(JSON.stringify(item)).not.toMatch(bannedBrands);
+    }
+  });
+
+  it("includes HMR green and Plaswood materials and emits Smart Woodworking Warnings", () => {
+    const hmr = DEFAULT_MATERIALS.find((m) => m.code === "hmr_green_18")!;
+    const plaswood = DEFAULT_MATERIALS.find((m) => m.code === "plaswood_18")!;
+    const pine = DEFAULT_MATERIALS.find((m) => m.code === "pine_18")!;
+    const mdf = DEFAULT_MATERIALS.find((m) => m.code === "melamine_mdf_18")!;
+    const lam = DEFAULT_MATERIALS.find((m) => m.code === "laminate_board_18")!;
+    const ply15 = DEFAULT_MATERIALS.find((m) => m.code === "plywood_rubber_15")!;
+    expect(hmr).toBeTruthy();
+    expect(plaswood).toBeTruthy();
+
+    expect(
+      evaluateWoodworkingWarnings(baseItem, baseItem.overallSizeMm, mdf, "standard", "normal").some(
+        (w) => w.id === "warn-mdf-span" && w.severity === "caution"
+      )
+    ).toBe(true);
+    expect(
+      evaluateWoodworkingWarnings(baseItem, baseItem.overallSizeMm, pine, "standard", "normal").some(
+        (w) => w.id === "warn-pine-stain"
+      )
+    ).toBe(true);
+    expect(
+      evaluateWoodworkingWarnings(baseItem, baseItem.overallSizeMm, lam, "standard", "normal").some(
+        (w) => w.id === "warn-laminate-trim"
+      )
+    ).toBe(true);
+    expect(
+      evaluateWoodworkingWarnings(baseItem, baseItem.overallSizeMm, hmr, "standard", "normal").some(
+        (w) => w.id === "warn-hmr-seal"
+      )
+    ).toBe(true);
+    expect(
+      evaluateWoodworkingWarnings(baseItem, baseItem.overallSizeMm, plaswood, "standard", "normal").some(
+        (w) => w.id === "warn-plaswood-fastener"
+      )
+    ).toBe(true);
+    expect(
+      evaluateWoodworkingWarnings(baseItem, baseItem.overallSizeMm, ply15, "craft", "normal").some(
+        (w) => w.id === "warn-craft-thin"
+      )
+    ).toBe(true);
   });
 });

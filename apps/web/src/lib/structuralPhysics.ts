@@ -5,6 +5,7 @@ import type {
   LoadDuty,
   MaterialOption,
 } from "@cm-studio/shared";
+import { resolveModelKind } from "./joineryCraft";
 
 export type LoadDistributionMode = "udl" | "point";
 export type PhysicsStatus = "pass" | "caution" | "fail";
@@ -159,6 +160,24 @@ export const WOOD_MECHANICS: Record<string, WoodMechanics> = {
     screwShearAllowN: 260,
     creepFactor: 1.35,
   },
+  hmr_green_18: {
+    code: "hmr_green_18",
+    labelTh: "ไม้ HMR ไส้เขียวกันชื้น 18 mm",
+    modulusElasticityMpa: 3400,
+    morMpa: 32,
+    densityKgM3: 760,
+    screwShearAllowN: 240,
+    creepFactor: 1.55,
+  },
+  plaswood_18: {
+    code: "plaswood_18",
+    labelTh: "พลาสวูดเกรดเฟอร์นิเจอร์ 18 mm",
+    modulusElasticityMpa: 1550,
+    morMpa: 22,
+    densityKgM3: 620,
+    screwShearAllowN: 185,
+    creepFactor: 1.85,
+  },
 };
 
 const DEFAULT_MECHANICS: WoodMechanics = WOOD_MECHANICS.rubberwood_18;
@@ -167,7 +186,7 @@ const G = 9.81;
 function isOpenCabinet(item: FurnitureItem, cutList: CutListItem[]): boolean {
   const ids = new Set(cutList.map((c) => c.id));
   return (
-    item.slug === "open-cabinet-40x30x54" ||
+    resolveModelKind(item) === "open-cabinet" ||
     (ids.has("part_side") && ids.has("part_shelf"))
   );
 }
@@ -177,6 +196,8 @@ export function getWoodMechanics(selectedMaterial: MaterialOption | null): WoodM
   const code = selectedMaterial.code.toLowerCase();
   if (WOOD_MECHANICS[code]) return WOOD_MECHANICS[code];
   if (code.includes("teak")) return WOOD_MECHANICS.teak_20;
+  if (code.includes("hmr")) return WOOD_MECHANICS.hmr_green_18;
+  if (code.includes("plaswood")) return WOOD_MECHANICS.plaswood_18;
   if (code.includes("mdf") || code.includes("melamine")) return WOOD_MECHANICS.melamine_mdf_18;
   if (code.includes("pine")) return WOOD_MECHANICS.pine_18;
   if (code.includes("plywood")) return WOOD_MECHANICS.plywood_rubber_15;
@@ -271,9 +292,10 @@ function resolveStructuralModel(
 ): ResolvedStructuralModel {
   const t = estimateBaseThickness(cutList, selectedMaterial);
   const isHeavy = duty === "heavy";
+  const kind = resolveModelKind(item);
 
   // 1. Wall shelf (wall-mounted with L brackets & anchors)
-  if (item.category === "storage") {
+  if (kind === "wall-shelf") {
     const baseSpan = Math.max(200, dims.widthMm - 160);
     const spanMm = isHeavy ? baseSpan / 2 : baseSpan;
     const widthMm = Math.max(100, dims.depthMm);
@@ -335,8 +357,72 @@ function resolveStructuralModel(
     };
   }
 
-  // 3. Long bench (seating)
-  if (item.category === "seating") {
+  // 3a. Shoe storage bench (2-span seat supported by left, center divider, and right panels)
+  if (kind === "shoe-storage-bench") {
+    const spanMm = Math.max(200, (dims.widthMm - 3 * t) / 2);
+    const widthMm = Math.max(200, dims.depthMm);
+    const ribW = isHeavy ? 25 : 0;
+    const ribH = isHeavy ? 40 : 0;
+    const sec = computeSectionProperties(widthMm, Math.max(t, 25), ribW, ribH);
+    return {
+      section: {
+        descriptionTh: isHeavy
+          ? "แผ่นนั่ง 25 mm พาด 3 จุด (มีแผงกั้นกลาง + คานเสริม 2.5×4 cm)"
+          : "แผ่นนั่ง 25 mm พาด 3 จุด (มีแผงกั้นกลางรับน้ำหนัก)",
+        spanMm,
+        widthMm,
+        thicknessMm: Math.max(t, 25),
+        ribWidthMm: ribW,
+        ribHeightMm: ribH,
+        supportCount: 3,
+        ...sec,
+      },
+      isWallMounted: false,
+      supportLabelTh: isHeavy
+        ? "แผงข้าง + แผงกั้นกลาง + ฉากเหล็ก L 5×5 cm (10 จุดยึด)"
+        : "แผงข้าง + แผงกั้นกลาง + ฉากเหล็กใต้ที่นั่ง (6 จุดยึด)",
+      fastenerCount: isHeavy ? 10 : 6,
+      legCount: 3,
+      colWidthMm: Math.max(200, dims.depthMm - 20),
+      colThickMm: t,
+      colHeightMm: Math.max(200, dims.heightMm - 25),
+    };
+  }
+
+  // 3b. Coffee table (4 solid legs + inset aprons + lower shelf)
+  if (kind === "coffee-table") {
+    const spanMm = Math.max(300, dims.widthMm - 150);
+    const widthMm = Math.max(250, dims.depthMm);
+    const ribW = isHeavy ? 30 : 20;
+    const ribH = isHeavy ? 75 : 55;
+    const sec = computeSectionProperties(widthMm, Math.max(t, 25), ribW, ribH);
+    return {
+      section: {
+        descriptionTh: isHeavy
+          ? "ท็อป 25 mm + คานข้าง + คานกลางเสริม 3×5 cm"
+          : "ท็อป 25 mm + คานบนรอบตัวโต๊ะ",
+        spanMm,
+        widthMm,
+        thicknessMm: Math.max(t, 25),
+        ribWidthMm: ribW,
+        ribHeightMm: ribH,
+        supportCount: 2,
+        ...sec,
+      },
+      isWallMounted: false,
+      supportLabelTh: isHeavy
+        ? "4 ขา 4.5×4.5 cm + ฉากเหล็กมุม 4 ตัว + Z-Clips 8 ตัว"
+        : "4 ขา 4.5×4.5 cm + ตัวจับท็อป Z-Clips 6 ตัว",
+      fastenerCount: isHeavy ? 12 : 6,
+      legCount: 4,
+      colWidthMm: 45,
+      colThickMm: 45,
+      colHeightMm: Math.max(250, dims.heightMm - 25),
+    };
+  }
+
+  // 3c. Long bench (seating)
+  if (kind === "wood-bench") {
     const baseSpan = Math.max(250, dims.widthMm - 2 * t - 60);
     const spanMm = isHeavy ? baseSpan / 2 : baseSpan;
     const widthMm = Math.max(200, dims.depthMm);
@@ -369,7 +455,7 @@ function resolveStructuralModel(
   }
 
   // 4. Desk with 2 drawers
-  if (item.category === "desk") {
+  if (kind === "desk-with-drawer") {
     const spanMm = Math.max(300, dims.widthMm - 120);
     const widthMm = Math.max(300, dims.depthMm);
     const ribW = isHeavy ? 30 : 20;
