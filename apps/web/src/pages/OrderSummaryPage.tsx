@@ -12,19 +12,12 @@ import {
   applyCustomization,
   resolveDefaultMaterialId,
 } from "../lib/customizer";
-import { computeCutLayout } from "../lib/cutLayout";
-import { summarizeEdgeBanding } from "../lib/edgeBanding";
 import { ENABLE_CHECKOUT, ORDER_CONTACT_URL } from "../lib/featureFlags";
 import {
   buildFlatPackOrderMessage,
-  estimateFlatPackKitPrice,
+  computeFlatPackSummary,
 } from "../lib/flatPackPricing";
-import {
-  calculateBudget,
-  formatOverallSize,
-  formatThb,
-  getTotalCutPieces,
-} from "../lib/format";
+import { formatOverallSize, formatThb } from "../lib/format";
 import {
   buildCheckoutHash,
   buildFurnitureHash,
@@ -79,38 +72,9 @@ export function OrderSummaryPage({
 
   const displayItem = customized.item;
   const tierPlan = customized.tierPlan;
-  const budget = useMemo(
-    () => calculateBudget(tierPlan.shoppingList),
-    [tierPlan.shoppingList]
-  );
-  const cutLayout = useMemo(
-    () => computeCutLayout(tierPlan.cutList),
-    [tierPlan.cutList]
-  );
-  const edgeSummary = useMemo(
-    () => summarizeEdgeBanding(tierPlan.cutList, displayItem.slug),
-    [tierPlan.cutList, displayItem.slug]
-  );
-  const totalPieces = useMemo(
-    () => getTotalCutPieces(tierPlan.cutList),
-    [tierPlan.cutList]
-  );
-  const pricing = useMemo(
-    () =>
-      estimateFlatPackKitPrice({
-        materialMinThb: budget.minThb,
-        materialMaxThb: budget.maxThb,
-        totalSheets: cutLayout.totalSheets,
-        totalEdgeMeters: edgeSummary.totalMeters,
-        totalPieces,
-      }),
-    [
-      budget.minThb,
-      budget.maxThb,
-      cutLayout.totalSheets,
-      edgeSummary.totalMeters,
-      totalPieces,
-    ]
+  const { cutLayout, edgeSummary, totalPieces, pricing } = useMemo(
+    () => computeFlatPackSummary(displayItem, tierPlan),
+    [displayItem, tierPlan]
   );
 
   const detailHash = useMemo(

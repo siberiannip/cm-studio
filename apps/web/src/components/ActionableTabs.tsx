@@ -1,44 +1,90 @@
 import { useMemo, useState } from "react";
-import { Package, Scissors, ShoppingCart } from "lucide-react";
-import type { FurnitureItem, TierPlan } from "@cm-studio/shared";
+import { CheckCircle2, Package, PackageCheck, Scissors } from "lucide-react";
+import type {
+  FurnitureItem,
+  MaterialOption,
+  TierPlan,
+} from "@cm-studio/shared";
 import { getPartCode } from "../lib/customizer";
 import { inferEdgeBanding, type EdgeBandingSummary } from "../lib/edgeBanding";
 import { ENABLE_CHECKOUT } from "../lib/featureFlags";
+import type { FlatPackPriceEstimate } from "../lib/flatPackPricing";
 import {
-  calculateBudget,
   formatPartDimensions,
   formatThb,
   getTotalCutPieces,
-  SHOPPING_CATEGORY_LABELS,
 } from "../lib/format";
 
-export type StorefrontTabKey = "cutlist" | "shopping";
+export type StorefrontTabKey = "included" | "cutlist";
 
 interface ActionableTabsProps {
   item: FurnitureItem;
   tierPlan: TierPlan;
+  selectedMaterial: MaterialOption | null;
   edgeSummary?: EdgeBandingSummary;
+  pricing: FlatPackPriceEstimate;
+  boxHardwareDetailTh: string;
   onBuyNow: () => void;
 }
 
 export function ActionableTabs({
   item,
   tierPlan,
+  selectedMaterial,
   edgeSummary,
+  pricing,
+  boxHardwareDetailTh,
   onBuyNow,
 }: ActionableTabsProps) {
-  const [activeTab, setActiveTab] = useState<StorefrontTabKey>("cutlist");
-  const totalPieces = useMemo(() => getTotalCutPieces(tierPlan.cutList), [tierPlan.cutList]);
-  const budget = useMemo(
-    () => calculateBudget(tierPlan.shoppingList),
-    [tierPlan.shoppingList]
+  const [activeTab, setActiveTab] = useState<StorefrontTabKey>("included");
+  const totalPieces = useMemo(
+    () => getTotalCutPieces(tierPlan.cutList),
+    [tierPlan.cutList]
   );
+
+  const lastPartCode = getPartCode(Math.max(0, tierPlan.cutList.length - 1));
+  const materialLabel = selectedMaterial
+    ? `${selectedMaterial.nameTh} (หนา ${selectedMaterial.thicknessMm} mm)`
+    : "ไม้ตามสเปกที่เลือก";
+
+  const includedItems = [
+    {
+      title: `ชุดแผ่นไม้ตัดตามขนาดและปิดขอบ PVC เรียบร้อย (${totalPieces} ชิ้น)`,
+      detail: `${materialLabel} · ติดสติ๊กเกอร์รหัส A–${lastPartCode} ครบทุกแผ่น`,
+    },
+    {
+      title: "เจาะรูนำพร้อมประกอบครบทุกจุด",
+      detail: "เตรียมตำแหน่งประกอบไว้ให้แล้ว ไม่ต้องใช้สว่านหรือวัดเจาะเองที่บ้าน",
+    },
+    {
+      title: "ชุดสกรู ฟิตติ้ง และประแจหกเหลี่ยมพร้อมประกอบ",
+      detail: boxHardwareDetailTh,
+    },
+    {
+      title: "QR Code คู่มือประกอบ 3D ทีละขั้นเฉพาะชิ้นของคุณ",
+      detail: "แนบมาในกล่อง สแกนเปิดดูบนมือถือพร้อมภาพ 3D หมุนได้ทุกมุม",
+    },
+  ];
 
   return (
     <section className="rounded-2xl border border-wood-border bg-wood-surface p-4 sm:p-5">
       {/* Toolbar */}
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="ข้อมูลสินค้า">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "included"}
+            onClick={() => setActiveTab("included")}
+            className={`inline-flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-semibold transition sm:text-sm ${
+              activeTab === "included"
+                ? "bg-wood-accent text-white"
+                : "bg-wood-bg text-wood-text hover:bg-wood-soft"
+            }`}
+          >
+            <PackageCheck className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
+            สิ่งที่จะได้รับในกล่อง
+          </button>
           <button
             type="button"
             role="tab"
@@ -51,33 +97,72 @@ export function ActionableTabs({
             }`}
           >
             <Scissors className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
-            รายการตัดไม้ ({totalPieces})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "shopping"}
-            onClick={() => setActiveTab("shopping")}
-            className={`inline-flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-semibold transition sm:text-sm ${
-              activeTab === "shopping"
-                ? "bg-wood-accent text-white"
-                : "bg-wood-bg text-wood-text hover:bg-wood-soft"
-            }`}
-          >
-            <ShoppingCart className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
-            รายการวัสดุและราคา ({tierPlan.shoppingList.length})
+            รายการชิ้นไม้ ({totalPieces})
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={onBuyNow}
-          className="no-print inline-flex items-center justify-center gap-1.5 rounded-xl bg-wood-accent px-5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-wood-accent-dark sm:text-sm"
-        >
-          <Package className="h-4 w-4" aria-hidden="true" />
-          {ENABLE_CHECKOUT ? "สั่งซื้อ" : "สรุปสเปกและขอราคา"}
-        </button>
+        <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
+          <div className="text-left sm:text-right">
+            <p className="text-[11px] font-medium text-wood-muted">
+              {ENABLE_CHECKOUT ? "ราคาชุดพร้อมประกอบ" : "ราคาประเมินเบื้องต้น"}
+            </p>
+            <p className="text-lg font-extrabold leading-tight text-wood-accent-dark">
+              {formatThb(pricing.netPriceThb)}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onBuyNow}
+            className="no-print inline-flex items-center justify-center gap-1.5 rounded-xl bg-wood-accent px-5 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-wood-accent-dark sm:text-sm"
+          >
+            <Package className="h-4 w-4" aria-hidden="true" />
+            {ENABLE_CHECKOUT ? "สั่งซื้อ" : "สรุปสเปกและขอราคา"}
+          </button>
+        </div>
       </div>
+
+      {/* Box Contents Tab (Single consistent kit price, no raw material cost leak) */}
+      {activeTab === "included" && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            {includedItems.map((entry) => (
+              <div
+                key={entry.title}
+                className="flex items-start gap-2.5 rounded-xl border border-wood-border/80 bg-wood-bg/45 p-3.5"
+              >
+                <CheckCircle2
+                  className="mt-0.5 h-4.5 w-4.5 shrink-0 text-emerald-700"
+                  aria-hidden="true"
+                />
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-wood-text">{entry.title}</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-wood-muted">
+                    {entry.detail}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex flex-col gap-2 rounded-xl border border-wood-border bg-wood-soft/45 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm font-bold text-wood-text">
+                {ENABLE_CHECKOUT
+                  ? "ยอดรวมชุดพร้อมประกอบ"
+                  : "ราคาประเมินชุดพร้อมประกอบเบื้องต้น"}
+              </p>
+              <p className="text-xs text-wood-muted">
+                {ENABLE_CHECKOUT
+                  ? "ยังไม่รวมค่าขนส่งตามระยะทางจริง"
+                  : "ยังไม่รวมค่าขนส่งตามระยะทางจริง · ยืนยันราคาตัดจริงจากโรงไม้ก่อนชำระเงิน"}
+              </p>
+            </div>
+            <p className="text-xl font-extrabold text-wood-accent-dark">
+              {formatThb(pricing.netPriceThb)}
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Cut List Tab (cm only) */}
       {activeTab === "cutlist" && (
@@ -135,61 +220,6 @@ export function ActionableTabs({
               รวมความยาวปิดขอบ PVC โดยประมาณ {edgeSummary.totalMeters.toFixed(1)} เมตร
             </p>
           )}
-        </div>
-      )}
-
-      {/* Shopping List Tab (single max net price) */}
-      {activeTab === "shopping" && (
-        <div className="space-y-3">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[540px] border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b border-wood-border text-xs text-wood-muted">
-                  <th className="py-2 pr-3 font-semibold">รายการ</th>
-                  <th className="px-3 py-2 font-semibold">หมวด</th>
-                  <th className="px-3 py-2 font-semibold">สเปก</th>
-                  <th className="px-3 py-2 text-center font-semibold">จำนวน</th>
-                  <th className="py-2 pl-3 text-right font-semibold">ราคาประมาณการ (บาท)</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-wood-border/60">
-                {tierPlan.shoppingList.map((s) => (
-                  <tr key={s.id} className="hover:bg-wood-bg/60">
-                    <td className="py-2.5 pr-3">
-                      <p className="font-medium text-wood-text">{s.name}</p>
-                      {s.whereToBuy && (
-                        <p className="text-[11px] text-wood-muted">แหล่งซื้อ: {s.whereToBuy}</p>
-                      )}
-                    </td>
-                    <td className="px-3 py-2.5 text-xs text-wood-muted">
-                      {SHOPPING_CATEGORY_LABELS[s.category]}
-                    </td>
-                    <td className="px-3 py-2.5 text-xs text-wood-muted">{s.spec}</td>
-                    <td className="px-3 py-2.5 text-center text-wood-text">
-                      {s.qty} {s.unit}
-                    </td>
-                    <td className="py-2.5 pl-3 text-right font-medium text-wood-text">
-                      {formatThb(s.priceMaxThb * s.qty)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr className="border-t-2 border-wood-border bg-wood-soft/40">
-                  <td
-                    colSpan={4}
-                    className="py-2.5 pr-3 text-right text-xs font-bold text-wood-text sm:text-sm"
-                  >
-                    รวมค่าวัสดุและอุปกรณ์โดยประมาณ (ยังไม่รวมค่าตัด ปิดขอบ และเตรียมชุดประกอบ)
-                  </td>
-                  <td className="py-2.5 pl-3 text-right text-sm font-bold text-wood-accent-dark sm:text-base">
-                    {formatThb(budget.maxThb)}
-                  </td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-          <p className="text-[11px] text-wood-muted">{item.reviewMeta.priceDisclaimer}</p>
         </div>
       )}
     </section>

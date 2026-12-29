@@ -11,9 +11,11 @@ import {
   DoorOpen,
   Droplets,
   Eye,
+  Layers,
   Play,
   RotateCcw,
   Ruler,
+  Tag,
   Wrench,
 } from "lucide-react";
 import type {
@@ -26,6 +28,7 @@ import type {
   TierPlan,
 } from "@cm-studio/shared";
 import { isParametricOpenCabinet } from "../lib/customizer";
+import type { ManualCameraPreset } from "../lib/flatPackManual";
 import { resolveModelKind } from "../lib/joineryCraft";
 import {
   buildBedsideNightstand3D,
@@ -63,8 +66,14 @@ interface AssemblyViewer3DProps {
   loadDuty?: LoadDuty;
   joineryMode?: JoineryMode;
   hideStepControls?: boolean;
-  mode?: "assembly" | "showcase";
+  mode?: "assembly" | "showcase" | "manual";
   cameraPreset?: ShowcaseCameraPreset;
+  /** Direct 3D visual stage override used in flat-pack manual mode (0 = exploded overview). */
+  manualStage?: number;
+  /** Auto-focused camera vantage point per step in flat-pack manual mode. */
+  manualCameraPreset?: ManualCameraPreset;
+  /** Part codes highlighted with active badges in flat-pack manual mode. */
+  activePartCodes?: string[];
 }
 
 export default function AssemblyViewer3D({
@@ -82,11 +91,17 @@ export default function AssemblyViewer3D({
   hideStepControls = false,
   mode = "assembly",
   cameraPreset = "iso",
+  manualStage,
+  manualCameraPreset = "overview_exploded",
+  activePartCodes,
 }: AssemblyViewer3DProps) {
   const isShowcase = mode === "showcase";
+  const isManual = mode === "manual";
   const containerRef = useRef<HTMLDivElement>(null);
   const [xray, setXray] = useState(false);
   const [showMeasures, setShowMeasures] = useState(true);
+  const [showBadges, setShowBadges] = useState(true);
+  const [manualExploded, setManualExploded] = useState(false);
   const [hasInteractiveParts, setHasInteractiveParts] = useState(false);
   const [interactiveKind, setInteractiveKind] = useState<"door" | "drawer" | null>(null);
   const [allInteractiveOpen, setAllInteractiveOpen] = useState(false);
@@ -96,8 +111,13 @@ export default function AssemblyViewer3D({
 
   const xrayRef = useRef(xray);
   const showMeasuresRef = useRef(showMeasures);
+  const showBadgesRef = useRef(showBadges);
+  const manualExplodedRef = useRef(manualExploded);
+  const activePartCodesRef = useRef<Set<string>>(new Set(activePartCodes ?? []));
   const cameraPresetRef = useRef<ShowcaseCameraPreset>(cameraPreset);
+  const manualCameraPresetRef = useRef<ManualCameraPreset>(manualCameraPreset);
   const presetDirtyRef = useRef(false);
+  const manualPresetDirtyRef = useRef(false);
   const toggleAllInteractiveRef = useRef<() => void>(() => {});
   const setAllInteractiveRef = useRef<(open: boolean) => void>(() => {});
   const stepIndex = useMemo(() => {
@@ -114,7 +134,7 @@ export default function AssemblyViewer3D({
   const backThicknessMm =
     tierPlan.cutList.find((c) => c.id === "part_back")?.thicknessMm ?? 9;
 
-  const visualStage = resolveStepVisualStage(
+  const resolvedChecklistStage = resolveStepVisualStage(
     item.category,
     isOpenCabinet,
     checklist[stepIndex],
@@ -122,6 +142,8 @@ export default function AssemblyViewer3D({
     checklist.length,
     item.slug
   );
+  const visualStage =
+    isManual && manualStage !== undefined ? manualStage : resolvedChecklistStage;
   const stageRef = useRef<number>(visualStage);
   const stepStartRef = useRef<number>(performance.now());
   const cameraResetRef = useRef<() => void>(() => {});
@@ -135,6 +157,18 @@ export default function AssemblyViewer3D({
   }, [showMeasures]);
 
   useEffect(() => {
+    showBadgesRef.current = showBadges;
+  }, [showBadges]);
+
+  useEffect(() => {
+    manualExplodedRef.current = manualExploded;
+  }, [manualExploded]);
+
+  useEffect(() => {
+    activePartCodesRef.current = new Set(activePartCodes ?? []);
+  }, [activePartCodes]);
+
+  useEffect(() => {
     cameraPresetRef.current = cameraPreset;
     if (isShowcase) {
       presetDirtyRef.current = true;
@@ -145,6 +179,14 @@ export default function AssemblyViewer3D({
       }
     }
   }, [cameraPreset, isShowcase]);
+
+  useEffect(() => {
+    manualCameraPresetRef.current = manualCameraPreset;
+    if (isManual) {
+      manualPresetDirtyRef.current = true;
+      setManualExploded(false);
+    }
+  }, [manualCameraPreset, visualStage, isManual]);
 
   useEffect(() => {
     stageRef.current = visualStage;
@@ -194,12 +236,52 @@ export default function AssemblyViewer3D({
       };
     };
 
+    const getManualCameraPose = (preset: ManualCameraPreset) => {
+      const span = Math.max(W, D, H, 0.45);
+      if (preset === "overview_exploded") {
+        return {
+          pos: new THREE.Vector3(span * 1.56, span * 1.18, span * 1.88),
+          target: new THREE.Vector3(0, H * 0.48, 0),
+        };
+      }
+      if (preset === "front_left") {
+        return {
+          pos: new THREE.Vector3(-span * 1.24, span * 0.96, span * 1.52),
+          target: new THREE.Vector3(0, H * 0.48, 0),
+        };
+      }
+      if (preset === "front_right") {
+        return {
+          pos: new THREE.Vector3(span * 1.24, span * 0.96, span * 1.52),
+          target: new THREE.Vector3(0, H * 0.48, 0),
+        };
+      }
+      if (preset === "rear_3q") {
+        return {
+          pos: new THREE.Vector3(span * 1.12, span * 0.92, -span * 1.6),
+          target: new THREE.Vector3(0, H * 0.48, 0),
+        };
+      }
+      if (preset === "underside_front") {
+        return {
+          pos: new THREE.Vector3(span * 0.92, Math.max(0.08, H * 0.2), span * 1.46),
+          target: new THREE.Vector3(0, H * 0.7, 0),
+        };
+      }
+      return {
+        pos: new THREE.Vector3(span * 1.28, span * 0.98, span * 1.56),
+        target: new THREE.Vector3(0, H * 0.5, 0),
+      };
+    };
+
     const initialPose = isShowcase
       ? getShowcasePose(cameraPresetRef.current)
-      : {
-          pos: new THREE.Vector3(maxDim * 1.48, maxDim * 1.12, maxDim * 1.68),
-          target: new THREE.Vector3(0, H / 2, 0),
-        };
+      : isManual
+        ? getManualCameraPose(manualCameraPresetRef.current)
+        : {
+            pos: new THREE.Vector3(maxDim * 1.48, maxDim * 1.12, maxDim * 1.68),
+            target: new THREE.Vector3(0, H / 2, 0),
+          };
     const defaultCamPos = initialPose.pos.clone();
     const defaultTarget = initialPose.target.clone();
     camera.position.copy(defaultCamPos);
@@ -238,11 +320,17 @@ export default function AssemblyViewer3D({
     cameraResetRef.current = () => {
       const pose = isShowcase
         ? getShowcasePose(cameraPresetRef.current)
-        : { pos: defaultCamPos, target: defaultTarget };
-      camera.position.copy(pose.pos);
-      controls.target.copy(pose.target);
-      camGoal = null;
-      controls.update();
+        : isManual
+          ? getManualCameraPose(manualCameraPresetRef.current)
+          : { pos: defaultCamPos, target: defaultTarget };
+      if (isManual) {
+        camGoal = { pos: pose.pos.clone(), target: pose.target.clone() };
+      } else {
+        camera.position.copy(pose.pos);
+        controls.target.copy(pose.target);
+        camGoal = null;
+        controls.update();
+      }
     };
 
     // Lights with fitted shadow frustum
@@ -630,6 +718,9 @@ export default function AssemblyViewer3D({
               p.group.rotation.y = 0;
             }
           }
+          if (p.badgeSprite) p.badgeSprite.visible = false;
+          if (p.badgeActiveSprite) p.badgeActiveSprite.visible = false;
+          if (p.arrowMesh) p.arrowMesh.visible = false;
         }
         for (const f of animatedFasteners) {
           const show = f.onlyInStage === undefined;
@@ -647,10 +738,33 @@ export default function AssemblyViewer3D({
         return;
       }
 
+      // Smooth per-step auto-camera in flat-pack manual mode
+      if (isManual) {
+        if (manualPresetDirtyRef.current) {
+          manualPresetDirtyRef.current = false;
+          camGoal = getManualCameraPose(manualCameraPresetRef.current);
+        }
+        if (camGoal) {
+          camera.position.lerp(camGoal.pos, 0.11);
+          controls.target.lerp(camGoal.target, 0.11);
+          if (
+            camera.position.distanceTo(camGoal.pos) < 0.01 &&
+            controls.target.distanceTo(camGoal.target) < 0.01
+          ) {
+            camGoal = null;
+          }
+        }
+      }
+
       // Sequential easing helper (default: parts 0 -> 0.78s, fasteners 0.58 -> 1.32s)
       const easeOutCubic = (t: number) => 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
 
       const isXray = xrayRef.current;
+      const showPartBadges = isManual && showBadgesRef.current;
+      const isManualExploded = isManual && manualExplodedRef.current;
+      const activeCodes = activePartCodesRef.current;
+      const arrowBob = Math.sin(performance.now() * 0.0055) * 0.016;
+
       edgeMat.opacity = isXray ? 0.55 : 0.15;
       for (const m of allWoodMats) {
         if (m.transparent !== isXray) {
@@ -666,6 +780,7 @@ export default function AssemblyViewer3D({
         const visible = curStage === 0 ? true : !hiddenNow && curStage >= p.appearAtStage;
         if (!visible) {
           p.group.visible = false;
+          if (p.arrowMesh) p.arrowMesh.visible = false;
           continue;
         }
 
@@ -674,6 +789,7 @@ export default function AssemblyViewer3D({
         const pDur = p.animDurationSec ?? 0.78;
         if (curStage === entryStage && pDelay > 0 && elapsed < pDelay) {
           p.group.visible = false;
+          if (p.arrowMesh) p.arrowMesh.visible = false;
           continue;
         }
         p.group.visible = true;
@@ -693,7 +809,11 @@ export default function AssemblyViewer3D({
             }
           }
           if (curStage === entryStage) {
-            target.addScaledVector(p.entryOffset, 1 - pEased);
+            const explodePull = isManualExploded ? 0.24 : 0;
+            const offsetFactor = Math.max(1 - pEased, explodePull);
+            target.addScaledVector(p.entryOffset, offsetFactor);
+          } else if (isManualExploded && p.partCode && activeCodes.has(p.partCode)) {
+            target.addScaledVector(p.laminateOffset, 0.18);
           }
         }
         p.group.position.copy(target);
@@ -707,6 +827,30 @@ export default function AssemblyViewer3D({
             p.group.rotation.y = 0;
           } else {
             p.group.rotation.y = p.openAngleY;
+          }
+        }
+
+        // Part-code badges (only in flat-pack manual mode)
+        if (p.badgeSprite && p.badgeActiveSprite) {
+          if (!showPartBadges || !p.partCode) {
+            p.badgeSprite.visible = false;
+            p.badgeActiveSprite.visible = false;
+          } else {
+            const isActivePart = activeCodes.has(p.partCode);
+            const isOverview = curStage === 0;
+            p.badgeActiveSprite.visible = !isOverview && isActivePart;
+            p.badgeSprite.visible = isOverview || (!isActivePart && activeCodes.size > 0);
+          }
+        }
+
+        // 3D directional insertion arrow (only in flat-pack manual mode on active stage)
+        if (p.arrowMesh && p.arrowBasePos && p.arrowDir) {
+          const showArrow = isManual && p.arrowStage === curStage;
+          p.arrowMesh.visible = showArrow;
+          if (showArrow) {
+            p.arrowMesh.position
+              .copy(p.arrowBasePos)
+              .addScaledVector(p.arrowDir, arrowBob);
           }
         }
       }
@@ -739,7 +883,8 @@ export default function AssemblyViewer3D({
 
         const pos = f.restPos.clone();
         if (isCurrent) {
-          pos.addScaledVector(f.driveOffset, 1 - fEased);
+          const pull = isManualExploded ? Math.max(1 - fEased, 1.55) : 1 - fEased;
+          pos.addScaledVector(f.driveOffset, pull);
           if (f.spinTarget) {
             f.spinTarget.rotation.y = fEased * Math.PI * 4;
           }
@@ -751,7 +896,7 @@ export default function AssemblyViewer3D({
 
       const pulse = 0.5 + 0.4 * Math.sin(performance.now() * 0.006);
       for (const g of animatedGlue) {
-        const show = curStage === g.stage;
+        const show = !isManual && curStage === g.stage;
         g.mesh.visible = show;
         if (show && g.mesh.material instanceof THREE.MeshStandardMaterial) {
           g.mesh.material.opacity = pulse;
@@ -760,13 +905,14 @@ export default function AssemblyViewer3D({
 
       for (const c of animatedCallouts) {
         const inRange =
+          !isManual &&
           curStage > 0 &&
           curStage >= c.minStage &&
           (c.maxStage === undefined || curStage <= c.maxStage);
         c.sprite.visible = inRange;
       }
 
-      const showM = showMeasuresRef.current;
+      const showM = !isManual && showMeasuresRef.current;
       for (const m of animatedMeasures) {
         m.group.visible = showM && curStage === m.stage;
       }
@@ -838,6 +984,7 @@ export default function AssemblyViewer3D({
     loadDuty,
     joineryMode,
     isShowcase,
+    isManual,
   ]);
 
   const currentStep = checklist[stepIndex];
@@ -850,7 +997,13 @@ export default function AssemblyViewer3D({
         <div className="flex items-center gap-2">
           <Box className="h-4.5 w-4.5 text-wood-accent" aria-hidden="true" />
           <h3 className="flex items-center gap-2 text-base font-bold text-wood-text">
-            <span>{isShowcase ? "ตัวอย่าง 3D โต้ตอบ" : "มุมมอง 3D"}</span>
+            <span>
+              {isShowcase
+                ? "ตัวอย่าง 3D โต้ตอบ"
+                : isManual
+                  ? "ภาพประกอบ 3D"
+                  : "มุมมอง 3D"}
+            </span>
             {modelAsset && glbLoaded && (
               <span className="rounded-full bg-wood-soft px-2 py-0.5 text-[10px] font-semibold text-wood-accent-dark">
                 โมเดล .glb
@@ -859,7 +1012,7 @@ export default function AssemblyViewer3D({
           </h3>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           {isShowcase ? (
             <>
               {hasInteractiveParts && (
@@ -880,6 +1033,47 @@ export default function AssemblyViewer3D({
                     : allInteractiveOpen
                       ? "เก็บลิ้นชัก"
                       : "ดึงลิ้นชัก"}
+                </button>
+              )}
+            </>
+          ) : isManual ? (
+            <>
+              {visualStage > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setAnimTick((n) => n + 1)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-wood-border bg-wood-bg px-2.5 py-1 text-xs font-semibold text-wood-text hover:bg-wood-soft"
+                >
+                  <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                  เล่นซ้ำ
+                </button>
+              )}
+              {visualStage > 0 && (activePartCodes?.length ?? 0) > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setManualExploded((prev) => !prev)}
+                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                    manualExploded
+                      ? "border-wood-accent bg-wood-accent text-white"
+                      : "border-wood-border bg-wood-bg text-wood-text hover:bg-wood-soft"
+                  }`}
+                >
+                  <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+                  แยกชิ้นดู
+                </button>
+              )}
+              {(visualStage === 0 || (activePartCodes?.length ?? 0) > 0) && (
+                <button
+                  type="button"
+                  onClick={() => setShowBadges((prev) => !prev)}
+                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                    showBadges
+                      ? "border-amber-700 bg-amber-700 text-white"
+                      : "border-wood-border bg-wood-bg text-wood-text hover:bg-wood-soft"
+                  }`}
+                >
+                  <Tag className="h-3.5 w-3.5" aria-hidden="true" />
+                  ป้าย A/B
                 </button>
               )}
             </>
@@ -925,7 +1119,7 @@ export default function AssemblyViewer3D({
             className="inline-flex items-center gap-1 rounded-lg border border-wood-border bg-wood-bg px-2.5 py-1 text-xs font-semibold text-wood-text hover:bg-wood-soft"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            รีเซ็ตมุมมอง
+            {isManual ? "มุมมองขั้นนี้" : "รีเซ็ตมุมมอง"}
           </button>
         </div>
       </div>
@@ -938,7 +1132,16 @@ export default function AssemblyViewer3D({
 
       {/* 3D Canvas */}
       <div className="relative overflow-hidden rounded-xl border border-wood-border bg-[#f3ede4]">
-        <div ref={containerRef} className={isShowcase ? "h-[380px] w-full sm:h-[460px]" : "h-[340px] w-full sm:h-[420px]"} />
+        <div
+          ref={containerRef}
+          className={
+            isShowcase
+              ? "h-[380px] w-full sm:h-[460px]"
+              : isManual
+                ? "h-[300px] w-full sm:h-[400px]"
+                : "h-[340px] w-full sm:h-[420px]"
+          }
+        />
 
         {isShowcase ? (
           <div className="pointer-events-none absolute top-2.5 left-2.5 flex flex-wrap gap-1.5 text-[10px] font-semibold">
@@ -949,6 +1152,29 @@ export default function AssemblyViewer3D({
                   : "คลิกที่ลิ้นชักเพื่อดึงเปิด–ปิด"
                 : "ลากหมุนดูรอบทิศทาง 360°"}
             </span>
+          </div>
+        ) : isManual ? (
+          <div className="pointer-events-none absolute top-2.5 left-2.5 flex flex-wrap gap-1.5 text-[10px] font-semibold">
+            {visualStage === 0 ? (
+              <span className="inline-flex items-center gap-1 rounded-full border border-wood-border bg-wood-surface/92 px-2.5 py-1 text-wood-text shadow-xs">
+                ภาพแยกชิ้นทั้งหมด · เทียบสติ๊กเกอร์ A, B, C...
+              </span>
+            ) : (activePartCodes?.length ?? 0) === 0 ? (
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50/95 px-2.5 py-1 text-emerald-950 shadow-xs">
+                ประกอบเสร็จสมบูรณ์ · ลากหมุนตรวจรอบทิศทาง 360°
+              </span>
+            ) : (
+              <>
+                <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50/95 px-2.5 py-0.5 text-amber-950 shadow-xs">
+                  <span className="h-2 w-2 rounded-full bg-[#c25e00]" />
+                  ชิ้นที่ใช้ในขั้นนี้
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full border border-wood-border bg-wood-surface/92 px-2.5 py-0.5 text-wood-text shadow-xs">
+                  <span className="h-2 w-2 rounded-full bg-[#e05a2b]" />
+                  ทิศทางสวม/ขัน
+                </span>
+              </>
+            )}
           </div>
         ) : (
           <div className="pointer-events-none absolute top-2.5 left-2.5 flex flex-wrap gap-1.5 text-[10px] font-semibold">
@@ -981,8 +1207,8 @@ export default function AssemblyViewer3D({
         </span>
       </div>
 
-      {/* Controls Bar & active step (hidden when hosted by Slide Panel or showcase mode) */}
-      {!isShowcase && !hideStepControls && (
+      {/* Controls Bar & active step (hidden when hosted by Slide Panel, showcase, or manual mode) */}
+      {!isShowcase && !isManual && !hideStepControls && (
         <>
           <div className="flex flex-wrap items-center justify-center gap-2 rounded-xl border border-wood-border bg-wood-bg/60 p-3">
             <button

@@ -4,11 +4,15 @@ import { DEFAULT_MATERIALS, type FurnitureItem } from "@cm-studio/shared";
 import { CATALOG_ITEMS, findSeededItemBySlug, HERO_CATALOG_ITEMS } from "./data";
 import { ENABLE_CHECKOUT, SHOW_ALL_CATALOG } from "./lib/featureFlags";
 import { parseFurnitureHash, type ParsedHashRoute } from "./lib/urlState";
-import { AssemblyManualPage } from "./pages/AssemblyManualPage";
 import { CatalogPage } from "./pages/CatalogPage";
 import { DetailPage } from "./pages/DetailPage";
 import { OrderSummaryPage } from "./pages/OrderSummaryPage";
 
+const AssemblyManualPage = lazy(() =>
+  import("./pages/AssemblyManualPage").then((m) => ({
+    default: m.AssemblyManualPage,
+  }))
+);
 const CheckoutPage = lazy(() =>
   import("./pages/CheckoutPage").then((m) => ({ default: m.CheckoutPage }))
 );
@@ -174,11 +178,19 @@ export function App() {
         )}
 
         {route.kind === "manual" && activeItem && (
-          <AssemblyManualPage
-            item={activeItem}
-            materials={DEFAULT_MATERIALS}
-            initialQuery={route.query}
-          />
+          <Suspense
+            fallback={
+              <div className="rounded-2xl border border-wood-border bg-wood-surface p-8 text-center text-sm text-wood-muted">
+                กำลังโหลดคู่มือประกอบ 3D...
+              </div>
+            }
+          >
+            <AssemblyManualPage
+              item={activeItem}
+              materials={DEFAULT_MATERIALS}
+              initialQuery={route.query}
+            />
+          </Suspense>
         )}
 
         {route.kind !== "catalog" && !activeItem && (

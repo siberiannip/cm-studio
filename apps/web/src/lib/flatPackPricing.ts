@@ -3,8 +3,16 @@ import type {
   JoineryMode,
   LoadDuty,
   MaterialOption,
+  TierPlan,
 } from "@cm-studio/shared";
-import { formatOverallSize, formatThb } from "./format";
+import { computeCutLayout, type CutLayoutResult } from "./cutLayout";
+import { summarizeEdgeBanding, type EdgeBandingSummary } from "./edgeBanding";
+import {
+  calculateBudget,
+  formatOverallSize,
+  formatThb,
+  getTotalCutPieces,
+} from "./format";
 
 export const RECOMMENDED_MIN_TICKET_THB = 3500;
 export const FLOOR_MARGIN_THB = 1200;
@@ -69,6 +77,33 @@ export function estimateFlatPackKitPrice(
     netPriceThb: totalMaxThb,
     isBelowRecommendedTicket: totalMaxThb < RECOMMENDED_MIN_TICKET_THB,
   };
+}
+
+export interface FlatPackSummary {
+  budget: { minThb: number; maxThb: number };
+  cutLayout: CutLayoutResult;
+  edgeSummary: EdgeBandingSummary;
+  totalPieces: number;
+  pricing: FlatPackPriceEstimate;
+}
+
+/** Single source of truth for flat-pack kit pricing across Catalog, Detail, Order, and Packing pages. */
+export function computeFlatPackSummary(
+  item: Pick<FurnitureItem, "slug">,
+  tierPlan: TierPlan
+): FlatPackSummary {
+  const budget = calculateBudget(tierPlan.shoppingList);
+  const cutLayout = computeCutLayout(tierPlan.cutList);
+  const edgeSummary = summarizeEdgeBanding(tierPlan.cutList, item.slug);
+  const totalPieces = getTotalCutPieces(tierPlan.cutList);
+  const pricing = estimateFlatPackKitPrice({
+    materialMinThb: budget.minThb,
+    materialMaxThb: budget.maxThb,
+    totalSheets: cutLayout.totalSheets,
+    totalEdgeMeters: edgeSummary.totalMeters,
+    totalPieces,
+  });
+  return { budget, cutLayout, edgeSummary, totalPieces, pricing };
 }
 
 export interface FlatPackOrderMessageInput {
