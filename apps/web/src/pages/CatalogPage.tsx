@@ -17,6 +17,7 @@ const CATEGORY_OPTIONS: Array<{ value: "all" | FurnitureCategory; label: string 
   { value: "all", label: "ทั้งหมด" },
   { value: "storage", label: "ชั้นวางของ" },
   { value: "seating", label: "ม้านั่ง" },
+  { value: "table", label: "โต๊ะกลาง" },
   { value: "desk", label: "โต๊ะทำงาน" },
   { value: "cabinet", label: "ตู้เก็บของ" },
 ];
@@ -68,6 +69,14 @@ function CategoryIcon({ category }: { category: "all" | FurnitureCategory }) {
           <line x1="16" y1="10" x2="16" y2="17" />
         </g>
       )}
+      {category === "table" && (
+        <g fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+          <line x1="2" y1="6" x2="18" y2="6" />
+          <line x1="4" y1="6" x2="4" y2="16" />
+          <line x1="16" y1="6" x2="16" y2="16" />
+          <line x1="4" y1="12" x2="16" y2="12" />
+        </g>
+      )}
       {category === "desk" && (
         <g fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
           <line x1="2" y1="6" x2="18" y2="6" />
@@ -90,6 +99,7 @@ function CategoryIcon({ category }: { category: "all" | FurnitureCategory }) {
 function FurnitureThumb({ item }: { item: FurnitureItem }) {
   const isOpenBox = isParametricOpenCabinet(item.tiers.beginner.cutList);
   const category = item.category;
+  const slug = item.slug;
   return (
     <svg
       viewBox="0 0 180 110"
@@ -97,20 +107,59 @@ function FurnitureThumb({ item }: { item: FurnitureItem }) {
       aria-hidden="true"
     >
       <ellipse cx="90" cy="96" rx="62" ry="6" fill="#e5d8c6" />
-      {category === "storage" && (
+      {slug === "bedside-nightstand" && (
+        <g>
+          <rect x="58" y="76" width="6" height="18" rx="1" fill="#a67d50" stroke="#6c431d" strokeWidth="1.1" />
+          <rect x="116" y="76" width="6" height="18" rx="1" fill="#a67d50" stroke="#6c431d" strokeWidth="1.1" />
+          <rect x="64" y="80" width="52" height="5" fill="#c29c70" stroke="#6c431d" strokeWidth="1" />
+          <rect x="54" y="24" width="72" height="52" rx="1.5" fill="#d7b68d" stroke="#6c431d" strokeWidth="1.4" />
+          <rect x="58" y="28" width="64" height="18" rx="1" fill="#f2e1ca" stroke="#6c431d" strokeWidth="1.1" />
+          <rect x="82" y="28" width="16" height="3.2" rx="0.6" fill="#6c431d" opacity="0.7" />
+          <rect x="58" y="50" width="64" height="22" rx="1" fill="#efe3d0" stroke="#9e7f5a" strokeWidth="1" strokeDasharray="3 2" />
+        </g>
+      )}
+      {slug === "shoe-storage-bench" && (
+        <g>
+          <rect x="28" y="34" width="124" height="9" rx="1.5" fill="#ebd3b3" stroke="#6c431d" strokeWidth="1.5" />
+          <rect x="33" y="43" width="114" height="47" fill="#cfa97e" stroke="#6c431d" strokeWidth="1.4" />
+          <rect x="38" y="47" width="49" height="17" fill="#efe3d0" stroke="#6c431d" strokeWidth="1" />
+          <rect x="93" y="47" width="49" height="17" fill="#efe3d0" stroke="#6c431d" strokeWidth="1" />
+          <rect x="38" y="67" width="49" height="17" fill="#efe3d0" stroke="#6c431d" strokeWidth="1" />
+          <rect x="93" y="67" width="49" height="17" fill="#efe3d0" stroke="#6c431d" strokeWidth="1" />
+          <rect x="38" y="84" width="104" height="6" fill="#a67d50" stroke="#6c431d" strokeWidth="1" />
+        </g>
+      )}
+      {slug === "coffee-table" && (
+        <g>
+          <rect x="30" y="36" width="120" height="9" rx="1.5" fill="#ebd3b3" stroke="#6c431d" strokeWidth="1.5" />
+          <rect x="40" y="45" width="100" height="12" fill="#cfa97e" stroke="#6c431d" strokeWidth="1.2" />
+          <rect x="36" y="45" width="8" height="47" rx="1" fill="#b88d5d" stroke="#6c431d" strokeWidth="1.2" />
+          <rect x="136" y="45" width="8" height="47" rx="1" fill="#b88d5d" stroke="#6c431d" strokeWidth="1.2" />
+          <rect x="44" y="72" width="92" height="6" rx="1" fill="#dfc097" stroke="#6c431d" strokeWidth="1.1" />
+        </g>
+      )}
+      {slug !== "bedside-nightstand" && slug !== "shoe-storage-bench" && slug !== "coffee-table" && category === "storage" && (
         <g>
           <rect x="36" y="48" width="108" height="10" rx="2" fill="#dfc097" stroke="#6c431d" strokeWidth="1.5" />
           <rect x="52" y="58" width="7" height="22" rx="1" fill="#4b5563" />
           <rect x="121" y="58" width="7" height="22" rx="1" fill="#4b5563" />
         </g>
       )}
-      {category === "seating" && (
+      {slug !== "bedside-nightstand" && slug !== "shoe-storage-bench" && slug !== "coffee-table" && category === "seating" && (
         <g>
           <rect x="30" y="44" width="120" height="10" rx="2" fill="#dfc097" stroke="#6c431d" strokeWidth="1.5" />
           <rect x="38" y="54" width="104" height="10" rx="1" fill="#cfa97e" stroke="#6c431d" strokeWidth="1.2" />
           <rect x="36" y="54" width="9" height="38" rx="1" fill="#c29c70" stroke="#6c431d" strokeWidth="1.2" />
           <rect x="135" y="54" width="9" height="38" rx="1" fill="#c29c70" stroke="#6c431d" strokeWidth="1.2" />
           <rect x="45" y="76" width="90" height="6" rx="1" fill="#cfa97e" stroke="#6c431d" strokeWidth="1" />
+        </g>
+      )}
+      {category === "table" && (
+        <g fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+          <line x1="2" y1="6" x2="18" y2="6" />
+          <line x1="4" y1="6" x2="4" y2="16" />
+          <line x1="16" y1="6" x2="16" y2="16" />
+          <line x1="4" y1="12" x2="16" y2="12" />
         </g>
       )}
       {category === "desk" && (
@@ -126,7 +175,7 @@ function FurnitureThumb({ item }: { item: FurnitureItem }) {
           <rect x="39" y="80" width="102" height="5" rx="0.8" fill="#d5b084" stroke="#6c431d" strokeWidth="0.9" opacity="0.85" />
         </g>
       )}
-      {category === "cabinet" && isOpenBox && (
+      {slug !== "bedside-nightstand" && slug !== "shoe-storage-bench" && slug !== "coffee-table" && category === "cabinet" && isOpenBox && (
         <g>
           {/* Open 5-sided box with recessed back & middle shelf */}
           <rect x="61" y="24" width="58" height="62" fill="#efe3d0" stroke="#9e7f5a" strokeWidth="1" strokeDasharray="3 2" />
@@ -137,7 +186,7 @@ function FurnitureThumb({ item }: { item: FurnitureItem }) {
           <rect x="121" y="18" width="7" height="74" fill="#cfa97e" stroke="#6c431d" strokeWidth="1.3" />
         </g>
       )}
-      {category === "cabinet" && !isOpenBox && (
+      {slug !== "bedside-nightstand" && slug !== "shoe-storage-bench" && slug !== "coffee-table" && category === "cabinet" && !isOpenBox && (
         <g>
           <rect x="52" y="20" width="76" height="68" rx="2" fill="#d7b68d" stroke="#6c431d" strokeWidth="1.5" />
           <rect x="56" y="25" width="32" height="58" rx="1" fill="#efe0cb" stroke="#6c431d" strokeWidth="1.2" />

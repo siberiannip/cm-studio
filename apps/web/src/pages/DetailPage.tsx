@@ -14,6 +14,7 @@ import { ActionableTabs } from "../components/ActionableTabs";
 import { FurnitureCustomizer } from "../components/FurnitureCustomizer";
 import { PhysicsCalculatorModal } from "../components/PhysicsCalculatorModal";
 import { applyCustomization, type CustomizationState } from "../lib/customizer";
+import { evaluateWoodworkingWarnings } from "../lib/woodworkingWarnings";
 import { evaluateWorkshopCompatibility } from "../lib/workshop";
 import { calculateBudget, formatBudgetRange, formatOverallSize } from "../lib/format";
 
@@ -80,6 +81,17 @@ export function DetailPage({
   const compatibility = useMemo(
     () => evaluateWorkshopCompatibility(tierPlan, workshop),
     [tierPlan, workshop]
+  );
+  const warnings = useMemo(
+    () =>
+      evaluateWoodworkingWarnings(
+        displayItem,
+        displayItem.overallSizeMm,
+        customized.selectedMaterial,
+        customized.joineryMode,
+        customized.loadDuty
+      ),
+    [displayItem, customized.selectedMaterial, customized.joineryMode, customized.loadDuty]
   );
 
   const activeStep: ChecklistStep | undefined =
@@ -184,6 +196,7 @@ export function DetailPage({
         unit={unit}
         materials={materials}
         loadCapacity={customized.loadCapacity}
+        warnings={warnings}
         isCustomized={customized.isCustomized}
         onChange={setCustomization}
         onReset={() => setCustomization(makeInitialCustomization(item))}

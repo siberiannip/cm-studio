@@ -11,7 +11,7 @@ export type DrillingOperationKind =
   | "hinge"
   | "wall_anchor"
   | "top_clip";
-export type FurnitureCategory = "storage" | "seating" | "desk" | "cabinet";
+export type FurnitureCategory = "storage" | "seating" | "desk" | "cabinet" | "table";
 export type ComplexityLevel = "low" | "medium" | "high";
 export type AssetKind =
   | "cover"
@@ -36,6 +36,7 @@ export type Assembly3DStage =
   | "install_slides"
   | "assemble_drawers"
   | "install_shelf"
+  | "install_top"
   | "install_back"
   | "install_doors"
   | "reinforce_heavy"

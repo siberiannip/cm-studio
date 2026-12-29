@@ -27,9 +27,12 @@ import type {
 import { isParametricOpenCabinet } from "../lib/customizer";
 import { resolveModelKind } from "../lib/joineryCraft";
 import {
+  buildBedsideNightstand3D,
+  buildCoffeeTable3D,
   buildDesk3D,
   buildDoubleDoorCabinet3D,
   buildOpenCabinet3D,
+  buildShoeStorageBench3D,
   buildWallShelf3D,
   buildWoodBench3D,
   resolveStepVisualStage,
@@ -101,7 +104,8 @@ export default function AssemblyViewer3D({
     isOpenCabinet,
     checklist[stepIndex],
     stepIndex,
-    checklist.length
+    checklist.length,
+    item.slug
   );
   const stageRef = useRef<number>(visualStage);
   const stepStartRef = useRef<number>(performance.now());
@@ -333,9 +337,15 @@ export default function AssemblyViewer3D({
             ? buildWallShelf3D(rootGroup, dims, mats)
             : modelKind === "wood-bench"
               ? buildWoodBench3D(rootGroup, dims, mats)
-              : modelKind === "desk-with-drawer"
-                ? buildDesk3D(rootGroup, dims, mats)
-                : buildDoubleDoorCabinet3D(rootGroup, dims, mats);
+              : modelKind === "bedside-nightstand"
+                ? buildBedsideNightstand3D(rootGroup, dims, mats)
+                : modelKind === "shoe-storage-bench"
+                  ? buildShoeStorageBench3D(rootGroup, dims, mats)
+                  : modelKind === "coffee-table"
+                    ? buildCoffeeTable3D(rootGroup, dims, mats)
+                    : modelKind === "desk-with-drawer"
+                      ? buildDesk3D(rootGroup, dims, mats)
+                      : buildDoubleDoorCabinet3D(rootGroup, dims, mats);
       animatedParts.push(...built.parts);
       animatedFasteners.push(...built.fasteners);
       animatedGlue.push(...built.glue);

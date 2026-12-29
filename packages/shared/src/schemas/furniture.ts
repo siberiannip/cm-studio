@@ -24,6 +24,7 @@ export const furnitureCategorySchema = z.enum([
   "seating",
   "desk",
   "cabinet",
+  "table",
 ]);
 export const complexityLevelSchema = z.enum(["low", "medium", "high"]);
 export const assetKindSchema = z.enum([
@@ -50,6 +51,7 @@ export const assembly3dStageSchema = z.enum([
   "install_slides",
   "assemble_drawers",
   "install_shelf",
+  "install_top",
   "install_back",
   "install_doors",
   "reinforce_heavy",

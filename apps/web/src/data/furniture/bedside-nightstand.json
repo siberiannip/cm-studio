@@ -1,0 +1,513 @@
+{
+  "id": "bedside-nightstand-01",
+  "slug": "bedside-nightstand",
+  "nameTh": "โต๊ะข้างเตียงพร้อมลิ้นชัก",
+  "nameEn": "Bedside Nightstand with Drawer",
+  "category": "cabinet",
+  "complexity": "medium",
+  "defaultUnit": "cm",
+  "overallSizeMm": {
+    "widthMm": 450,
+    "depthMm": 400,
+    "heightMm": 550
+  },
+  "sizeConstraints": {
+    "minWidthMm": 350,
+    "maxWidthMm": 650,
+    "minDepthMm": 300,
+    "maxDepthMm": 500,
+    "minHeightMm": 450,
+    "maxHeightMm": 700
+  },
+  "summary": "โต๊ะข้างเตียงขนาดกะทัดรัด 1 ลิ้นชักพร้อมช่องวางของด้านล่าง ยกขาสูง 15 cm กวาดพื้นใต้ตู้ได้สะดวก ใช้รางลิ้นชักลูกปืน 3 ตอน 35 cm และแผ่นหลังไม้อัด 9 mm เว้นถอย 1 cm",
+  "tags": ["โต๊ะข้างเตียง", "ลิ้นชักเดี่ยว", "ขาไม้", "รางลูกปืน 3 ตอน"],
+  "status": "published",
+  "source": {
+    "kind": "catalog"
+  },
+  "reviewMeta": {
+    "status": "draft",
+    "priceDisclaimer": "ราคาเป็นค่าประมาณการเบื้องต้นสำหรับวัสดุในประเทศไทย โปรดตรวจสอบราคาจริงกับร้านค้าไม้ก่อนสั่งซื้อ"
+  },
+  "tiers": {
+    "beginner": {
+      "tier": "beginner",
+      "label": "Beginner (เรียบง่าย)",
+      "joineryMethod": "กาวลาเท็กซ์ + สกรูเจาะผ่าน/เจาะนำ + รางลูกปืน 3 ตอน",
+      "finishMethod": "แลคเกอร์สูตรน้ำใสหรือด้าน 2 รอบ",
+      "minRecommendedWorkshop": "drill_basic",
+      "estimatedHours": 6,
+      "overview": "ขึ้นโครงกล่องตู้ 4 ด้านสูง 40 cm จับฉากและตีแผ่นหลัง 9 mm ก่อนใส่ชั้นแบ่งช่องลิ้นชัก ยึดฐานขา 4×4 cm สูง 15 cm ติดรางลูกปืน 35 cm แล้วประกอบลิ้นชัก 1 ใบพร้อมหน้าบานเว้าร่องจับ",
+      "cutList": [
+        {
+          "id": "bn-side",
+          "partName": "แผ่นข้างซ้าย–ขวา",
+          "material": "ไม้ยางพาราประสาน",
+          "widthMm": 400,
+          "lengthMm": 400,
+          "thicknessMm": 18,
+          "qty": 2,
+          "role": "panel",
+          "notes": "ครอบแผ่นบน–ล่างและชั้นแบ่งช่องลิ้นชัก · เจาะผ่าน Ø4.5mm ยึดโครง"
+        },
+        {
+          "id": "bn-top-bot",
+          "partName": "แผ่นบนและแผ่นล่างโครงตู้",
+          "material": "ไม้ยางพาราประสาน",
+          "widthMm": 400,
+          "lengthMm": 414,
+          "thicknessMm": 18,
+          "qty": 2,
+          "role": "panel",
+          "notes": "W - (2 × 18mm) = 41.4 cm"
+        },
+        {
+          "id": "bn-divider",
+          "partName": "ชั้นแบ่งช่องลิ้นชัก",
+          "material": "ไม้ยางพาราประสาน",
+          "widthMm": 381,
+          "lengthMm": 414,
+          "thicknessMm": 18,
+          "qty": 1,
+          "role": "shelf",
+          "notes": "เว้นหลบแผ่นหลัง 9 mm + เว้นถอย 1 cm = 38.1 cm · วางใต้ช่องลิ้นชัก"
+        },
+        {
+          "id": "bn-back",
+          "partName": "แผ่นหลังตู้ไม้อัด 9 mm",
+          "material": "ไม้อัดยาง",
+          "widthMm": 414,
+          "lengthMm": 364,
+          "thicknessMm": 9,
+          "qty": 1,
+          "role": "panel",
+          "notes": "เว้นถอยจากขอบหลังตู้ 1 cm ช่วยล็อกฉากทั้งใบ"
+        },
+        {
+          "id": "bn-leg",
+          "partName": "ขาไม้ฐานตู้ 4×4 cm",
+          "material": "ไม้ยางพาราประสาน",
+          "widthMm": 40,
+          "lengthMm": 150,
+          "thicknessMm": 40,
+          "qty": 4,
+          "role": "leg",
+          "notes": "ยกสูงจากพื้น 15 cm (รวมตัวตู้ 40 cm = สูงรวม 55 cm)"
+        },
+        {
+          "id": "bn-leg-rail",
+          "partName": "คานเชื่อมฐานขาหน้า–หลัง",
+          "material": "ไม้ยางพาราประสาน",
+          "widthMm": 40,
+          "lengthMm": 334,
+          "thicknessMm": 20,
+          "qty": 2,
+          "role": "frame",
+          "notes": "ยึดเชื่อมเสาขาซ้าย–ขวาเข้าใต้แผ่นล่างตู้"
+        },
+        {
+          "id": "bn-leg-side",
+          "partName": "คานเชื่อมฐานขาซ้าย–ขวา",
+          "material": "ไม้ยางพาราประสาน",
+          "widthMm": 40,
+          "lengthMm": 282,
+          "thicknessMm": 20,
+          "qty": 2,
+          "role": "frame",
+          "notes": "เชื่อมขาหน้า–หลังให้เป็นกรอบฐานแข็งแรง"
+        },
+        {
+          "id": "bn-dr-front",
+          "partName": "หน้าบานลิ้นชักฝังใน",
+          "material": "ไม้ยางพาราประสาน",
+          "widthMm": 136,
+          "lengthMm": 410,
+          "thicknessMm": 18,
+          "qty": 1,
+          "role": "drawer",
+          "notes": "เว้นช่องไฟรอบด้าน 2 mm · เว้าขอบบนเป็นร่องจับหรือติดมือจับ"
+        },
+        {
+          "id": "bn-dr-side",
+          "partName": "ข้างลิ้นชักซ้าย–ขวา",
+          "material": "ไม้อัดยาง",
+          "widthMm": 105,
+          "lengthMm": 350,
+          "thicknessMm": 15,
+          "qty": 2,
+          "role": "drawer",
+          "notes": "ยาว 35 cm ตามความยาวรางลูกปืน 3 ตอน"
+        },
+        {
+          "id": "bn-dr-end",
+          "partName": "หน้าในและหลังลิ้นชัก",
+          "material": "ไม้อัดยาง",
+          "widthMm": 105,
+          "lengthMm": 357,
+          "thicknessMm": 15,
+          "qty": 2,
+          "role": "drawer",
+          "notes": "กว้างรวมกล่อง 38.7 cm (หักราง 2.7 cm จากช่อง 41.4 cm กันฝืด)"
+        },
+        {
+          "id": "bn-dr-bot",
+          "partName": "พื้นลิ้นชักไม้อัด 6 mm",
+          "material": "ไม้อัดยาง",
+          "widthMm": 346,
+          "lengthMm": 383,
+          "thicknessMm": 6,
+          "qty": 1,
+          "role": "drawer",
+          "notes": "เว้นขอบรอบด้าน 2 mm ทากาวแล้วยิงปิดใต้กล่อง"
+        }
+      ],
+      "shoppingList": [
+        {
+          "id": "bn-wood-18",
+          "name": "ไม้ยางพาราประสาน 18mm (โครงตู้+หน้าบาน)",
+          "category": "wood",
+          "spec": "แผ่นมาตรฐาน 122×244 cm (สั่งตัดตามรายการ)",
+          "qty": 1,
+          "unit": "แผ่น",
+          "priceMinThb": 850,
+          "priceMaxThb": 1250
+        },
+        {
+          "id": "bn-ply-9-6",
+          "name": "ไม้อัดยาง 9mm และ 6mm (แผ่นหลัง+พื้นลิ้นชัก)",
+          "category": "wood",
+          "spec": "ตัดตามขนาด",
+          "qty": 1,
+          "unit": "ชุด",
+          "priceMinThb": 240,
+          "priceMaxThb": 380
+        },
+        {
+          "id": "bn-leg-wood",
+          "name": "ไม้ขาฐาน 4×4 cm และคานฐาน 2×4 cm",
+          "category": "wood",
+          "spec": "ขา 4 ต้น + คาน 4 เส้น",
+          "qty": 1,
+          "unit": "ชุด",
+          "priceMinThb": 280,
+          "priceMaxThb": 420
+        },
+        {
+          "id": "bn-slide",
+          "name": "รางลิ้นชักลูกปืน 3 ตอน 35 cm",
+          "category": "hardware",
+          "spec": "ยาว 35 cm (14 นิ้ว) พร้อมสกรู M3.5×16mm",
+          "qty": 1,
+          "unit": "คู่",
+          "priceMinThb": 140,
+          "priceMaxThb": 220
+        },
+        {
+          "id": "bn-screw",
+          "name": "สกรูเกลียวปล่อยงานไม้คละขนาด",
+          "category": "hardware",
+          "spec": "M4×45mm, M4×35mm และ M3.5×16mm",
+          "qty": 1,
+          "unit": "ชุด",
+          "priceMinThb": 95,
+          "priceMaxThb": 150
+        },
+        {
+          "id": "bn-glue",
+          "name": "กาวลาเท็กซ์งานไม้",
+          "category": "adhesive",
+          "spec": "250–500g",
+          "qty": 1,
+          "unit": "ขวด",
+          "priceMinThb": 75,
+          "priceMaxThb": 130
+        },
+        {
+          "id": "bn-finish",
+          "name": "แลคเกอร์สูตรน้ำใสหรือด้าน",
+          "category": "finish",
+          "spec": "0.5 ลิตร",
+          "qty": 1,
+          "unit": "กระป๋อง",
+          "priceMinThb": 240,
+          "priceMaxThb": 380
+        }
+      ],
+      "checklist": [
+        {
+          "id": "bn-s1-glue",
+          "phase": "join",
+          "title": "ทากาวที่สันขอบแผ่นบนและแผ่นล่างโครงตู้",
+          "detail": "ทากาวลาเท็กซ์ที่สันซ้าย–ขวาของแผ่นบนและแผ่นล่าง (40×41.4 cm) เตรียมประกบเข้ากับแผ่นข้างซ้าย–ขวา",
+          "tip": "วางแนวหน้าตู้ขึ้นด้านบนขณะทำงานคนเดียว เพื่อให้ขอบหน้าเสมอและโครงทรงตัวง่าย",
+          "highlightPartIds": ["bn-top-bot"],
+          "assembly3d": {
+            "stage": "glue_frame",
+            "glueInstruction": "ทากาวลาเท็กซ์ตามแนวสันขอบซ้าย–ขวาของแผ่นบนและแผ่นล่าง"
+          }
+        },
+        {
+          "id": "bn-s2-frame",
+          "phase": "join",
+          "title": "ประกอบกล่องโครงตู้ 4 ด้านด้วยสกรูเจาะผ่าน",
+          "detail": "นำแผ่นข้างซ้าย–ขวา (40×40 cm) ครอบแผ่นบน–ล่างให้ได้ฉาก 90° เจาะผ่านแผ่นข้าง Ø4.5 mm และเจาะนำสันไม้ Ø3 mm แล้วยิงสกรู M4×45mm มุมละ 2 ตัว (รวม 8 ตัว)",
+          "highlightPartIds": ["bn-side", "bn-top-bot"],
+          "assembly3d": {
+            "stage": "assemble_frame",
+            "fastenerSpec": "สกรูเกลียวปล่อย M4×45mm — มุมละ 2 ตัว (รวม 8 ตัว)",
+            "drillingGuides": [
+              {
+                "boardName": "แผ่นข้างซ้าย–ขวา (ยึดบน–ล่าง)",
+                "operationKind": "screw",
+                "faceSide": "ผิวด้านนอกแผ่นข้าง",
+                "refEdge1Name": "ขอบหน้า",
+                "fromEdgeX": "ห่างขอบหน้า 6 cm และ 34 cm (ห่างขอบหลัง 6 cm)",
+                "refEdge2Name": "ขอบบนและขอบล่างโครง",
+                "fromEdgeY": "ห่างขอบบนและขอบล่าง 0.9 cm (กึ่งกลางไม้ 18 mm)",
+                "depthSpec": "เจาะผ่านทะลุ 18 mm · เจาะนำสันไม้ลึก 2.5 cm",
+                "holeCount": "มุมละ 2 จุด (รวม 8 จุด)",
+                "drillSpec": "เจาะผ่าน Ø4.5 mm + เจาะนำ Ø3 mm · สกรู M4×45mm",
+                "boardWidthMm": 400,
+                "boardLengthMm": 400,
+                "axisXLabel": "ลึก 40 cm",
+                "axisYLabel": "สูงโครง 40 cm",
+                "markers": [
+                  { "kind": "hole", "xMm": 60, "yMm": 9, "diameterMm": 4.5, "label": "6×0.9" },
+                  { "kind": "hole", "xMm": 340, "yMm": 9, "diameterMm": 4.5 },
+                  { "kind": "hole", "xMm": 60, "yMm": 391, "diameterMm": 4.5 },
+                  { "kind": "hole", "xMm": 340, "yMm": 391, "diameterMm": 4.5 }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "bn-s3-back",
+          "phase": "join",
+          "title": "จับฉากและติดแผ่นหลัง 9 mm ล็อกโครง",
+          "detail": "วัดเส้นทแยงมุมให้เท่ากันแล้วสวมแผ่นหลังไม้อัด 9 mm (41.4×36.4 cm) เว้นถอยจากขอบหลังตู้ 1 cm ยิงยึดขอบข้างซ้าย–ขวาล็อกฉากให้เรียบร้อยก่อนใส่ชั้นแบ่ง",
+          "highlightPartIds": ["bn-back"],
+          "assembly3d": {
+            "stage": "install_back",
+            "fastenerSpec": "สกรู M4×35mm ยึดขอบแผ่นหลัง 4 จุด",
+            "drillingGuides": [
+              {
+                "boardName": "แผ่นข้างซ้าย–ขวา (ยึดขอบแผ่นหลัง)",
+                "operationKind": "screw",
+                "faceSide": "ผิวด้านนอกแผ่นข้าง",
+                "refEdge1Name": "ขอบหลังตู้",
+                "fromEdgeX": "ห่างขอบหลังตู้ 1.45 cm (เว้นถอย 1 cm + ครึ่งความหนา 9 mm)",
+                "refEdge2Name": "ขอบล่างโครงตู้",
+                "fromEdgeY": "ห่างขอบล่าง 10 cm และ 30 cm",
+                "depthSpec": "เจาะผ่าน 18 mm · ยิงเข้าขอบแผ่นหลัง 1.7 cm",
+                "holeCount": "ข้างละ 2 จุด (รวม 4 จุด)",
+                "drillSpec": "เจาะผ่าน Ø4 mm · สกรู M4×35mm",
+                "boardWidthMm": 400,
+                "boardLengthMm": 400,
+                "axisXLabel": "ลึก 40 cm",
+                "axisYLabel": "สูงโครง 40 cm",
+                "markers": [
+                  { "kind": "hole", "xMm": 385.5, "yMm": 100, "diameterMm": 4, "label": "1.45 จากหลัง" },
+                  { "kind": "hole", "xMm": 385.5, "yMm": 300, "diameterMm": 4 }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "bn-s4-shelf",
+          "phase": "join",
+          "title": "ติดตั้งชั้นแบ่งช่องลิ้นชัก (ช่องบนสูง 14 cm)",
+          "detail": "ตีเส้นระดับห่างจากขอบบนโครงตู้ลงมา 16.7 cm (ให้ช่องลิ้นชักสูงสุทธิ 14 cm) ทากาวสันซ้าย–ขวาของชั้นแบ่ง (38.1×41.4 cm) วางชิดแผ่นหลังแล้วยิงสกรูเจาะผ่านข้างละ 2 ตัว",
+          "highlightPartIds": ["bn-divider"],
+          "assembly3d": {
+            "stage": "install_shelf",
+            "glueInstruction": "ทากาวสันซ้าย–ขวาของชั้นแบ่งช่องลิ้นชัก",
+            "fastenerSpec": "สกรูเกลียวปล่อย M4×45mm — ข้างละ 2 ตัว (รวม 4 ตัว)",
+            "drillingGuides": [
+              {
+                "boardName": "แผ่นข้างซ้าย–ขวา (ยึดชั้นแบ่งลิ้นชัก)",
+                "operationKind": "screw",
+                "faceSide": "ผิวด้านนอกแผ่นข้าง",
+                "refEdge1Name": "ขอบหน้า",
+                "fromEdgeX": "ห่างขอบหน้า 6 cm และ 32 cm",
+                "refEdge2Name": "ขอบบนโครงตู้",
+                "fromEdgeY": "ห่างขอบบนลงมา 16.7 cm (กึ่งกลางความหนาชั้นแบ่ง)",
+                "depthSpec": "เจาะผ่าน 18 mm · เจาะนำสันชั้นลึก 2.5 cm",
+                "holeCount": "ฝั่งละ 2 จุด (รวม 4 จุด)",
+                "drillSpec": "เจาะผ่าน Ø4.5 mm + เจาะนำ Ø3 mm · สกรู M4×45mm",
+                "boardWidthMm": 400,
+                "boardLengthMm": 400,
+                "axisXLabel": "ลึก 40 cm",
+                "axisYLabel": "สูงโครง 40 cm",
+                "markers": [
+                  { "kind": "hole", "xMm": 60, "yMm": 167, "diameterMm": 4.5, "label": "6×16.7" },
+                  { "kind": "hole", "xMm": 320, "yMm": 167, "diameterMm": 4.5 }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "bn-s5-legs",
+          "phase": "join",
+          "title": "ประกอบฐานขาไม้ 4×4 cm และยึดใต้โครงตู้",
+          "detail": "ประกอบขาไม้ 4 ต้น (สูง 15 cm) เชื่อมด้วยคานหน้า–หลังและคานข้างเป็นกรอบฐาน ถอยจากขอบนอกตู้เข้ามา 2 cm แล้วยิงสกรูยึดขึ้นใต้แผ่นล่างตู้ให้แน่น",
+          "highlightPartIds": ["bn-leg", "bn-leg-rail", "bn-leg-side"],
+          "assembly3d": {
+            "stage": "install_legs",
+            "fastenerSpec": "สกรู M4×45mm ยึดกรอบฐานขาใต้ตู้ (8 ตัว)",
+            "drillingGuides": [
+              {
+                "boardName": "คานฐานขา 4 ด้าน (ยึดใต้แผ่นล่างตู้)",
+                "operationKind": "screw",
+                "faceSide": "ผิวด้านในกรอบฐาน",
+                "refEdge1Name": "ขอบซ้าย–ขวาโครงตู้",
+                "fromEdgeX": "ห่างขอบข้างตู้ 4 cm (กึ่งกลางเสาขา)",
+                "refEdge2Name": "ขอบหน้า–หลังโครงตู้",
+                "fromEdgeY": "ห่างขอบหน้า–หลังตู้ 4 cm",
+                "depthSpec": "เจาะผ่านคาน 4 cm · เข้าแผ่นล่าง 1.4 cm",
+                "holeCount": "ด้านละ 2 จุด (รวม 8 จุด)",
+                "drillSpec": "เจาะนำ Ø3 mm · สกรู M4×45mm",
+                "boardWidthMm": 450,
+                "boardLengthMm": 400,
+                "axisXLabel": "กว้าง 45 cm",
+                "axisYLabel": "ลึก 40 cm",
+                "markers": [
+                  { "kind": "hole", "xMm": 40, "yMm": 40, "diameterMm": 4, "label": "4×4" },
+                  { "kind": "hole", "xMm": 410, "yMm": 40, "diameterMm": 4 },
+                  { "kind": "hole", "xMm": 40, "yMm": 360, "diameterMm": 4 },
+                  { "kind": "hole", "xMm": 410, "yMm": 360, "diameterMm": 4 }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "bn-s6-slides",
+          "phase": "join",
+          "title": "ติดตั้งรางลูกปืน 3 ตอน (ยาว 35 cm)",
+          "detail": "แยกรางตัวนอก–ตัวใน วางรางตัวนอกชิดด้านในช่องลิ้นชักให้กึ่งกลางรางสูงจากผิวบนชั้นแบ่ง 3.5 cm ถอยจากขอบหน้า 2 cm เผื่อหน้าบานฝังใน 1.8 cm + ช่องไฟ 2 mm ยึดรูสล็อตแนวนอนก่อนปรับระดับ",
+          "highlightPartIds": ["bn-side"],
+          "assembly3d": {
+            "stage": "install_slides",
+            "fastenerSpec": "รางลูกปืน 3 ตอน 35 cm (1 คู่) · สกรูหัวกลมแบน M3.5×16mm (6 ตัว)",
+            "drillingGuides": [
+              {
+                "boardName": "ด้านในแผ่นข้าง (รางลิ้นชักตัวนอก)",
+                "operationKind": "screw",
+                "faceSide": "ผิวด้านในช่องลิ้นชัก",
+                "refEdge1Name": "ขอบหน้าตู้",
+                "fromEdgeX": "ถอยจากขอบหน้า 2 cm (เผื่อหน้าบาน 1.8 cm + 2 mm)",
+                "refEdge2Name": "ขอบบนโครงตู้",
+                "fromEdgeY": "กึ่งกลางรางห่างขอบบนลงมา 12.3 cm (สูงจากชั้นแบ่ง 3.5 cm)",
+                "depthSpec": "ยึดรูสล็อตแนวนอน 2 จุดก่อนปรับระดับ",
+                "holeCount": "ข้างละ 3 จุด (รวม 6 จุด)",
+                "drillSpec": "สกรูหัวกลมแบน M3.5×16mm",
+                "boardWidthMm": 400,
+                "boardLengthMm": 400,
+                "axisXLabel": "ลึก 40 cm",
+                "axisYLabel": "สูงโครง 40 cm",
+                "markers": [
+                  { "kind": "hole", "xMm": 20, "yMm": 123, "diameterMm": 4, "label": "ถอย 2 cm" },
+                  { "kind": "hole", "xMm": 195, "yMm": 123, "diameterMm": 4 },
+                  { "kind": "hole", "xMm": 365, "yMm": 123, "diameterMm": 4 }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "bn-s7-drawers",
+          "phase": "join",
+          "title": "ประกอบกล่องลิ้นชัก ติดรางตัวใน และหน้าบานเว้าร่องจับ",
+          "detail": "ขึ้นรูปกล่องลิ้นชักด้วยกาวและสกรู M4×35mm (กว้างรวม 38.7 cm หักราง 2.7 cm กันฝืด) ปิดพื้นไม้อัด 6 mm ติดรางตัวในสูงจากขอบล่างข้างลิ้นชัก 2.2 cm แล้วสวมเข้ารางจึงติดหน้าบานด้วยแผ่นชิมช่องไฟ 2 mm",
+          "tip": "ติดหน้าบานเป็นขั้นตอนสุดท้ายโดยหนุนแผ่นชิม 2 mm รอบด้าน จะได้ช่องไฟเป๊ะและสม่ำเสมอ",
+          "highlightPartIds": ["bn-dr-front", "bn-dr-side", "bn-dr-end", "bn-dr-bot"],
+          "assembly3d": {
+            "stage": "assemble_drawers",
+            "glueInstruction": "ทากาวลาเท็กซ์ที่สันหน้าใน–หลังและสันขอบล่างก่อนปิดพื้นลิ้นชัก",
+            "fastenerSpec": "สกรูมุม M4×35mm + หน้าบาน M4×30mm + รางตัวใน M3.5×16mm",
+            "drillingGuides": [
+              {
+                "boardName": "ข้างลิ้นชักซ้าย–ขวา (รางตัวใน)",
+                "operationKind": "screw",
+                "faceSide": "ผิวด้านนอกข้างลิ้นชัก",
+                "refEdge1Name": "ขอบหน้าข้างลิ้นชัก",
+                "fromEdgeX": "ชิดแนวหลังหน้าบาน (ถอย 0 cm)",
+                "refEdge2Name": "ขอบล่างข้างลิ้นชัก",
+                "fromEdgeY": "กึ่งกลางรางสูงจากขอบล่าง 2.2 cm",
+                "depthSpec": "เจาะนำ Ø2.5 mm กันสันไม้อัด 15 mm แตก",
+                "holeCount": "ข้างละ 3 จุด (รวม 6 จุด)",
+                "drillSpec": "สกรูหัวกลมแบน M3.5×16mm",
+                "boardWidthMm": 350,
+                "boardLengthMm": 105,
+                "axisXLabel": "ยาว 35 cm",
+                "axisYLabel": "สูง 10.5 cm",
+                "markers": [
+                  { "kind": "hole", "xMm": 20, "yMm": 83, "diameterMm": 3.5, "label": "2.2 จากล่าง" },
+                  { "kind": "hole", "xMm": 175, "yMm": 83, "diameterMm": 3.5 },
+                  { "kind": "hole", "xMm": 330, "yMm": 83, "diameterMm": 3.5 }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "bn-s8-finish",
+          "phase": "finish",
+          "title": "ขัดลบคม ตรวจความลื่นลิ้นชัก และเคลือบผิว",
+          "detail": "สวมลิ้นชักปิดสุด เช็กช่องไฟรอบด้าน 2 mm ขัดกระดาษทราย #180 → #240 และเคลือบแลคเกอร์สูตรน้ำ 2 รอบ (ติดแผ่นสักหลาดใต้ขาทั้ง 4 ต้น)",
+          "highlightPartIds": ["bn-top-bot", "bn-dr-front", "bn-leg"],
+          "assembly3d": {
+            "stage": "complete"
+          }
+        }
+      ],
+      "workshopAdaptations": {
+        "none": {
+          "note": "ควรมีสว่านไฟฟ้าอย่างน้อยเพื่อติดรางลูกปืนให้ตรงระดับ",
+          "alternative": "สั่งตัดชิ้นไม้จากร้านแล้วใช้สว่านไร้สายช่วยประกอบ"
+        }
+      }
+    },
+    "intermediate": {
+      "tier": "intermediate",
+      "label": "Intermediate",
+      "joineryMethod": "กาว + สกรูซ่อน",
+      "finishMethod": "เคลือบผิว",
+      "minRecommendedWorkshop": "drill_basic",
+      "estimatedHours": 7,
+      "overview": "ใช้การปรับแต่งโหมดประณีตในหน้าปรับสเปกเพื่อเข้าเดือยและเซาะร่อง Dado",
+      "cutList": [
+        { "id": "bn-i-side", "partName": "แผ่นข้างซ้าย–ขวา", "material": "ไม้ยางพาราประสาน", "widthMm": 400, "lengthMm": 400, "thicknessMm": 18, "qty": 2, "role": "panel" }
+      ],
+      "shoppingList": [
+        { "id": "bn-i-wood", "name": "ไม้ยางพาราประสาน 18mm", "category": "wood", "spec": "ชุดมาตรฐาน", "qty": 1, "unit": "แผ่น", "priceMinThb": 850, "priceMaxThb": 1250 }
+      ],
+      "checklist": [
+        { "id": "bn-i-1", "phase": "join", "title": "ประกอบโครงโต๊ะข้างเตียง", "detail": "เลือกโหมดประณีตในหน้าปรับขนาดเพื่อดูผังเดือยไม้และร่อง Dado" }
+      ],
+      "workshopAdaptations": {}
+    },
+    "pro": {
+      "tier": "pro",
+      "label": "Pro",
+      "joineryMethod": "เดือยไม้ + เซาะร่อง Dado",
+      "finishMethod": "เคลือบผิว",
+      "minRecommendedWorkshop": "full_shop",
+      "estimatedHours": 8.5,
+      "overview": "ใช้การปรับแต่งโหมดประณีตในหน้าปรับสเปกเพื่อเข้าเดือยและเซาะร่อง Dado",
+      "cutList": [
+        { "id": "bn-p-side", "partName": "แผ่นข้างซ้าย–ขวา", "material": "ไม้ยางพาราประสาน", "widthMm": 400, "lengthMm": 400, "thicknessMm": 18, "qty": 2, "role": "panel" }
+      ],
+      "shoppingList": [
+        { "id": "bn-p-wood", "name": "ไม้ยางพาราประสาน 18mm", "category": "wood", "spec": "ชุดมาตรฐาน", "qty": 1, "unit": "แผ่น", "priceMinThb": 850, "priceMaxThb": 1250 }
+      ],
+      "checklist": [
+        { "id": "bn-p-1", "phase": "join", "title": "ประกอบโครงโต๊ะข้างเตียง", "detail": "เลือกโหมดประณีตในหน้าปรับขนาดเพื่อดูผังเดือยไม้และร่อง Dado" }
+      ],
+      "workshopAdaptations": {}
+    }
+  }
+}

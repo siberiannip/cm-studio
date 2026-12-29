@@ -4,12 +4,18 @@ import wallShelf from "./furniture/wall-shelf.json";
 import woodBench from "./furniture/wood-bench.json";
 import deskWithDrawer from "./furniture/desk-with-drawer.json";
 import sampleCabinet from "./furniture/sample-cabinet.json";
+import bedsideNightstand from "./furniture/bedside-nightstand.json";
+import shoeStorageBench from "./furniture/shoe-storage-bench.json";
+import coffeeTable from "./furniture/coffee-table.json";
 
 export const CATALOG_ITEMS: FurnitureItem[] = [
   wallShelf as FurnitureItem,
   openCabinet as FurnitureItem,
   woodBench as FurnitureItem,
+  bedsideNightstand as FurnitureItem,
+  shoeStorageBench as FurnitureItem,
   sampleCabinet as FurnitureItem,
+  coffeeTable as FurnitureItem,
   deskWithDrawer as FurnitureItem,
 ];
 

@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Hammer, RotateCcw, Ruler, ShieldPlus, SlidersHorizontal, Trees, Calculator } from "lucide-react";
+import { AlertTriangle, Hammer, Info, RotateCcw, Ruler, ShieldPlus, SlidersHorizontal, Trees, Calculator } from "lucide-react";
 import type { DisplayUnit, JoineryMode, LoadDuty, MaterialOption } from "@cm-studio/shared";
 import type { CustomizationState, EffectiveSizeBounds } from "../lib/customizer";
 import type { LoadCapacitySummary } from "../lib/loadCapacity";
+import type { WoodworkingWarning } from "../lib/woodworkingWarnings";
 import { formatLength, formatThb, formatUnitValue } from "../lib/format";
 
 interface FurnitureCustomizerProps {
@@ -11,6 +12,7 @@ interface FurnitureCustomizerProps {
   unit: DisplayUnit;
   materials: MaterialOption[];
   loadCapacity: LoadCapacitySummary;
+  warnings?: WoodworkingWarning[];
   isCustomized: boolean;
   onChange: (next: CustomizationState) => void;
   onReset: () => void;
@@ -27,6 +29,7 @@ export function FurnitureCustomizer({
   unit,
   materials,
   loadCapacity,
+  warnings = [],
   isCustomized,
   onChange,
   onReset,
@@ -338,6 +341,35 @@ export function FurnitureCustomizer({
             })}
           </div>
         </div>
+
+        {/* Smart Woodworking Warnings (Feature A) */}
+        {warnings.length > 0 && (
+          <div className="space-y-2 pt-1">
+            {warnings.map((w) => {
+              const isCaution = w.severity === "caution";
+              return (
+                <div
+                  key={w.id}
+                  className={`flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs ${
+                    isCaution
+                      ? "border-amber-300 bg-amber-50 text-amber-950"
+                      : "border-sky-200 bg-sky-50/80 text-sky-950"
+                  }`}
+                >
+                  {isCaution ? (
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+                  ) : (
+                    <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" aria-hidden="true" />
+                  )}
+                  <div>
+                    <p className="font-bold">{w.title}</p>
+                    <p className="mt-0.5 leading-snug opacity-90">{w.detail}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </section>
   );

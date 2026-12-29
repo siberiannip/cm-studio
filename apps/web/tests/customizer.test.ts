@@ -10,6 +10,7 @@ import {
 import { ALL_SEEDED_ITEMS, CATALOG_ITEMS } from "../src/data";
 import { applyCustomization, getEffectiveSizeBounds, getPartCode } from "../src/lib/customizer";
 import { buildBoqWorkbookData } from "../src/lib/exportBoqExcel";
+import { evaluateWoodworkingWarnings } from "../src/lib/woodworkingWarnings";
 import { evaluateWorkshopCompatibility } from "../src/lib/workshop";
 import { sortFurnitureByComplexity } from "../src/pages/CatalogPage";
 
@@ -278,13 +279,19 @@ describe("Furniture customizer", () => {
       "low",
       "medium",
       "medium",
+      "medium",
+      "medium",
+      "medium",
       "high",
     ]);
     expect(sorted.map((i) => i.slug)).toEqual([
       "wall-shelf",
       "open-cabinet-40x30x54",
       "wood-bench",
+      "bedside-nightstand",
+      "shoe-storage-bench",
       "sample-cabinet",
+      "coffee-table",
       "desk-with-drawer",
     ]);
   });
@@ -519,10 +526,53 @@ describe("Furniture customizer", () => {
 
   it("enforces naming and branding rules across all furniture JSON files", () => {
     const bannedBrands = /\b(IKEA|Shopee|Kreg|DeWalt|Bosch|Makita|Stanley)\b/i;
+    expect(CATALOG_ITEMS.length).toBe(8);
     for (const item of CATALOG_ITEMS) {
       expect(item.nameTh).not.toMatch(/[()]/);
       expect(item.nameEn).not.toMatch(/[()]/);
       expect(JSON.stringify(item)).not.toMatch(bannedBrands);
     }
+  });
+
+  it("includes HMR green and Plaswood materials and emits Smart Woodworking Warnings", () => {
+    const hmr = DEFAULT_MATERIALS.find((m) => m.code === "hmr_green_18")!;
+    const plaswood = DEFAULT_MATERIALS.find((m) => m.code === "plaswood_18")!;
+    const pine = DEFAULT_MATERIALS.find((m) => m.code === "pine_18")!;
+    const mdf = DEFAULT_MATERIALS.find((m) => m.code === "melamine_mdf_18")!;
+    const lam = DEFAULT_MATERIALS.find((m) => m.code === "laminate_board_18")!;
+    const ply15 = DEFAULT_MATERIALS.find((m) => m.code === "plywood_rubber_15")!;
+    expect(hmr).toBeTruthy();
+    expect(plaswood).toBeTruthy();
+
+    expect(
+      evaluateWoodworkingWarnings(baseItem, baseItem.overallSizeMm, mdf, "standard", "normal").some(
+        (w) => w.id === "warn-mdf-span" && w.severity === "caution"
+      )
+    ).toBe(true);
+    expect(
+      evaluateWoodworkingWarnings(baseItem, baseItem.overallSizeMm, pine, "standard", "normal").some(
+        (w) => w.id === "warn-pine-stain"
+      )
+    ).toBe(true);
+    expect(
+      evaluateWoodworkingWarnings(baseItem, baseItem.overallSizeMm, lam, "standard", "normal").some(
+        (w) => w.id === "warn-laminate-trim"
+      )
+    ).toBe(true);
+    expect(
+      evaluateWoodworkingWarnings(baseItem, baseItem.overallSizeMm, hmr, "standard", "normal").some(
+        (w) => w.id === "warn-hmr-seal"
+      )
+    ).toBe(true);
+    expect(
+      evaluateWoodworkingWarnings(baseItem, baseItem.overallSizeMm, plaswood, "standard", "normal").some(
+        (w) => w.id === "warn-plaswood-fastener"
+      )
+    ).toBe(true);
+    expect(
+      evaluateWoodworkingWarnings(baseItem, baseItem.overallSizeMm, ply15, "craft", "normal").some(
+        (w) => w.id === "warn-craft-thin"
+      )
+    ).toBe(true);
   });
 });

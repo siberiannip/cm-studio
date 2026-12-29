@@ -32,7 +32,15 @@ export function getGrooveDepthMm(thicknessMm: number): number {
 
 export function resolveModelKind(
   item: Pick<FurnitureItem, "slug" | "category">
-): "wall-shelf" | "open-cabinet" | "wood-bench" | "sample-cabinet" | "desk-with-drawer" {
+):
+  | "wall-shelf"
+  | "open-cabinet"
+  | "wood-bench"
+  | "sample-cabinet"
+  | "desk-with-drawer"
+  | "bedside-nightstand"
+  | "shoe-storage-bench"
+  | "coffee-table" {
   switch (item.slug) {
     case "wall-shelf":
       return "wall-shelf";
@@ -44,10 +52,17 @@ export function resolveModelKind(
       return "sample-cabinet";
     case "desk-with-drawer":
       return "desk-with-drawer";
+    case "bedside-nightstand":
+      return "bedside-nightstand";
+    case "shoe-storage-bench":
+      return "shoe-storage-bench";
+    case "coffee-table":
+      return "coffee-table";
     default:
       if (item.category === "storage") return "wall-shelf";
       if (item.category === "seating") return "wood-bench";
       if (item.category === "desk") return "desk-with-drawer";
+      if (item.category === "table") return "coffee-table";
       return "sample-cabinet";
   }
 }
@@ -613,6 +628,82 @@ export function applyParametricStandardPlan(
     });
 
     return { cutList, checklist };
+  }
+
+  if (kind === "bedside-nightstand") {
+    const t = tMat ?? 18;
+    const tBack = 9;
+    const tDr = 15;
+    const tBot = 6;
+    const backRecess = 10;
+    const legH = Math.min(180, Math.max(120, Math.round(H * 0.27)));
+    const boxH = Math.max(260, H - legH);
+    const innerW = Math.max(160, W - 2 * t);
+    const innerH = Math.max(200, boxH - 2 * t);
+    const shelfD = Math.max(180, D - tBack - backRecess);
+    const slideLen = Math.min(400, Math.max(250, Math.floor((D - 50) / 50) * 50));
+    const drBoxW = Math.max(120, innerW - 27);
+    const drEndLen = Math.max(90, drBoxW - 2 * tDr);
+    const cutList = tierPlan.cutList.map((part) => {
+      const matName = selectedMaterial ? selectedMaterial.nameTh : part.material;
+      if (part.id === "bn-side") return { ...part, material: matName, widthMm: D, lengthMm: boxH, thicknessMm: t };
+      if (part.id === "bn-top-bot") return { ...part, material: matName, widthMm: D, lengthMm: innerW, thicknessMm: t };
+      if (part.id === "bn-divider") return { ...part, material: matName, widthMm: shelfD, lengthMm: innerW, thicknessMm: t };
+      if (part.id === "bn-back") return { ...part, widthMm: innerW, lengthMm: innerH, thicknessMm: tBack };
+      if (part.id === "bn-leg") return { ...part, lengthMm: legH };
+      if (part.id === "bn-leg-rail") return { ...part, lengthMm: Math.max(180, W - 116) };
+      if (part.id === "bn-leg-side") return { ...part, lengthMm: Math.max(140, D - 118) };
+      if (part.id === "bn-dr-front") return { ...part, material: matName, widthMm: 136, lengthMm: Math.max(120, innerW - 4), thicknessMm: t };
+      if (part.id === "bn-dr-side") return { ...part, lengthMm: slideLen, thicknessMm: tDr };
+      if (part.id === "bn-dr-end") return { ...part, lengthMm: drEndLen, thicknessMm: tDr, notes: `กว้างรวมกล่อง ${fmtCm1(drBoxW)} cm (หักราง 2.7 cm จากช่อง ${fmtCm1(innerW)} cm)` };
+      if (part.id === "bn-dr-bot") return { ...part, widthMm: slideLen - 4, lengthMm: drBoxW - 4, thicknessMm: tBot };
+      return { ...part };
+    });
+    return { cutList, checklist: tierPlan.checklist };
+  }
+
+  if (kind === "shoe-storage-bench") {
+    const t = tMat ?? 18;
+    const tSeat = tMat ? Math.max(20, tMat) : 25;
+    const tBack = 9;
+    const sideH = Math.max(280, H - tSeat);
+    const carcassD = Math.max(220, D - 20);
+    const innerW = Math.max(300, W - 2 * t - 20);
+    const innerH = Math.max(200, sideH - 60 - t);
+    const shelfW = Math.max(120, Math.round((innerW - t) / 2));
+    const shelfD = Math.max(160, carcassD - tBack - 10);
+    const cutList = tierPlan.cutList.map((part) => {
+      const matName = selectedMaterial ? selectedMaterial.nameTh : part.material;
+      if (part.id === "sb-seat") return { ...part, material: matName, widthMm: D, lengthMm: W, thicknessMm: tSeat };
+      if (part.id === "sb-side") return { ...part, material: matName, widthMm: carcassD, lengthMm: sideH, thicknessMm: t };
+      if (part.id === "sb-bottom") return { ...part, material: matName, widthMm: carcassD, lengthMm: innerW, thicknessMm: t };
+      if (part.id === "sb-toekick") return { ...part, material: matName, lengthMm: innerW, thicknessMm: t };
+      if (part.id === "sb-divider") return { ...part, material: matName, widthMm: shelfD, lengthMm: innerH, thicknessMm: t };
+      if (part.id === "sb-shelf") return { ...part, material: matName, widthMm: shelfD, lengthMm: shelfW, thicknessMm: t };
+      if (part.id === "sb-back") return { ...part, widthMm: innerW, lengthMm: innerH, thicknessMm: tBack };
+      return { ...part };
+    });
+    return { cutList, checklist: tierPlan.checklist };
+  }
+
+  if (kind === "coffee-table") {
+    const tTop = tMat ? Math.max(20, tMat) : 25;
+    const legH = Math.max(280, H - tTop);
+    const overhang = 30;
+    const apronLong = Math.max(300, W - 2 * overhang - 90);
+    const apronShort = Math.max(200, D - 2 * overhang - 90);
+    const shelfW = Math.max(200, D - 2 * overhang - 40);
+    const shelfL = Math.max(300, W - 2 * overhang - 30);
+    const cutList = tierPlan.cutList.map((part) => {
+      const matName = selectedMaterial ? selectedMaterial.nameTh : part.material;
+      if (part.id === "ct-top") return { ...part, material: matName, widthMm: D, lengthMm: W, thicknessMm: tTop };
+      if (part.id === "ct-leg") return { ...part, lengthMm: legH };
+      if (part.id === "ct-apron-long") return { ...part, material: matName, lengthMm: apronLong };
+      if (part.id === "ct-apron-short" || part.id === "ct-rail-low") return { ...part, material: matName, lengthMm: apronShort };
+      if (part.id === "ct-shelf") return { ...part, material: matName, widthMm: shelfW, lengthMm: shelfL, thicknessMm: tMat ?? 18 };
+      return { ...part };
+    });
+    return { cutList, checklist: tierPlan.checklist };
   }
 
   // desk-with-drawer parametric standard
@@ -1437,6 +1528,201 @@ export function applyCraftJoinery(
       estimatedHours: Number((tierPlan.estimatedHours + 2.5).toFixed(1)),
       overview: `ม้านั่งไร้สกรูและไร้ฉากเหล็กโชว์ เข้าโครงด้วยบ่าเซาะร่อง+เดือยคู่ และยึดแผ่นที่นั่งไม้จริงด้วย Z-Clips กันไม้แตกบิด`,
       cutList,
+      shoppingList,
+      checklist,
+    };
+  }
+
+  if (kind === "bedside-nightstand") {
+    const t = selectedMaterial?.thicknessMm ?? 18;
+    const dowel = getDowelSpec(t);
+    const grooveD = getGrooveDepthMm(t);
+    const legH = Math.min(180, Math.max(120, Math.round(H * 0.27)));
+    const boxH = Math.max(260, H - legH);
+    const innerW = Math.max(160, W - 2 * t);
+    const innerH = Math.max(200, boxH - 2 * t);
+    const shelfD = Math.max(180, D - 19);
+    const cutList = tierPlan.cutList.map((part) => {
+      if (part.id === "bn-divider") {
+        return { ...part, lengthMm: innerW + 2 * grooveD, notes: `โหมดประณีต: เผื่อสอดร่อง Dado (+2×${grooveD}mm) = ${fmtCm1(innerW + 2 * grooveD)} cm` };
+      }
+      if (part.id === "bn-back") {
+        return { ...part, widthMm: innerW + 2 * grooveD, lengthMm: innerH + 2 * grooveD, notes: `โหมดประณีต: สอดร่องเซาะ 4 ด้าน (+2×${grooveD}mm)` };
+      }
+      if (part.id === "bn-dr-end") {
+        return { ...part, widthMm: Math.max(70, part.widthMm - 8), notes: `โหมดประณีต: แผ่นหลังตัดสั้นเพื่อสอดพื้น 6mm เข้าร่อง Dado 3 ด้าน` };
+      }
+      return part;
+    });
+    const shoppingList = tierPlan.shoppingList
+      .filter((s) => s.id !== "bn-screw")
+      .concat([
+        { id: "craft-bn-dowels", name: `เดือยไม้กลม Ø${dowel.diameterMm}×${dowel.lengthMm}mm และ Ø10mm`, category: "hardware", spec: "เข้าโครงตู้และฐานขาแบบซ่อนหัวสกรู", qty: 24, unit: "ตัว", priceMinThb: 4, priceMaxThb: 6 },
+      ]);
+    const dadoGuide: DrillingGuide = {
+      boardName: "แผ่นข้างซ้าย–ขวา (เดือย + ร่อง Dado ชั้นแบ่งและแผ่นหลัง)",
+      operationKind: "dado",
+      faceSide: "ผิวด้านในแผ่นข้าง",
+      refEdge1Name: "ขอบหน้าและขอบหลัง",
+      fromEdgeX: `ร่องชั้นแบ่งยาว ${fmtCm1(shelfD)} cm จากขอบหน้า · ร่องหลังห่างขอบหลัง 1 cm`,
+      refEdge2Name: "ขอบบนโครงตู้",
+      fromEdgeY: `ขอบบนร่องชั้นแบ่งห่างขอบบน ${fmtCm1(158)} cm`,
+      depthSpec: `ร่อง Dado ลึก ${grooveD} mm · รูเดือย Ø${dowel.diameterMm} mm ลึก ${fmtCm(dowel.faceDepthMm)} cm`,
+      holeCount: "ข้างละ 2 ร่อง + 4 รูเดือย",
+      drillSpec: `เราเตอร์ดอกตรง Ø${t} mm / Ø9 mm + ดอก Ø${dowel.diameterMm} mm`,
+      boardWidthMm: D,
+      boardLengthMm: boxH,
+      axisXLabel: `ลึก ${fmtCm1(D)} cm`,
+      axisYLabel: `สูงโครง ${fmtCm1(boxH)} cm`,
+      markers: [
+        { kind: "groove_h", xMm: 0, yMm: 158, grooveWidthMm: t, grooveLengthMm: shelfD, label: `Dado ${grooveD}mm` },
+        { kind: "groove_v", xMm: D - 19, yMm: t, grooveWidthMm: 9, grooveLengthMm: innerH, label: "ร่องหลัง 1 cm" },
+        { kind: "hole", xMm: 60, yMm: t / 2, diameterMm: dowel.diameterMm },
+        { kind: "hole", xMm: D - 60, yMm: t / 2, diameterMm: dowel.diameterMm },
+      ],
+    };
+    const checklist = tierPlan.checklist.map((step) => {
+      if (step.assembly3d?.stage === "assemble_frame" || step.assembly3d?.stage === "install_shelf" || step.assembly3d?.stage === "install_back") {
+        return {
+          ...step,
+          assembly3d: {
+            ...step.assembly3d,
+            fastenerSpec: `โหมดประณีต: เดือยไม้ Ø${dowel.diameterMm}mm + ร่อง Dado/เซาะหลังลึก ${grooveD}mm`,
+            drillingGuides: [dadoGuide],
+          },
+        };
+      }
+      return step;
+    });
+    return {
+      ...tierPlan,
+      label: `${tierPlan.label} · ประณีต`,
+      joineryMethod: `โหมดประณีต: เดือยไม้ Ø${dowel.diameterMm}mm + ร่อง Dado ชั้นแบ่ง/แผ่นหลัง + พื้นลิ้นชักสอดร่อง`,
+      minRecommendedWorkshop: "full_shop",
+      estimatedHours: Number((tierPlan.estimatedHours + 2.5).toFixed(1)),
+      overview: `โต๊ะข้างเตียงไร้สกรูโชว์ด้านนอก เข้าโครงและฐานขาด้วยเดือยไม้ เซาะร่อง Dado ชั้นแบ่ง แผ่นหลัง และพื้นลิ้นชัก 3 ด้าน`,
+      cutList,
+      shoppingList,
+      checklist,
+    };
+  }
+
+  if (kind === "shoe-storage-bench") {
+    const t = selectedMaterial?.thicknessMm ?? 18;
+    const dowel = getDowelSpec(t);
+    const grooveD = getGrooveDepthMm(t);
+    const carcassD = Math.max(220, D - 20);
+    const sideH = Math.max(280, H - 25);
+    const innerW = Math.max(300, W - 2 * t - 20);
+    const innerH = Math.max(200, sideH - 60 - t);
+    const shelfW = Math.max(120, Math.round((innerW - t) / 2)) + 2 * grooveD;
+    const shelfD = Math.max(160, carcassD - 19);
+    const cutList = tierPlan.cutList.map((part) => {
+      if (part.id === "sb-shelf") {
+        return { ...part, lengthMm: shelfW, notes: `โหมดประณีต: เผื่อสอดร่อง Dado 2 ฝั่ง (+2×${grooveD}mm) = ${fmtCm1(shelfW)} cm` };
+      }
+      if (part.id === "sb-back") {
+        return { ...part, widthMm: innerW + 2 * grooveD, lengthMm: innerH + 2 * grooveD, notes: `โหมดประณีต: สอดร่องหลัง 4 ด้าน (+2×${grooveD}mm)` };
+      }
+      return part;
+    });
+    const shoppingList = tierPlan.shoppingList
+      .filter((s) => s.id !== "sb-brackets" && s.id !== "sb-screw")
+      .concat([
+        { id: "craft-sb-dowels", name: `เดือยไม้กลม Ø${dowel.diameterMm}×${dowel.lengthMm}mm`, category: "hardware", spec: "เข้าโครงแผงข้าง–พื้นล่าง–แผงกั้นกลาง", qty: 20, unit: "ตัว", priceMinThb: 4, priceMaxThb: 6 },
+        { id: "craft-sb-zclips", name: "ตัวจับท็อป Z-Clips สำหรับยึดแผ่นที่นั่ง", category: "hardware", spec: "เผื่อแผ่นที่นั่งไม้จริง 25mm ยืด–หดตัว", qty: 6, unit: "ตัว", priceMinThb: 12, priceMaxThb: 20 },
+      ]);
+    const dadoGuide: DrillingGuide = {
+      boardName: "แผงข้างและแผงกั้นกลาง (ร่อง Dado ชั้นรองเท้า + ร่องหลัง)",
+      operationKind: "dado",
+      faceSide: "ผิวด้านในแผงข้างและแผงกั้นกลาง",
+      refEdge1Name: "ขอบหน้าและขอบหลัง",
+      fromEdgeX: `ร่องชั้นยาว ${fmtCm1(shelfD)} cm จากขอบหน้า · ร่องหลังห่างขอบหลัง 1 cm`,
+      refEdge2Name: "ขอบล่างแผงข้าง",
+      fromEdgeY: `กึ่งกลางร่องชั้นรองเท้าสูงจากพื้น 26.7 cm`,
+      depthSpec: `ร่อง Dado กว้าง ${t} mm ลึก ${grooveD} mm · รูเดือย Ø${dowel.diameterMm} mm`,
+      holeCount: "แผงข้างละ 2 ร่อง + แผงกั้นกลาง 2 ฝั่ง",
+      drillSpec: `เราเตอร์ดอกตรง Ø${t} mm + ดอกสว่านไม้ Ø${dowel.diameterMm} mm`,
+      boardWidthMm: carcassD,
+      boardLengthMm: sideH,
+      axisXLabel: `ลึก ${fmtCm1(carcassD)} cm`,
+      axisYLabel: `สูงแผงข้าง ${fmtCm1(sideH)} cm`,
+      markers: [
+        { kind: "groove_h", xMm: 0, yMm: Math.round(sideH - 267 - t / 2), grooveWidthMm: t, grooveLengthMm: shelfD, label: `Dado ${grooveD}mm` },
+        { kind: "groove_v", xMm: carcassD - 19, yMm: 0, grooveWidthMm: 9, grooveLengthMm: innerH, label: "ร่องหลัง 1 cm" },
+      ],
+    };
+    const checklist = tierPlan.checklist.map((step) => {
+      if (step.assembly3d?.stage === "assemble_frame" || step.assembly3d?.stage === "install_shelf" || step.assembly3d?.stage === "install_back") {
+        return { ...step, assembly3d: { ...step.assembly3d, fastenerSpec: `โหมดประณีต: เดือยไม้ Ø${dowel.diameterMm}mm + ร่อง Dado ${grooveD}mm`, drillingGuides: [dadoGuide] } };
+      }
+      if (step.assembly3d?.stage === "install_top") {
+        return { ...step, title: "ยึดแผ่นที่นั่ง 25 mm ด้วยตัวจับท็อป Z-Clips (เผื่อไม้ยืด–หดตัว)", assembly3d: { ...step.assembly3d, fastenerSpec: "ตัวจับท็อป Z-Clips 6 ตัว (ไร้ฉากเหล็กโชว์)" } };
+      }
+      return step;
+    });
+    return {
+      ...tierPlan,
+      label: `${tierPlan.label} · ประณีต`,
+      joineryMethod: `โหมดประณีต: เดือยไม้ Ø${dowel.diameterMm}mm + ร่อง Dado ชั้นรองเท้า ${grooveD}mm + Z-Clips`,
+      minRecommendedWorkshop: "full_shop",
+      estimatedHours: Number((tierPlan.estimatedHours + 2.5).toFixed(1)),
+      overview: `ม้านั่งเก็บรองเท้าแบบไร้สกรูโชว์ ใช้ร่อง Dado รับชั้นรองเท้าทั้ง 2 ช่อง แผ่นหลังเข้าลิ้น และตัวจับท็อป Z-Clips`,
+      cutList,
+      shoppingList,
+      checklist,
+    };
+  }
+
+  if (kind === "coffee-table") {
+    const legDowel = getDowelSpec(45);
+    const shoppingList = tierPlan.shoppingList
+      .filter((s) => s.id !== "ct-screw")
+      .concat([
+        { id: "craft-ct-dowels", name: `เดือยไม้กลมคู่ Ø${legDowel.diameterMm}×${legDowel.lengthMm}mm`, category: "hardware", spec: "เข้าเสาขา 4.5×4.5 cm กับคานบน–ล่างไร้สกรู", qty: 24, unit: "ตัว", priceMinThb: 5, priceMaxThb: 8 },
+      ]);
+    const legDowelGuide: DrillingGuide = {
+      boardName: "เสาขาโต๊ะ 4.5×4.5 cm (รูเดือยคู่รับคานบน–ล่าง)",
+      operationKind: "dowel",
+      faceSide: "ผิวด้านในเสาขาทั้ง 2 ด้าน",
+      refEdge1Name: "ขอบนอกเสาขา",
+      fromEdgeX: "ห่างขอบนอก 1.5 cm (คานร่น 5 mm + กึ่งกลางคาน 10 mm)",
+      refEdge2Name: "ขอบบนเสาขา",
+      fromEdgeY: "คานบนห่าง 2 cm และ 5.5 cm · คานล่างสูงจากพื้น 12 cm",
+      depthSpec: "ลึก 2.2 cm (สลับระดับคานยาว–คานสั้นไม่ให้รูชนกัน)",
+      holeCount: "เสาละ 6 รู (รวม 24 รู)",
+      drillSpec: "ดอกสว่านไม้ Ø10 mm + จิ๊กตั้งฉากเจาะเดือย",
+      boardWidthMm: 45,
+      boardLengthMm: Math.max(280, H - 25),
+      axisXLabel: "กว้างขา 4.5 cm",
+      axisYLabel: `สูงขา ${fmtCm1(Math.max(280, H - 25))} cm`,
+      markers: [
+        { kind: "hole", xMm: 15, yMm: 20, diameterMm: 10, label: "Ø10 (1.5×2)" },
+        { kind: "hole", xMm: 15, yMm: 55, diameterMm: 10 },
+        { kind: "hole", xMm: 15, yMm: Math.max(180, H - 145), diameterMm: 10 },
+      ],
+    };
+    const checklist = tierPlan.checklist.map((step) => {
+      if (step.assembly3d?.stage === "glue_frame" || step.assembly3d?.stage === "assemble_frame") {
+        return {
+          ...step,
+          assembly3d: {
+            ...step.assembly3d,
+            fastenerSpec: "โหมดประณีต: เดือยไม้กลมคู่ Ø10×40mm (ไร้สกรูโชว์)",
+            drillingGuides: [legDowelGuide],
+          },
+        };
+      }
+      return step;
+    });
+    return {
+      ...tierPlan,
+      label: `${tierPlan.label} · ประณีต`,
+      joineryMethod: "โหมดประณีต: เดือยไม้กลมคู่ Ø10×40mm + ตัวจับท็อป Z-Clips (ไร้สกรูโชว์)",
+      minRecommendedWorkshop: "full_shop",
+      estimatedHours: Number((tierPlan.estimatedHours + 2.5).toFixed(1)),
+      overview: "โต๊ะกลางรับแขกงานช่างไม้แท้ เข้าโครงขา–คานด้วยเดือยคู่ Ø10 mm ไร้หัวสกรู และยึดท็อปด้วย Z-Clips เผื่อไม้ขยับ",
+      cutList: tierPlan.cutList,
       shoppingList,
       checklist,
     };
