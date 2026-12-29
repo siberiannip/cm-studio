@@ -3,6 +3,7 @@ import { Package, Scissors, ShoppingCart } from "lucide-react";
 import type { FurnitureItem, TierPlan } from "@cm-studio/shared";
 import { getPartCode } from "../lib/customizer";
 import { inferEdgeBanding, type EdgeBandingSummary } from "../lib/edgeBanding";
+import { ENABLE_CHECKOUT } from "../lib/featureFlags";
 import {
   calculateBudget,
   formatPartDimensions,
@@ -74,7 +75,7 @@ export function ActionableTabs({
           className="no-print inline-flex items-center justify-center gap-1.5 rounded-xl bg-wood-accent px-5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-wood-accent-dark sm:text-sm"
         >
           <Package className="h-4 w-4" aria-hidden="true" />
-          สั่งซื้อ
+          {ENABLE_CHECKOUT ? "สั่งซื้อ" : "สรุปสเปกและขอราคา"}
         </button>
       </div>
 
@@ -148,7 +149,7 @@ export function ActionableTabs({
                   <th className="px-3 py-2 font-semibold">หมวด</th>
                   <th className="px-3 py-2 font-semibold">สเปก</th>
                   <th className="px-3 py-2 text-center font-semibold">จำนวน</th>
-                  <th className="py-2 pl-3 text-right font-semibold">ราคาสุทธิ (บาท)</th>
+                  <th className="py-2 pl-3 text-right font-semibold">ราคาประมาณการ (บาท)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-wood-border/60">
@@ -179,7 +180,7 @@ export function ActionableTabs({
                     colSpan={4}
                     className="py-2.5 pr-3 text-right text-xs font-bold text-wood-text sm:text-sm"
                   >
-                    รวมค่าวัสดุและอุปกรณ์ (ยอดสุทธิ)
+                    รวมค่าวัสดุและอุปกรณ์โดยประมาณ (ยังไม่รวมค่าตัด ปิดขอบ และเตรียมชุดประกอบ)
                   </td>
                   <td className="py-2.5 pl-3 text-right text-sm font-bold text-wood-accent-dark sm:text-base">
                     {formatThb(budget.maxThb)}

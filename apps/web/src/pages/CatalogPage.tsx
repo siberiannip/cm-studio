@@ -1,13 +1,17 @@
 import { useMemo, useState } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight, Search, Sparkles } from "lucide-react";
-import type {
-  ComplexityLevel,
-  FurnitureCategory,
-  FurnitureItem,
+import {
+  DEFAULT_MATERIALS,
+  type ComplexityLevel,
+  type FurnitureCategory,
+  type FurnitureItem,
+  type MaterialOption,
 } from "@cm-studio/shared";
 import { FurnitureThumbSvg } from "../components/FurnitureThumbSvg";
+import { applyCustomization } from "../lib/customizer";
 import { computeCutLayout } from "../lib/cutLayout";
 import { summarizeEdgeBanding } from "../lib/edgeBanding";
+import { ENABLE_CHECKOUT } from "../lib/featureFlags";
 import { estimateFlatPackKitPrice } from "../lib/flatPackPricing";
 import {
   calculateBudget,
@@ -15,9 +19,11 @@ import {
   formatThb,
   getTotalCutPieces,
 } from "../lib/format";
+import { resolveStorefrontCustomization } from "../lib/urlState";
 
 interface CatalogPageProps {
   catalogItems: FurnitureItem[];
+  materials?: MaterialOption[];
   onOpenItem: (slug: string) => void;
 }
 
@@ -210,10 +216,18 @@ function CardMediaSlider({ item }: { item: FurnitureItem }) {
 
 export function CatalogPage({
   catalogItems,
+  materials = DEFAULT_MATERIALS,
   onOpenItem,
 }: CatalogPageProps) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<"all" | FurnitureCategory>("all");
+
+  const visibleCategories = useMemo(() => {
+    const present = new Set(catalogItems.map((i) => i.category));
+    return CATEGORY_OPTIONS.filter(
+      (opt) => opt.value === "all" || present.has(opt.value)
+    );
+  }, [catalogItems]);
 
   const filteredCatalog = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -227,15 +241,23 @@ export function CatalogPage({
   }, [catalogItems, query, category]);
 
   function renderCard(item: FurnitureItem) {
-    const beginnerBudget = calculateBudget(item.tiers.beginner.shoppingList);
-    const cutLayout = computeCutLayout(item.tiers.beginner.cutList);
-    const edgeSummary = summarizeEdgeBanding(item.tiers.beginner.cutList, item.slug);
+    const defaultCustom = resolveStorefrontCustomization(item, materials);
+    const customized = applyCustomization(
+      item,
+      item.tiers.beginner,
+      defaultCustom,
+      materials,
+      []
+    );
+    const beginnerBudget = calculateBudget(customized.tierPlan.shoppingList);
+    const cutLayout = computeCutLayout(customized.tierPlan.cutList);
+    const edgeSummary = summarizeEdgeBanding(customized.tierPlan.cutList, item.slug);
     const kitPrice = estimateFlatPackKitPrice({
       materialMinThb: beginnerBudget.minThb,
       materialMaxThb: beginnerBudget.maxThb,
       totalSheets: cutLayout.totalSheets,
       totalEdgeMeters: edgeSummary.totalMeters,
-      totalPieces: getTotalCutPieces(item.tiers.beginner.cutList),
+      totalPieces: getTotalCutPieces(customized.tierPlan.cutList),
     });
 
     return (
@@ -277,7 +299,7 @@ export function CatalogPage({
           onClick={() => onOpenItem(item.slug)}
           className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-wood-accent px-3 py-2 text-sm font-semibold text-white transition hover:bg-wood-accent-dark"
         >
-          ดูรายละเอียดและสั่งซื้อ
+          {ENABLE_CHECKOUT ? "ดูรายละเอียดและสั่งซื้อ" : "ดูรายละเอียดและขอราคา"}
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </button>
       </article>
@@ -332,23 +354,25 @@ export function CatalogPage({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-wood-border/80 bg-wood-bg/60 p-2.5">
-            {CATEGORY_OPTIONS.map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                onClick={() => setCategory(opt.value)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                  category === opt.value
-                    ? "bg-wood-accent text-white shadow-xs"
-                    : "bg-wood-surface text-wood-text hover:bg-wood-soft"
-                }`}
-              >
-                <CategoryIcon category={opt.value} />
-                <span>{opt.label}</span>
-              </button>
-            ))}
-          </div>
+          {visibleCategories.length > 2 && (
+            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-wood-border/80 bg-wood-bg/60 p-2.5">
+              {visibleCategories.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setCategory(opt.value)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                    category === opt.value
+                      ? "bg-wood-accent text-white shadow-xs"
+                      : "bg-wood-surface text-wood-text hover:bg-wood-soft"
+                  }`}
+                >
+                  <CategoryIcon category={opt.value} />
+                  <span>{opt.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Product Grid Body */}
@@ -358,7 +382,11 @@ export function CatalogPage({
               ไม่พบแบบเฟอร์นิเจอร์ที่ตรงกับเงื่อนไข ลองเปลี่ยนคำค้นหรือหมวดหมู่
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div
+              className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${
+                filteredCatalog.length > 2 ? "lg:grid-cols-3" : ""
+              }`}
+            >
               {filteredCatalog.map((item) => renderCard(item))}
             </div>
           )}

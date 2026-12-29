@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_MATERIALS } from "@cm-studio/shared";
-import { CATALOG_ITEMS } from "../src/data";
+import { CATALOG_ITEMS, HERO_CATALOG_ITEMS } from "../src/data";
 import { applyCustomization, resolveDefaultMaterialId } from "../src/lib/customizer";
 import { computeCutLayout } from "../src/lib/cutLayout";
 import { inferEdgeBanding, summarizeEdgeBanding } from "../src/lib/edgeBanding";
@@ -19,8 +19,10 @@ import {
   buildFurnitureHash,
   buildManualHash,
   buildOrderHash,
+  buildPackingHash,
   parseFurnitureHash,
   resolveInitialCustomization,
+  resolveStorefrontCustomization,
 } from "../src/lib/urlState";
 
 describe("URL state deep-linking", () => {
@@ -131,6 +133,31 @@ describe("URL state deep-linking", () => {
       expect(parsed.query.loadDuty).toBe("heavy");
     }
   });
+
+  it("preserves default wood material when manual QR omits mat= param", () => {
+    for (const item of CATALOG_ITEMS) {
+      const defaults = resolveStorefrontCustomization(item, DEFAULT_MATERIALS);
+      const manualHash = buildManualHash(
+        item.slug,
+        defaults,
+        defaults,
+        DEFAULT_MATERIALS
+      );
+      expect(manualHash).toBe(`/manual/${item.slug}`);
+
+      const parsed = parseFurnitureHash(`#${manualHash}`);
+      expect(parsed.kind).toBe("manual");
+      if (parsed.kind === "manual") {
+        const resolved = resolveStorefrontCustomization(
+          item,
+          DEFAULT_MATERIALS,
+          parsed.query
+        );
+        expect(resolved.materialId).toBe(resolveDefaultMaterialId(item, DEFAULT_MATERIALS));
+        expect(resolved.materialId).not.toBeNull();
+      }
+    }
+  });
 });
 
 describe("PVC edge banding inference", () => {
@@ -230,13 +257,29 @@ describe("Flat-pack kit pricing and order message", () => {
     });
     expect(msg).toContain("cm");
     expect(msg).toContain("122×244 cm");
-    expect(msg).toContain("ราคาสุทธิ:");
+    expect(msg).toContain("ราคาประเมินเบื้องต้น:");
     expect(msg).toContain("สมชาย ใจดี");
     expect(msg).toContain("somchai@example.com");
     expect(msg).toContain("123 ถนนสุขุมวิท กรุงเทพฯ");
     expect(msg).toContain("โอนชำระผ่านธนาคาร / พร้อมเพย์");
     expect(msg).not.toContain("#/manual/");
+    expect(msg).not.toContain("#/packing/");
     expect(msg).not.toMatch(/ikea|shopee|apple|tylko|opendesk|lalamove/i);
+
+    const confirmedOrderMsg = buildFlatPackOrderMessage({
+      item: dkCustom.item,
+      selectedMaterial: dkCustom.selectedMaterial,
+      loadDuty: "normal",
+      joineryMode: "standard",
+      totalSheets: dkLayout.totalSheets,
+      totalPieces: getTotalCutPieces(dkCustom.tierPlan.cutList),
+      totalEdgeMeters: dkEdge.totalMeters,
+      pricing: dkPrice,
+      pricingMode: "order",
+    });
+    expect(confirmedOrderMsg).toContain("คำสั่งซื้อเฟอร์นิเจอร์พร้อมประกอบ");
+    expect(confirmedOrderMsg).toContain("ยอดชำระสุทธิ:");
+    expect(confirmedOrderMsg).not.toContain("รอโรงไม้ยืนยันราคาตัดจริงก่อนโอน");
   });
 });
 
@@ -260,6 +303,16 @@ describe("Excel BOQ PVC edge banding column", () => {
   });
 });
 
+describe("Phase 0 Hero catalog focus", () => {
+  it("exposes the 2 Phase 0 Hero products while preserving all 8 items in CATALOG_ITEMS", () => {
+    expect(CATALOG_ITEMS).toHaveLength(8);
+    expect(HERO_CATALOG_ITEMS.map((i) => i.slug)).toEqual([
+      "shoe-storage-bench",
+      "open-cabinet-40x30x54",
+    ]);
+  });
+});
+
 describe("Default wood material resolution", () => {
   it("resolves sample-cabinet to plywood_rubber_15 and other models to rubberwood_18", () => {
     for (const item of CATALOG_ITEMS) {
@@ -273,14 +326,15 @@ describe("Default wood material resolution", () => {
   });
 });
 
-describe("Order and checkout routes", () => {
-  it("builds and parses #/order and #/checkout hashes", () => {
+describe("Order, checkout, and owner packing routes", () => {
+  it("builds and parses #/order, #/checkout, and unlisted #/packing hashes", () => {
     const desk = CATALOG_ITEMS.find((i) => i.slug === "desk-with-drawer")!;
     const defaults = resolveInitialCustomization(desk, DEFAULT_MATERIALS);
     const custom = { ...defaults, widthMm: 1400, materialId: "mat-hmr-green-18" };
 
     const orderHash = buildOrderHash(desk.slug, custom, defaults, DEFAULT_MATERIALS);
     const checkoutHash = buildCheckoutHash(desk.slug, custom, defaults, DEFAULT_MATERIALS);
+    const packingHash = buildPackingHash(desk.slug, custom, defaults, DEFAULT_MATERIALS);
 
     const parsedOrder = parseFurnitureHash(`#${orderHash}`);
     expect(parsedOrder.kind).toBe("order");
@@ -294,6 +348,14 @@ describe("Order and checkout routes", () => {
     expect(parsedCheckout.kind).toBe("checkout");
     if (parsedCheckout.kind === "checkout") {
       expect(parsedCheckout.slug).toBe("desk-with-drawer");
+    }
+
+    const parsedPacking = parseFurnitureHash(`#${packingHash}`);
+    expect(parsedPacking.kind).toBe("packing");
+    if (parsedPacking.kind === "packing") {
+      expect(parsedPacking.slug).toBe("desk-with-drawer");
+      expect(parsedPacking.query.widthMm).toBe(1400);
+      expect(parsedPacking.query.materialKey).toBe("hmr_green_18");
     }
   });
 });

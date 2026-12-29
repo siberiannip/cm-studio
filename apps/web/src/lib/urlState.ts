@@ -28,6 +28,7 @@ export type ParsedHashRoute =
   | { kind: "detail"; slug: string; query: FurnitureQueryParams }
   | { kind: "order"; slug: string; query: FurnitureQueryParams }
   | { kind: "checkout"; slug: string; query: FurnitureQueryParams }
+  | { kind: "packing"; slug: string; query: FurnitureQueryParams }
   | { kind: "manual"; slug: string; query: FurnitureQueryParams };
 
 function parsePositiveInt(raw: string | null): number | undefined {
@@ -44,12 +45,19 @@ function clamp(val: number, min: number, max: number): number {
 
 export function parseFurnitureHash(hash: string): ParsedHashRoute {
   const cleaned = hash.replace(/^#/, "");
-  const match = cleaned.match(/^\/?(furniture|order|checkout|manual)\/([^/?#]+)(?:\?(.*))?$/);
+  const match = cleaned.match(
+    /^\/?(furniture|order|checkout|packing|manual)\/([^/?#]+)(?:\?(.*))?$/
+  );
   if (!match) {
     return { kind: "catalog" };
   }
 
-  const routeKind = match[1] as "furniture" | "order" | "checkout" | "manual";
+  const routeKind = match[1] as
+    | "furniture"
+    | "order"
+    | "checkout"
+    | "packing"
+    | "manual";
   let slug = match[2];
   try {
     slug = decodeURIComponent(match[2]);
@@ -217,6 +225,17 @@ export function buildCheckoutHash(
   materials: MaterialOption[]
 ): string {
   const base = `/checkout/${encodeURIComponent(slug)}`;
+  const qs = buildCompactParams(state, defaults, materials);
+  return qs ? `${base}?${qs}` : base;
+}
+
+export function buildPackingHash(
+  slug: string,
+  state: CustomizationState,
+  defaults: CustomizationState,
+  materials: MaterialOption[]
+): string {
+  const base = `/packing/${encodeURIComponent(slug)}`;
   const qs = buildCompactParams(state, defaults, materials);
   return qs ? `${base}?${qs}` : base;
 }

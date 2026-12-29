@@ -114,18 +114,22 @@ Catalog เรียงลำดับจากง่าย → ยาก (`low 
 - **Flat-Pack Kit MVP & Business Positioning (`feat/restructure-flatpack-mvp`):**
   - Positioning หลัก: ทดสอบโมเดล **Zero-Machine Custom Flat-Pack Kit** (Pre-order → ส่งโรงตัดพาร์ทเนอร์ตัด/ปิดขอบ/เจาะ → แปะ QR 3D เฉพาะชิ้น); **ห้ามสร้าง DXF/Minifix/Backend ก่อนผ่าน Phase 0** (หาโรงตัดพาร์ทเนอร์ + ตัดต้นแบบจริง 1 ชิ้น) และปิดยอดทดลองจริง
   - เพิ่ม `urlState.ts` (hash deep-link `?w&d&h&mat&duty&joinery&tab` + unlisted `#/manual/<slug>` สำหรับ QR ในกล่อง), `edgeBanding.ts` (สเปกปิดขอบ PVC รายชิ้นใน UI และคอลัมน์ `ปิดขอบ PVC` ในชีต `Cut List` ของ Excel BOQ), `flatPackPricing.ts` (Floor margin 1,200 บ. + เตือนชิ้น `< 3,500 บ.`), `FlatPackOrderModal.tsx` (คัดลอกสเปกสั่งตัด + ดาวน์โหลด BOQ + lazy `qrcode` SVG ชี้ไป `#/manual/<slug>` ชั่วคราว), และรวม Workspace skill `.agents/skills/production-business-advisor/SKILL.md`
-- **Storefront Restructure & Bag → Checkout Flow (`feat/restructure-flatpack-mvp`):**
-  - หน้าร้าน (`CatalogPage.tsx`): หัวข้อ `เฟอร์นิเจอร์ไม้พร้อมประกอบ` + สไลด์การ์ดหลายมุม + ราคาประมาณการเดียว (`netPriceThb = totalMaxThb`); แยก `FurnitureThumbSvg.tsx` ใช้ร่วมกับหน้า Bag
-  - หน้าสินค้า (`DetailPage.tsx`): Header เหลือเฉพาะชื่อไทย/อังกฤษ/คำอธิบาย; **ตัด `"ตามแบบมาตรฐาน"` ออก** และตั้งไม้จริงตามแบบผ่าน `resolveDefaultMaterialId`; ปุ่ม **`แสดงตัวอย่างสินค้า`** เปิด `ProductPreviewModal.tsx` (2 มุมมอง: 3D โต้ตอบ + ภาพเทียบคนไร้ป้ายข้อความ); หน่วย `cm` อย่างเดียว และใช้ราคาสูงสุดเป็นยอดสุทธิเดียว
-  - **Multi-Page Order Flow:** กด `สั่งซื้อ` → `#/order/<slug>` (`OrderSummaryPage.tsx` สไตล์ Bag มีปุ่ม `ชำระเงิน`, `คัดลอกสเปก`, `ดาวน์โหลด BOQ (.xlsx)`, และ `QR คู่มือประกอบ 3D`) → `#/checkout/<slug>` (`CheckoutPage.tsx` กรอกชื่อ/เบอร์/อีเมล + ที่อยู่แบบ cascading `จังหวัด→อำเภอ/เขต→ตำบล/แขวง→รหัสไปรษณีย์อัตโนมัติ` ด้วย lazy `thai-address-database` + ชำระเงิน `QR พร้อมเพย์` EMVCo หรือ `เลขบัญชีธนาคาร` + แนบสลิปก่อนกด `เสร็จสิ้น`)
-  - *Pitfall:* ใช้ `thai-address-database/database/db.json` แบบ dynamic import + pure TS decoder เพื่อกันปัญหา CJS และแยกเป็น lazy chunk; ตั้งค่าบัญชีรับเงินจริงผ่าน `VITE_PROMPTPAY_ID`, `VITE_PROMPTPAY_NAME`, `VITE_BANK_NAME`, `VITE_BANK_ACCOUNT_NO`, `VITE_BANK_ACCOUNT_NAME`
+- **Storefront Restructure & Phase 0 Freeze (`feat/restructure-flatpack-mvp` PR #6 → `chore/phase0-freeze-rework`):**
+  - หน้าร้าน (`CatalogPage.tsx`): หัวข้อ `เฟอร์นิเจอร์ไม้พร้อมประกอบ` + สไลด์การ์ดหลายมุม + ราคาประมาณการเดียว (`netPriceThb = totalMaxThb`); แยก `FurnitureThumbSvg.tsx` ใช้ร่วมกับหน้าสรุปสเปก
+  - หน้าสินค้า (`DetailPage.tsx`): Header เหลือเฉพาะชื่อไทย/อังกฤษ/คำอธิบาย; **ตัด `"ตามแบบมาตรฐาน"` ออก** และตั้งไม้จริงตามแบบผ่าน `resolveDefaultMaterialId`; ปุ่ม **`แสดงตัวอย่างสินค้า`** เปิด `ProductPreviewModal.tsx` (2 มุมมอง: 3D โต้ตอบ + ภาพเทียบคนไร้ป้ายข้อความ); หน่วย `cm` อย่างเดียว
+  - **Phase 0 Freeze & Hero Focus (`featureFlags.ts`, `data/index.ts`):** Freeze หน้าชำระเงิน `#/checkout/<slug>` (`CheckoutPage.tsx`, `promptpay.ts`, `thaiAddress.ts`) ไว้หลัง `VITE_ENABLE_CHECKOUT=true` (default `false`, lazy-loaded), กันไม่ให้สร้าง QR/เลขบัญชีตัวอย่างเมื่อ `isPlaceholder === true`, และโฟกัสหน้าร้านเฉพาะ **2 Hero Products** (`shoe-storage-bench`, `open-cabinet-40x30x54` ผ่าน `HERO_CATALOG_ITEMS`; เปิดครบ 8 แบบได้ด้วย `VITE_SHOW_ALL_CATALOG=true`)
+  - **Owner vs Buyer Split:** ย้าย **`ดาวน์โหลด BOQ (.xlsx)`** และ **`QR คู่มือประกอบ 3D`** ออกจากหน้าลูกค้า (`OrderSummaryPage.tsx` เหลือเฉพาะราคาประเมินเบื้องต้น + ปุ่มคัดลอกสเปกขอใบยืนยันราคา) ไปไว้ในหน้าลับเจ้าของร้าน `#/packing/<slug>` (`PackingToolsPage.tsx`, lazy-loaded) เพื่อให้ `#/manual/<slug>` ไม่หลุดก่อนซื้อ
+  - **Phase 0–1 Production & Sheet Economics:** สั่งโรงไม้เฉพาะ **ตัด + ปิดขอบ PVC** บน **HMR เมลามีน 18mm (ล็อก 1–2 สี: ขาว/โอ๊ค ไม่ต้องทำสี)** → เจ้าของร้านเจาะรูนำเองด้วย **Edge Drilling Jig + สกรู Confirmat** (ไม่ใช้แผ่นทาบ 1:1 และยังไม่ใช้ Minifix) + ส่งตรง กทม./ปริมณฑล; ลดเศษแผ่น `122×244 cm` ด้วย Hero SKU ที่กินเกือบเต็มแผ่น + Batch สีเดียว / แปลงเศษไม้เป็นชั้นวางแถม (Zero-Waste Bonus)
+  - *Pitfall:* `AssemblyManualPage.tsx` ต้องใช้ `resolveStorefrontCustomization` (ไม่ใช่ `resolveInitialCustomization`) เพื่อไม่ให้ไม้เริ่มต้นหายเมื่อ QR ละ `mat=`; `CatalogPage` ต้องคำนวณราคาผ่าน `applyCustomization` ให้ตรงกับ `#/order`; `copyText` ต้องตรวจผลสำเร็จของ `navigator.clipboard.writeText` จริงก่อนแสดง `"คัดลอกแล้ว"`
 
 ---
 
 ## 6. Active Status & Backlog
 
-- **`feat/restructure-flatpack-mvp`:** Storefront UX เต็มรูปแบบ (`CatalogPage` → `DetailPage` ไม้จริงเริ่มต้น + `ProductPreviewModal` → `OrderSummaryPage` `#/order` → `CheckoutPage` `#/checkout` พร้อมที่อยู่ไทย cascading + PromptPay QR/โอนบัญชี + แนบสลิป → หน้าลับคู่มือ `#/manual/<slug>`)
-- **Next / Backlog:**
-  - **Phase 0 Validation:** ติดต่อโรงตัด HMR/CNC 5–10 แห่ง + ตัดต้นแบบจริง 1 ชิ้น เพื่อยืนยันต้นทุน/tolerance ก่อนทำ DXF หรือ Minifix
-  - แยกหน้า QR ออกจาก Modal สั่งซื้อเป็นหน้าลับเจ้าของร้านเมื่อเริ่มรับออเดอร์จริง
-  - แตก branch แยก (`docs/woodworking-knowledge-base`) และเปิด PR สำหรับ `README.md`, `docs/README.md`, `docs/knowledge/` (`changmaiindy` 300 คลิป + `731woodworks` 40 คลิป)
+- **Active Scope (Phase 0 Validation Only):** หน้าร้านโฟกัส **2 Hero Products** (`shoe-storage-bench`, `open-cabinet-40x30x54`) + ปรับขนาด/วัสดุ + 3D โต้ตอบ + สรุปสเปกขอใบยืนยันราคา (`#/order/<slug>`) + หน้าลับเจ้าของร้านส่งโรงไม้/สร้าง QR (`#/packing/<slug>`) + หน้าลับคู่มือประกอบ 3D (`#/manual/<slug>`) — **Freeze `CheckoutPage` ไว้จนผ่าน Phase 0**
+- **Next Code Epic (Dedicated Branch + `/plan`):** ยกเครื่อง **คู่มือประกอบ 3D (`#/manual/<slug>`)** สำหรับ 2 Hero Products ให้คนไม่เคยจับงานไม้ดูเข้าใจทันที (สไลด์ภาพประกอบทีละขั้นสไตล์ flat-pack: ป้ายชิ้นส่วน A/B/C, จำนวนสกรู/อุปกรณ์ต่อขั้น, ลูกศรทิศทางประกอบ, ลดศัพท์ช่าง)
+- **Phase 0 Field Validation & Kill Criteria (ก่อนเปิด `VITE_ENABLE_CHECKOUT=true` หรือทำ DXF/Minifix):**
+  1. ทักโรงตัด+ปิดขอบ HMR 10 แห่งใน 7 วัน — ต้องได้ ≥ 2 เจ้าที่ต้นทุนรวม (ไม้+ตัด+ปิดขอบ+Confirmat+หุ้มมุม) ≤ 2,800 บ. และเหลือกำไร ≥ 1,200 บ./ชุด แล้วอัปเดตตัวเลขจริงลง `flatPackPricing.ts`
+  2. ตัดและเจาะต้นแบบจริง `shoe-storage-bench` 1 ชิ้นด้วย Edge Jig + Confirmat — ต้องใช้เวลาเจาะ ≤ 45 นาที/ตัว, ขอบเมลามีนไม่แตก, ประกอบแน่นไม่โยก
+  3. ถ่ายรูป/คลิปของจริงทดสอบตลาด 14 วัน + ตั้งค่า `VITE_ORDER_CONTACT_URL` — ต้องปิดมัดจำได้อย่างน้อย 1–2 ออเดอร์ (หากไม่ผ่านเกณฑ์ข้อใดข้อหนึ่งให้ปรับโมเดลหรือหยุด)
+- **Separate Docs PR:** แตก branch แยก (`docs/woodworking-knowledge-base`) และเปิด PR สำหรับ `README.md`, `docs/README.md`, `docs/knowledge/` (`changmaiindy` 300 คลิป + `731woodworks` 40 คลิป)
