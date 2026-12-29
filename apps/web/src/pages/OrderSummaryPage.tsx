@@ -245,25 +245,10 @@ export function OrderSummaryPage({
       </button>
 
       {/* Centered Bag Hero */}
-      <section className="space-y-3 text-center">
+      <section className="text-center">
         <h1 className="text-2xl font-bold tracking-tight text-wood-text sm:text-3xl">
           สรุปคำสั่งซื้อของคุณ
         </h1>
-        <p className="text-lg font-semibold text-wood-accent-dark sm:text-xl">
-          ยอดรวมสุทธิ {formatThb(pricing.netPriceThb)}
-        </p>
-        <p className="text-xs text-wood-muted sm:text-sm">
-          ชิ้นไม้ตัด ปิดขอบ และเจาะรูนำครบชุด พร้อมจัดส่งแบบแพ็กแบน
-        </p>
-        <div className="pt-2">
-          <button
-            type="button"
-            onClick={() => onProceedToCheckout(checkoutHash)}
-            className="inline-flex min-w-[200px] items-center justify-center rounded-xl bg-wood-accent px-8 py-3 text-sm font-bold text-white shadow-xs transition hover:bg-wood-accent-dark"
-          >
-            ชำระเงิน
-          </button>
-        </div>
       </section>
 
       {/* Line Item (Bag Style with Hairlines) */}
