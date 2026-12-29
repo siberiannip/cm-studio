@@ -6,22 +6,14 @@ import {
   type WorkshopLevel,
 } from "@cm-studio/shared";
 import { CATALOG_ITEMS, findSeededItemBySlug } from "./data";
+import { parseFurnitureHash, type ParsedHashRoute } from "./lib/urlState";
 import { CatalogPage } from "./pages/CatalogPage";
 import { DetailPage } from "./pages/DetailPage";
 
 const WORKSHOP_STORAGE_KEY = "cm-studio:workshop-level";
 
-type Route =
-  | { kind: "catalog" }
-  | { kind: "detail"; slug: string };
-
-function parseHashRoute(): Route {
-  const hash = window.location.hash.replace(/^#/, "");
-  const detailMatch = hash.match(/^\/?furniture\/([^/?#]+)/);
-  if (detailMatch) {
-    return { kind: "detail", slug: decodeURIComponent(detailMatch[1]) };
-  }
-  return { kind: "catalog" };
+function parseHashRoute(): ParsedHashRoute {
+  return parseFurnitureHash(window.location.hash);
 }
 
 function navigate(path: string) {
@@ -46,13 +38,22 @@ function loadStoredWorkshop(): WorkshopLevel {
 }
 
 export function App() {
-  const [route, setRoute] = useState<Route>(() => parseHashRoute());
+  const [route, setRoute] = useState<ParsedHashRoute>(() => parseHashRoute());
   const [workshop, setWorkshop] = useState<WorkshopLevel>(() => loadStoredWorkshop());
 
   useEffect(() => {
     const onHashChange = () => {
-      setRoute(parseHashRoute());
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      const next = parseHashRoute();
+      setRoute((prev) => {
+        const sameView =
+          prev.kind === next.kind &&
+          (prev.kind === "catalog" ||
+            (next.kind === "detail" && prev.slug === next.slug));
+        if (!sameView) {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+        return next;
+      });
     };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
@@ -124,6 +125,7 @@ export function App() {
             materials={DEFAULT_MATERIALS}
             workshop={workshop}
             onWorkshopChange={setWorkshop}
+            initialQuery={route.query}
             onBack={() => navigate("/")}
           />
         )}

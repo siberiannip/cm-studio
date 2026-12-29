@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Calculator, CheckCircle2, Clock, Info, ShieldAlert, ShieldPlus } from "lucide-react";
+import { ArrowLeft, Calculator, CheckCircle2, Clock, Info, QrCode, ShieldAlert, ShieldPlus } from "lucide-react";
 import type {
   ChecklistStep,
   DisplayUnit,
@@ -12,8 +12,18 @@ import { CutLayoutSvg } from "../components/CutLayoutSvg";
 import { AssemblyDiagramSvg } from "../components/AssemblyDiagramSvg";
 import { ActionableTabs } from "../components/ActionableTabs";
 import { FurnitureCustomizer } from "../components/FurnitureCustomizer";
+import { FlatPackOrderModal } from "../components/FlatPackOrderModal";
 import { PhysicsCalculatorModal } from "../components/PhysicsCalculatorModal";
 import { applyCustomization, type CustomizationState } from "../lib/customizer";
+import { computeCutLayout } from "../lib/cutLayout";
+import { summarizeEdgeBanding } from "../lib/edgeBanding";
+import {
+  buildAbsoluteShareUrl,
+  buildFurnitureHash,
+  resolveInitialCustomization,
+  type DetailTabKey,
+  type FurnitureQueryParams,
+} from "../lib/urlState";
 import { evaluateWoodworkingWarnings } from "../lib/woodworkingWarnings";
 import { evaluateWorkshopCompatibility } from "../lib/workshop";
 import { calculateBudget, formatBudgetRange, formatOverallSize } from "../lib/format";
@@ -23,6 +33,7 @@ interface DetailPageProps {
   materials: MaterialOption[];
   workshop: WorkshopLevel;
   onWorkshopChange: (next: WorkshopLevel) => void;
+  initialQuery?: FurnitureQueryParams;
   onBack: () => void;
 }
 
@@ -43,6 +54,7 @@ export function DetailPage({
   materials,
   workshop,
   onWorkshopChange,
+  initialQuery,
   onBack,
 }: DetailPageProps) {
   const [unit, setUnit] = useState<DisplayUnit>(item.defaultUnit);
@@ -50,19 +62,43 @@ export function DetailPage({
   const [activeStepId, setActiveStepId] = useState<string | null>(
     item.tiers.beginner.checklist[0]?.id ?? null
   );
+  const [activeTab, setActiveTab] = useState<DetailTabKey>(
+    initialQuery?.tab ?? "cutlist"
+  );
   const [customization, setCustomization] = useState<CustomizationState>(() =>
-    makeInitialCustomization(item)
+    resolveInitialCustomization(item, materials, initialQuery)
   );
   const [physicsOpen, setPhysicsOpen] = useState(false);
+  const [orderModalOpen, setOrderModalOpen] = useState(false);
+
+  const defaultCustomization = useMemo(
+    () => makeInitialCustomization(item),
+    [item]
+  );
 
   useEffect(() => {
-    setCustomization(makeInitialCustomization(item));
+    setCustomization(resolveInitialCustomization(item, materials, initialQuery));
     setUnit(item.defaultUnit);
     setSelectedPartId(null);
     setActiveStepId(item.tiers.beginner.checklist[0]?.id ?? null);
+    setActiveTab(initialQuery?.tab ?? "cutlist");
     // Reset only when switching to a different furniture item
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item.id]);
+
+  useEffect(() => {
+    const nextHash = buildFurnitureHash(
+      item.slug,
+      customization,
+      defaultCustomization,
+      materials,
+      activeTab
+    );
+    const fullHash = `#${nextHash}`;
+    if (window.location.hash !== fullHash) {
+      window.history.replaceState(null, "", fullHash);
+    }
+  }, [item.slug, customization, defaultCustomization, materials, activeTab]);
 
   const baseTierPlan = item.tiers.beginner;
   const customized = useMemo(
@@ -73,6 +109,28 @@ export function DetailPage({
 
   const displayItem = customized.item;
   const tierPlan = customized.tierPlan;
+
+  const cutLayout = useMemo(
+    () => computeCutLayout(tierPlan.cutList),
+    [tierPlan.cutList]
+  );
+  const edgeSummary = useMemo(
+    () => summarizeEdgeBanding(tierPlan.cutList, displayItem.slug),
+    [tierPlan.cutList, displayItem.slug]
+  );
+  const assembly3dUrl = useMemo(
+    () =>
+      buildAbsoluteShareUrl(
+        buildFurnitureHash(
+          item.slug,
+          customization,
+          defaultCustomization,
+          materials,
+          "checklist"
+        )
+      ),
+    [item.slug, customization, defaultCustomization, materials]
+  );
 
   const budget = useMemo(
     () => calculateBudget(tierPlan.shoppingList),
@@ -181,6 +239,14 @@ export function DetailPage({
             <Calculator className="h-3.5 w-3.5 text-sky-700" aria-hidden="true" />
             คำนวณฟิสิกส์
           </button>
+          <button
+            type="button"
+            onClick={() => setOrderModalOpen(true)}
+            className="no-print inline-flex items-center gap-1 rounded-lg border border-wood-accent/40 bg-wood-soft px-3 py-1.5 font-semibold text-wood-accent-dark transition hover:bg-wood-accent/15"
+          >
+            <QrCode className="h-3.5 w-3.5 text-wood-accent-dark" aria-hidden="true" />
+            ลิงก์ / QR 3D
+          </button>
         </div>
       </header>
 
@@ -279,6 +345,10 @@ export function DetailPage({
         loadDuty={customized.loadDuty}
         joineryMode={customized.joineryMode}
         loadCapacity={customized.loadCapacity}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        edgeSummary={edgeSummary}
+        onOpenFlatPackOrder={() => setOrderModalOpen(true)}
       />
 
       <PhysicsCalculatorModal
@@ -290,6 +360,21 @@ export function DetailPage({
         selectedMaterial={customized.selectedMaterial}
         loadDuty={customized.loadDuty}
         loadCapacity={customized.loadCapacity}
+      />
+
+      <FlatPackOrderModal
+        open={orderModalOpen}
+        onClose={() => setOrderModalOpen(false)}
+        item={displayItem}
+        tierPlan={tierPlan}
+        unit={unit}
+        selectedMaterial={customized.selectedMaterial}
+        loadDuty={customized.loadDuty}
+        joineryMode={customized.joineryMode}
+        loadCapacity={customized.loadCapacity}
+        cutLayout={cutLayout}
+        edgeSummary={edgeSummary}
+        assembly3dUrl={assembly3dUrl}
       />
     </div>
   );

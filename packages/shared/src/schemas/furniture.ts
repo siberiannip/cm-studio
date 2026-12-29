@@ -146,6 +146,7 @@ export const cutListItemSchema = z.object({
   thicknessMm: positiveNumber,
   qty: z.number().int("must be an integer").gte(1, "must be >= 1"),
   role: partRoleSchema.optional(),
+  edgeBanding: z.string().optional(),
   notes: z.string().optional(),
 });
 

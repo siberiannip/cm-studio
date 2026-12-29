@@ -5,6 +5,7 @@ import {
   Droplets,
   FileSpreadsheet,
   ListOrdered,
+  Package,
   Ruler,
   Scissors,
   ShoppingCart,
@@ -32,6 +33,7 @@ import {
   SHOPPING_CATEGORY_LABELS,
 } from "../lib/format";
 import { getPartCode } from "../lib/customizer";
+import { inferEdgeBanding, type EdgeBandingSummary } from "../lib/edgeBanding";
 import { exportBoqExcel } from "../lib/exportBoqExcel";
 import type { LoadCapacitySummary } from "../lib/loadCapacity";
 import { getWorkshopRank } from "../lib/workshop";
@@ -53,6 +55,10 @@ interface ActionableTabsProps {
   loadDuty?: LoadDuty;
   joineryMode?: JoineryMode;
   loadCapacity?: LoadCapacitySummary;
+  activeTab?: TabKey;
+  onTabChange?: (tab: TabKey) => void;
+  edgeSummary?: EdgeBandingSummary;
+  onOpenFlatPackOrder?: () => void;
 }
 
 const OP_BADGE_LABELS: Record<DrillingOperationKind, { label: string; cls: string }> = {
@@ -86,8 +92,17 @@ export function ActionableTabs({
   loadDuty = "normal",
   joineryMode = "standard",
   loadCapacity,
+  activeTab: controlledTab,
+  onTabChange,
+  edgeSummary,
+  onOpenFlatPackOrder,
 }: ActionableTabsProps) {
-  const [activeTab, setActiveTab] = useState<TabKey>("cutlist");
+  const [internalTab, setInternalTab] = useState<TabKey>("cutlist");
+  const activeTab = controlledTab ?? internalTab;
+  const setActiveTab = (next: TabKey) => {
+    setInternalTab(next);
+    onTabChange?.(next);
+  };
   const [exportingExcel, setExportingExcel] = useState(false);
 
   const budget = useMemo(() => calculateBudget(tierPlan.shoppingList), [tierPlan.shoppingList]);
@@ -196,6 +211,17 @@ export function ActionableTabs({
             <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
             {exportingExcel ? "กำลังสร้าง Excel..." : "ส่งออก BOQ (.xlsx)"}
           </button>
+
+          {onOpenFlatPackOrder && (
+            <button
+              type="button"
+              onClick={onOpenFlatPackOrder}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-wood-accent px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-wood-accent-dark"
+            >
+              <Package className="h-3.5 w-3.5" aria-hidden="true" />
+              สั่งตัดครบชุดพร้อมประกอบ
+            </button>
+          )}
         </div>
       </div>
 
@@ -216,6 +242,7 @@ export function ActionableTabs({
                   <th className="px-3 py-2 font-semibold">วัสดุ</th>
                   <th className="px-3 py-2 font-semibold">ขนาด (ก × ย × หนา)</th>
                   <th className="px-3 py-2 text-center font-semibold">จำนวน</th>
+                  <th className="px-3 py-2 text-center font-semibold">ปิดขอบ PVC</th>
                   <th className="py-2 pl-3 font-semibold">หมายเหตุ</th>
                 </tr>
               </thead>
@@ -223,6 +250,9 @@ export function ActionableTabs({
                 {tierPlan.cutList.map((part, idx) => {
                   const active = selectedPartId === part.id;
                   const code = getPartCode(idx);
+                  const edgeSpec =
+                    edgeSummary?.byPartId[part.id] ??
+                    inferEdgeBanding(part, item.slug);
                   return (
                     <tr
                       key={part.id}
@@ -246,6 +276,9 @@ export function ActionableTabs({
                       <td className="px-3 py-2.5 text-center font-semibold text-wood-accent-dark">
                         {part.qty}
                       </td>
+                      <td className="px-3 py-2.5 text-center text-xs text-wood-muted">
+                        {edgeSpec.labelTh}
+                      </td>
                       <td className="py-2.5 pl-3 text-xs text-wood-muted">
                         {part.notes ?? "—"}
                       </td>
@@ -257,6 +290,9 @@ export function ActionableTabs({
           </div>
           <p className="no-print text-[11px] text-wood-muted">
             * คลิกแถวใดก็ได้เพื่อไฮไลต์ชิ้นนั้นบนแผนผังตัดไม้ 122×244 cm ด้านบน
+            {edgeSummary && edgeSummary.totalMeters > 0
+              ? ` · รวมความยาวปิดขอบ PVC โดยประมาณ ${edgeSummary.totalMeters.toFixed(1)} เมตร`
+              : ""}
           </p>
         </div>
       )}
