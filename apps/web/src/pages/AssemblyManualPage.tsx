@@ -15,7 +15,7 @@ import { BoardDrillingMapSvg } from "../components/BoardDrillingMapSvg";
 import { getPartCode, applyCustomization } from "../lib/customizer";
 import { formatOverallSize, PHASE_LABELS } from "../lib/format";
 import {
-  resolveInitialCustomization,
+  resolveStorefrontCustomization,
   type FurnitureQueryParams,
 } from "../lib/urlState";
 
@@ -43,10 +43,7 @@ export function AssemblyManualPage({
   initialQuery,
 }: AssemblyManualPageProps) {
   const customization = useMemo(
-    () => ({
-      ...resolveInitialCustomization(item, materials, initialQuery),
-      joineryMode: "standard" as const,
-    }),
+    () => resolveStorefrontCustomization(item, materials, initialQuery),
     [item, materials, initialQuery]
   );
 

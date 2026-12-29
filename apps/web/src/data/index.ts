@@ -19,6 +19,15 @@ export const CATALOG_ITEMS: FurnitureItem[] = [
   deskWithDrawer as FurnitureItem,
 ];
 
+export const PHASE0_HERO_SLUGS = [
+  "shoe-storage-bench",
+  "open-cabinet-40x30x54",
+] as const;
+
+export const HERO_CATALOG_ITEMS: FurnitureItem[] = PHASE0_HERO_SLUGS.map((slug) =>
+  CATALOG_ITEMS.find((item) => item.slug === slug)
+).filter((item): item is FurnitureItem => Boolean(item));
+
 export const ALL_SEEDED_ITEMS: FurnitureItem[] = CATALOG_ITEMS;
 
 export function findSeededItemBySlug(slug: string): FurnitureItem | undefined {

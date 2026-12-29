@@ -1,13 +1,20 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Hammer, Home } from "lucide-react";
 import { DEFAULT_MATERIALS, type FurnitureItem } from "@cm-studio/shared";
-import { CATALOG_ITEMS, findSeededItemBySlug } from "./data";
+import { CATALOG_ITEMS, findSeededItemBySlug, HERO_CATALOG_ITEMS } from "./data";
+import { ENABLE_CHECKOUT, SHOW_ALL_CATALOG } from "./lib/featureFlags";
 import { parseFurnitureHash, type ParsedHashRoute } from "./lib/urlState";
 import { AssemblyManualPage } from "./pages/AssemblyManualPage";
 import { CatalogPage } from "./pages/CatalogPage";
-import { CheckoutPage } from "./pages/CheckoutPage";
 import { DetailPage } from "./pages/DetailPage";
 import { OrderSummaryPage } from "./pages/OrderSummaryPage";
+
+const CheckoutPage = lazy(() =>
+  import("./pages/CheckoutPage").then((m) => ({ default: m.CheckoutPage }))
+);
+const PackingToolsPage = lazy(() =>
+  import("./pages/PackingToolsPage").then((m) => ({ default: m.PackingToolsPage }))
+);
 
 function parseHashRoute(): ParsedHashRoute {
   return parseFurnitureHash(window.location.hash);
@@ -44,13 +51,15 @@ export function App() {
   }, [route]);
 
   const isManual = route.kind === "manual";
+  const isPacking = route.kind === "packing";
+  const isUnlistedTool = isManual || isPacking;
 
   return (
     <div className="min-h-screen bg-wood-bg text-wood-text">
       {/* Top Bar */}
       <header className="no-print sticky top-0 z-20 border-b border-wood-border bg-wood-surface/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-          {isManual ? (
+          {isUnlistedTool ? (
             <div className="flex items-center gap-2 text-left">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-wood-accent text-white">
                 <Hammer className="h-4.5 w-4.5" aria-hidden="true" />
@@ -58,7 +67,7 @@ export function App() {
               <span className="leading-tight">
                 <span className="block text-sm font-bold text-wood-text">CM Studio</span>
                 <span className="block text-[11px] text-wood-muted">
-                  คู่มือประกอบสำหรับลูกค้า
+                  {isManual ? "คู่มือประกอบสำหรับลูกค้า" : "เครื่องมือเจ้าของร้าน (BOQ & QR)"}
                 </span>
               </span>
             </div>
@@ -80,7 +89,7 @@ export function App() {
             </button>
           )}
 
-          {!isManual && (
+          {!isUnlistedTool && (
             <nav className="flex items-center gap-2" aria-label="เมนูหลัก">
               <button
                 type="button"
@@ -103,7 +112,7 @@ export function App() {
       <main className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
         {route.kind === "catalog" && (
           <CatalogPage
-            catalogItems={CATALOG_ITEMS}
+            catalogItems={SHOW_ALL_CATALOG ? CATALOG_ITEMS : HERO_CATALOG_ITEMS}
             onOpenItem={(slug) => navigate(`/furniture/${encodeURIComponent(slug)}`)}
           />
         )}
@@ -118,24 +127,50 @@ export function App() {
           />
         )}
 
-        {route.kind === "order" && activeItem && (
-          <OrderSummaryPage
-            item={activeItem}
-            materials={DEFAULT_MATERIALS}
-            initialQuery={route.query}
-            onBackToDetail={(hash) => navigate(hash)}
-            onProceedToCheckout={(hash) => navigate(hash)}
-          />
+        {(route.kind === "order" || (route.kind === "checkout" && !ENABLE_CHECKOUT)) &&
+          activeItem && (
+            <OrderSummaryPage
+              item={activeItem}
+              materials={DEFAULT_MATERIALS}
+              initialQuery={route.query}
+              onBackToDetail={(hash) => navigate(hash)}
+              onProceedToCheckout={(hash) => navigate(hash)}
+            />
+          )}
+
+        {route.kind === "checkout" && ENABLE_CHECKOUT && activeItem && (
+          <Suspense
+            fallback={
+              <div className="rounded-2xl border border-wood-border bg-wood-surface p-8 text-center text-sm text-wood-muted">
+                กำลังโหลดหน้าชำระเงิน...
+              </div>
+            }
+          >
+            <CheckoutPage
+              item={activeItem}
+              materials={DEFAULT_MATERIALS}
+              initialQuery={route.query}
+              onBackToOrder={(hash) => navigate(hash)}
+              onBackToStore={() => navigate("/")}
+            />
+          </Suspense>
         )}
 
-        {route.kind === "checkout" && activeItem && (
-          <CheckoutPage
-            item={activeItem}
-            materials={DEFAULT_MATERIALS}
-            initialQuery={route.query}
-            onBackToOrder={(hash) => navigate(hash)}
-            onBackToStore={() => navigate("/")}
-          />
+        {route.kind === "packing" && activeItem && (
+          <Suspense
+            fallback={
+              <div className="rounded-2xl border border-wood-border bg-wood-surface p-8 text-center text-sm text-wood-muted">
+                กำลังโหลดเครื่องมือส่งโรงไม้และแพ็กกล่อง...
+              </div>
+            }
+          >
+            <PackingToolsPage
+              item={activeItem}
+              materials={DEFAULT_MATERIALS}
+              initialQuery={route.query}
+              onOpenManual={(hash) => navigate(hash)}
+            />
+          </Suspense>
         )}
 
         {route.kind === "manual" && activeItem && (

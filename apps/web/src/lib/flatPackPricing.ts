@@ -32,6 +32,10 @@ function roundUp50(value: number): number {
   return Math.ceil(value / 50) * 50;
 }
 
+/**
+ * Phase 0 assumption-based estimate for custom flat-pack kit pricing.
+ * Replace cut/edge/prep unit costs with actual partner woodshop quotes after Phase 0 validation.
+ */
 export function estimateFlatPackKitPrice(
   input: FlatPackPriceInput
 ): FlatPackPriceEstimate {
@@ -83,6 +87,8 @@ export interface FlatPackOrderMessageInput {
   shippingAddress?: string;
   paymentMethod?: string;
   assembly3dUrl?: string;
+  /** "quote" (default, Phase 0) labels price as preliminary estimate; "order" labels confirmed checkout amount. */
+  pricingMode?: "quote" | "order";
 }
 
 export function buildFlatPackOrderMessage(
@@ -103,15 +109,22 @@ export function buildFlatPackOrderMessage(
   const dutyLabel =
     input.loadDuty === "heavy" ? "รับน้ำหนักสูง" : "ใช้งานทั่วไป";
 
+  const isConfirmedOrder = input.pricingMode === "order";
+  const priceLine = isConfirmedOrder
+    ? `• ยอดชำระสุทธิ: ${formatThb(input.pricing.netPriceThb)} (ยังไม่รวมค่าขนส่งตามระยะจริง)`
+    : `• ราคาประเมินเบื้องต้น: ${formatThb(input.pricing.netPriceThb)} (ยังไม่รวมค่าขนส่ง · รอโรงไม้ยืนยันราคาตัดจริงก่อนโอน)`;
+
   const lines = [
-    "คำสั่งซื้อเฟอร์นิเจอร์พร้อมประกอบ (CM Studio)",
+    isConfirmedOrder
+      ? "คำสั่งซื้อเฟอร์นิเจอร์พร้อมประกอบ (CM Studio)"
+      : "ขอใบยืนยันราคาเฟอร์นิเจอร์พร้อมประกอบ (CM Studio)",
     `• แบบ: ${input.item.nameTh}`,
     `• ขนาดรวม: ${sizeLabel}`,
     `• ชนิดไม้: ${materialLabel}`,
     `• ระดับรับน้ำหนัก: ${dutyLabel}`,
     `• ปริมาณงานตัด: ${input.totalPieces} ชิ้น / ${input.totalSheets} แผ่น (122×244 cm)`,
     `• ปิดขอบ PVC รวม: ${input.totalEdgeMeters.toFixed(1)} เมตร`,
-    `• ราคาสุทธิ: ${formatThb(input.pricing.netPriceThb)} บาท (ยังไม่รวมค่าขนส่งตามระยะจริง · ยืนยันยอดจริงก่อนโอน)`,
+    priceLine,
   ];
 
   const name = input.customerName?.trim();

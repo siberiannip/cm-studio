@@ -5,6 +5,7 @@ import {
   Check,
   CheckCircle2,
   Copy,
+  ExternalLink,
   ImagePlus,
   QrCode,
 } from "lucide-react";
@@ -15,6 +16,7 @@ import {
 } from "../lib/customizer";
 import { computeCutLayout } from "../lib/cutLayout";
 import { summarizeEdgeBanding } from "../lib/edgeBanding";
+import { ORDER_CONTACT_URL } from "../lib/featureFlags";
 import {
   buildFlatPackOrderMessage,
   estimateFlatPackKitPrice,
@@ -182,6 +184,7 @@ export function CheckoutPage({
   const [promptPaySvg, setPromptPaySvg] = useState<string | null>(null);
   const [copiedBank, setCopiedBank] = useState(false);
   const [copiedOrder, setCopiedOrder] = useState(false);
+  const [copyError, setCopyError] = useState(false);
   const [slipFile, setSlipFile] = useState<File | null>(null);
   const [slipPreviewUrl, setSlipPreviewUrl] = useState<string | null>(null);
   const [completed, setCompleted] = useState(false);
@@ -199,11 +202,19 @@ export function CheckoutPage({
     subdistrict.trim().length > 0 &&
     postalCode.trim().length > 0;
   const isFormReadyForPayment = isContactValid && isAddressValid;
-  const canComplete = isFormReadyForPayment && Boolean(slipFile);
+  const isSelectedPaymentConfigured =
+    paymentMethod === "promptpay"
+      ? !DEFAULT_PROMPTPAY_CONFIG.isPlaceholder
+      : !DEFAULT_BANK_CONFIG.isPlaceholder;
+  const canComplete =
+    isFormReadyForPayment && isSelectedPaymentConfigured && Boolean(slipFile);
 
-  // Generate dynamic PromptPay QR when needed
+  // Generate dynamic PromptPay QR only when real PromptPay ID is configured
   useEffect(() => {
-    if (paymentMethod !== "promptpay") return;
+    if (paymentMethod !== "promptpay" || DEFAULT_PROMPTPAY_CONFIG.isPlaceholder) {
+      setPromptPaySvg(null);
+      return;
+    }
     let cancelled = false;
     (async () => {
       try {
@@ -303,6 +314,7 @@ export function CheckoutPage({
           customerEmail,
           shippingAddress: fullAddress,
           paymentMethod: paymentLabel,
+          pricingMode: "order",
         }),
         slipFile ? `• ไฟล์สลิป: ${slipFile.name}` : "",
       ]
@@ -328,10 +340,12 @@ export function CheckoutPage({
   );
 
   async function copyText(text: string, kind: "bank" | "order") {
+    setCopyError(false);
     try {
       await navigator.clipboard.writeText(text);
     } catch {
-      // ignore clipboard errors
+      setCopyError(true);
+      return;
     }
     if (kind === "bank") {
       setCopiedBank(true);
@@ -355,7 +369,7 @@ export function CheckoutPage({
             aria-hidden="true"
           />
           <h1 className="mt-3 text-2xl font-bold text-wood-text">
-            ส่งคำสั่งซื้อเรียบร้อยแล้ว
+            บันทึกสรุปคำสั่งซื้อแล้ว
           </h1>
           <p className="mt-1 text-sm text-wood-muted">
             เลขอ้างอิงคำสั่งซื้อ <strong className="font-mono text-wood-text">{orderRef}</strong>
@@ -369,7 +383,7 @@ export function CheckoutPage({
               <strong>ชนิดไม้:</strong>{" "}
               {customized.selectedMaterial
                 ? `${customized.selectedMaterial.nameTh} (${customized.selectedMaterial.thicknessMm} mm)`
-                : "ตามแบบมาตรฐาน"}
+                : "ไม้ยางพาราประสาน"}
             </p>
             <p>
               <strong>ยอดชำระสุทธิ:</strong>{" "}
@@ -402,8 +416,14 @@ export function CheckoutPage({
           </div>
 
           <p className="mt-4 text-xs text-wood-muted">
-            กรุณาคัดลอกรายละเอียดคำสั่งซื้อด้านล่างส่งให้ทางร้านพร้อมรูปสลิปเพื่อเริ่มผลิตกับโรงไม้
+            ข้อมูลนี้ยังไม่ถูกส่งไปยังเซิร์ฟเวอร์อัตโนมัติ — กรุณากดคัดลอกรายละเอียดด้านล่างแล้วส่งให้ทางร้านพร้อมรูปสลิปเพื่อเริ่มผลิตกับโรงไม้
           </p>
+
+          {copyError && (
+            <p className="mt-3 rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-900">
+              ไม่สามารถคัดลอกลงคลิปบอร์ดได้อัตโนมัติ กรุณาตรวจสอบสิทธิ์ของเบราว์เซอร์แล้วลองใหม่
+            </p>
+          )}
 
           <div className="mt-5 flex flex-wrap justify-center gap-3">
             <button
@@ -418,6 +438,17 @@ export function CheckoutPage({
               )}
               {copiedOrder ? "คัดลอกแล้ว" : "คัดลอกรายละเอียดคำสั่งซื้อทั้งหมด"}
             </button>
+            {ORDER_CONTACT_URL && (
+              <a
+                href={ORDER_CONTACT_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-wood-border bg-wood-surface px-5 py-2.5 text-sm font-semibold text-wood-text transition hover:bg-wood-soft"
+              >
+                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                ส่งคำสั่งซื้อให้ทางร้าน
+              </a>
+            )}
             <button
               type="button"
               onClick={onBackToStore}
@@ -682,31 +713,42 @@ export function CheckoutPage({
 
           {/* Payment Detail Box */}
           {paymentMethod === "promptpay" ? (
-            <div className="flex flex-col items-center gap-3 rounded-2xl border border-wood-border bg-wood-bg/50 p-5 text-center">
-              <div className="flex h-[226px] w-[226px] items-center justify-center rounded-2xl border border-wood-border bg-white p-2 shadow-xs">
-                {promptPayDataUri ? (
-                  <img
-                    src={promptPayDataUri}
-                    alt="QR พร้อมเพย์สำหรับชำระเงิน"
-                    width={210}
-                    height={210}
-                    className="h-[210px] w-[210px]"
-                  />
-                ) : (
-                  <p className="text-xs text-wood-muted">กำลังสร้าง QR พร้อมเพย์...</p>
-                )}
-              </div>
-              <div className="space-y-0.5 text-xs text-wood-text">
-                <p className="font-bold">{DEFAULT_PROMPTPAY_CONFIG.accountName}</p>
-                <p className="text-base font-bold text-wood-accent-dark">
-                  {formatThb(pricing.netPriceThb)}
+            DEFAULT_PROMPTPAY_CONFIG.isPlaceholder ? (
+              <div className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-center text-xs text-amber-950">
+                <p className="font-bold">ยังไม่เปิดรับชำระผ่าน QR พร้อมเพย์</p>
+                <p className="mt-1 text-amber-900">
+                  กรุณาตั้งค่าเบอร์หรือเลขพร้อมเพย์จริงผ่าน <code>VITE_PROMPTPAY_ID</code> ก่อนเปิดใช้งาน
                 </p>
-                {DEFAULT_PROMPTPAY_CONFIG.isPlaceholder && (
-                  <p className="pt-1 text-[11px] text-amber-800">
-                    * ข้อมูลตัวอย่าง — ตั้งค่าเบอร์/เลขพร้อมเพย์จริงได้ผ่าน VITE_PROMPTPAY_ID
-                  </p>
-                )}
               </div>
+            ) : (
+              <div className="flex flex-col items-center gap-3 rounded-2xl border border-wood-border bg-wood-bg/50 p-5 text-center">
+                <div className="flex h-[226px] w-[226px] items-center justify-center rounded-2xl border border-wood-border bg-white p-2 shadow-xs">
+                  {promptPayDataUri ? (
+                    <img
+                      src={promptPayDataUri}
+                      alt="QR พร้อมเพย์สำหรับชำระเงิน"
+                      width={210}
+                      height={210}
+                      className="h-[210px] w-[210px]"
+                    />
+                  ) : (
+                    <p className="text-xs text-wood-muted">กำลังสร้าง QR พร้อมเพย์...</p>
+                  )}
+                </div>
+                <div className="space-y-0.5 text-xs text-wood-text">
+                  <p className="font-bold">{DEFAULT_PROMPTPAY_CONFIG.accountName}</p>
+                  <p className="text-base font-bold text-wood-accent-dark">
+                    {formatThb(pricing.netPriceThb)}
+                  </p>
+                </div>
+              </div>
+            )
+          ) : DEFAULT_BANK_CONFIG.isPlaceholder ? (
+            <div className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-center text-xs text-amber-950">
+              <p className="font-bold">ยังไม่เปิดรับโอนผ่านบัญชีธนาคาร</p>
+              <p className="mt-1 text-amber-900">
+                กรุณาตั้งค่าเลขบัญชีจริงผ่าน <code>VITE_BANK_ACCOUNT_NO</code> ก่อนเปิดใช้งาน
+              </p>
             </div>
           ) : (
             <div className="space-y-3 rounded-2xl border border-wood-border bg-wood-bg/50 p-5">
@@ -740,9 +782,9 @@ export function CheckoutPage({
                   {copiedBank ? "คัดลอกแล้ว" : "คัดลอกเลขบัญชี"}
                 </button>
               </div>
-              {DEFAULT_BANK_CONFIG.isPlaceholder && (
-                <p className="text-[11px] text-amber-800">
-                  * ข้อมูลตัวอย่าง — ตั้งค่าบัญชีธนาคารจริงได้ผ่าน VITE_BANK_ACCOUNT_NO
+              {copyError && (
+                <p className="text-xs text-rose-800">
+                  ไม่สามารถคัดลอกเลขบัญชีได้อัตโนมัติ กรุณาคัดลอกจากหน้าจอโดยตรง
                 </p>
               )}
             </div>
