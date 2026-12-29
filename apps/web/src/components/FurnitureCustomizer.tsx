@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, Hammer, Info, RotateCcw, Ruler, ShieldPlus, SlidersHorizontal, Trees, Calculator } from "lucide-react";
-import type { DisplayUnit, JoineryMode, LoadDuty, MaterialOption } from "@cm-studio/shared";
+import { AlertTriangle, Eye, Info, RotateCcw, Ruler, ShieldPlus, SlidersHorizontal, Trees } from "lucide-react";
+import type { DisplayUnit, LoadDuty, MaterialOption } from "@cm-studio/shared";
 import type { CustomizationState, EffectiveSizeBounds } from "../lib/customizer";
 import type { LoadCapacitySummary } from "../lib/loadCapacity";
 import type { WoodworkingWarning } from "../lib/woodworkingWarnings";
@@ -16,7 +16,7 @@ interface FurnitureCustomizerProps {
   isCustomized: boolean;
   onChange: (next: CustomizationState) => void;
   onReset: () => void;
-  onOpenPhysics?: () => void;
+  onOpenPreview?: () => void;
 }
 
 function fromDisplayVal(raw: number, unit: DisplayUnit): number {
@@ -33,7 +33,7 @@ export function FurnitureCustomizer({
   isCustomized,
   onChange,
   onReset,
-  onOpenPhysics,
+  onOpenPreview,
 }: FurnitureCustomizerProps) {
   const [drafts, setDrafts] = useState({
     widthMm: formatUnitValue(value.widthMm, unit),
@@ -93,7 +93,7 @@ export function FurnitureCustomizer({
             ปรับขนาดและวัสดุ
           </h2>
           <p className="text-xs text-wood-muted">
-            กรอกขนาดและเลือกประเภทไม้ ระบบจะอัปเดตแบบ 2D, 3D, รายการตัดไม้ แผนผังตัดแผ่น และ BOQ ให้อัตโนมัติ
+            ปรับขนาดและประเภทไม้ได้ตามต้องการ ชิ้นไม้ตัด ปิดขอบ และเจาะนำมาให้ครบ พร้อมประกอบด้วยไขควง ตลับเมตร และกาวงานไม้ (ไม่บังคับ)
           </p>
         </div>
 
@@ -163,22 +163,6 @@ export function FurnitureCustomizer({
             ประเภทไม้
           </p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            <button
-              type="button"
-              onClick={() => onChange({ ...value, materialId: null })}
-              aria-pressed={value.materialId === null}
-              className={`rounded-xl border px-3 py-2.5 text-left transition ${
-                value.materialId === null
-                  ? "border-wood-accent bg-wood-soft/80 ring-1 ring-wood-accent/40"
-                  : "border-wood-border bg-wood-bg/50 hover:border-wood-accent/50"
-              }`}
-            >
-              <p className="text-xs font-bold text-wood-text">ตามแบบมาตรฐาน</p>
-              <p className="mt-0.5 text-[11px] text-wood-muted">
-                ใช้วัสดุและราคาตั้งต้นของแบบ
-              </p>
-            </button>
-
             {materials.map((mat) => {
               const active = value.materialId === mat.id;
               return (
@@ -216,61 +200,6 @@ export function FurnitureCustomizer({
           </div>
         </div>
 
-        {/* Joinery Mode Option (standard / craft) */}
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="flex items-center gap-1.5 text-xs font-bold text-wood-text">
-              <Hammer className="h-3.5 w-3.5 text-wood-accent" aria-hidden="true" />
-              รูปแบบการเข้าไม้
-            </p>
-            <span className="text-[11px] text-wood-muted">
-              เลือกเปลี่ยนเป็นโหมดประณีตเพื่อซ่อนสกรูด้วยเดือยไม้และเซาะร่อง
-            </span>
-          </div>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {(["standard", "craft"] as JoineryMode[]).map((mode) => {
-              const currentMode: JoineryMode = value.joineryMode ?? "standard";
-              const active = currentMode === mode;
-              const isCraft = mode === "craft";
-              return (
-                <button
-                  key={mode}
-                  type="button"
-                  onClick={() => onChange({ ...value, joineryMode: mode })}
-                  aria-pressed={active}
-                  className={`rounded-xl border px-3.5 py-3 text-left transition ${
-                    active
-                      ? isCraft
-                        ? "border-emerald-700 bg-emerald-50/90 ring-1 ring-emerald-600/40"
-                        : "border-wood-accent bg-wood-soft/80 ring-1 ring-wood-accent/40"
-                      : "border-wood-border bg-wood-bg/50 hover:border-wood-accent/50"
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-wood-text">
-                      {isCraft ? "ประณีต (เดือยไม้ / เซาะร่อง)" : "มาตรฐาน (สกรู / กาว)"}
-                    </span>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                        isCraft
-                          ? "bg-emerald-700 text-white"
-                          : "bg-wood-surface text-wood-accent-dark"
-                      }`}
-                    >
-                      {isCraft ? "ไร้สกรูโชว์" : "มือใหม่"}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-[11px] leading-snug text-wood-muted">
-                    {isCraft
-                      ? "เข้าเดือยไม้กลม + เซาะร่อง Dado/Rabbet + Z-Clips พร้อมผังเจาะอ้างอิง 2 ขอบทุกแผ่น"
-                      : "ใช้กาวไม้และสกรูเจาะผ่าน/เจาะนำ ประกอบเร็วด้วยสว่านพื้นฐาน"}
-                  </p>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
         {/* Load Duty Option (normal / heavy) */}
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -278,21 +207,9 @@ export function FurnitureCustomizer({
               <ShieldPlus className="h-3.5 w-3.5 text-wood-accent" aria-hidden="true" />
               ระดับการรับน้ำหนัก
             </p>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-medium text-wood-muted">
-                {loadCapacity.breakdownTh}
-              </span>
-              {onOpenPhysics && (
-                <button
-                  type="button"
-                  onClick={onOpenPhysics}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-sky-300 bg-sky-50 px-2.5 py-1 text-[11px] font-semibold text-sky-900 transition hover:bg-sky-100"
-                >
-                  <Calculator className="h-3.5 w-3.5 text-sky-700" aria-hidden="true" />
-                  คำนวณฟิสิกส์โครงสร้าง
-                </button>
-              )}
-            </div>
+            <span className="text-[11px] font-medium text-wood-muted">
+              {loadCapacity.breakdownTh}
+            </span>
           </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {(["normal", "heavy"] as LoadDuty[]).map((duty) => {
@@ -368,6 +285,19 @@ export function FurnitureCustomizer({
                 </div>
               );
             })}
+          </div>
+        )}
+
+        {onOpenPreview && (
+          <div className="border-t border-wood-border/70 pt-4">
+            <button
+              type="button"
+              onClick={onOpenPreview}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-wood-border bg-wood-bg px-4 py-2.5 text-sm font-semibold text-wood-text transition hover:border-wood-accent/60 hover:bg-wood-soft sm:w-auto"
+            >
+              <Eye className="h-4 w-4 text-wood-accent-dark" aria-hidden="true" />
+              แสดงตัวอย่างสินค้า
+            </button>
           </div>
         )}
       </div>

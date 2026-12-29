@@ -11,6 +11,7 @@ import type {
   TierPlan,
 } from "@cm-studio/shared";
 import { getPartCode } from "./customizer";
+import { inferEdgeBanding, summarizeEdgeBanding } from "./edgeBanding";
 import type { LoadCapacitySummary } from "./loadCapacity";
 import {
   calculateBudget,
@@ -190,6 +191,8 @@ export function buildBoqWorkbookData(
     ],
   ];
 
+  const edgeSummary = summarizeEdgeBanding(tierPlan.cutList, item.slug);
+
   const cutListRows: Row[] = [
     [
       {
@@ -210,6 +213,7 @@ export function buildBoqWorkbookData(
       { value: `ยาว (${unit})`, ...headerStyle, align: "center" },
       { value: "หนา (mm)", ...headerStyle, align: "center" },
       { value: "จำนวน", ...headerStyle, align: "center" },
+      { value: "ปิดขอบ PVC", ...headerStyle, align: "center" },
       { value: "หมายเหตุ", ...headerStyle, align: "left" },
     ],
     ...tierPlan.cutList.map((part, idx): Row => [
@@ -226,8 +230,31 @@ export function buildBoqWorkbookData(
       { type: Number, value: toDisplayDim(part.lengthMm, unit), align: "center", alignVertical: "center" },
       { type: Number, value: part.thicknessMm, align: "center", alignVertical: "center" },
       { type: Number, value: part.qty, align: "center", alignVertical: "center" },
+      {
+        type: String,
+        value: inferEdgeBanding(part, item.slug).labelTh,
+        wrap: true,
+        align: "center",
+        alignVertical: "center",
+      },
       { type: String, value: part.notes ?? "", wrap: true, alignVertical: "center" },
     ]),
+    ...(edgeSummary.totalMeters > 0
+      ? [
+          [],
+          [
+            {
+              type: String,
+              value: `รวมความยาวปิดขอบ PVC โดยประมาณ: ${edgeSummary.totalMeters.toFixed(1)} เมตร`,
+              fontFamily: EXCEL_FONT_FAMILY,
+              fontSize: EXCEL_FONT_SIZE,
+              fontWeight: "bold" as const,
+              alignVertical: "center" as const,
+              height: 24,
+            },
+          ],
+        ]
+      : []),
   ];
 
   const drillingDataRows: Row[] = [];
@@ -321,6 +348,7 @@ export function buildBoqWorkbookData(
         { width: 14 },
         { width: 13 },
         { width: 10 },
+        { width: 26 },
         { width: 42 },
       ],
     },

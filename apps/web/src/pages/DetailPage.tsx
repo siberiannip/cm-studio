@@ -1,37 +1,40 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Calculator, CheckCircle2, Clock, Info, ShieldAlert, ShieldPlus } from "lucide-react";
-import type {
-  ChecklistStep,
-  DisplayUnit,
-  FurnitureItem,
-  MaterialOption,
-  WorkshopLevel,
-} from "@cm-studio/shared";
-import { WorkshopFilter } from "../components/WorkshopFilter";
-import { CutLayoutSvg } from "../components/CutLayoutSvg";
-import { AssemblyDiagramSvg } from "../components/AssemblyDiagramSvg";
+import { ArrowLeft } from "lucide-react";
+import type { FurnitureItem, MaterialOption } from "@cm-studio/shared";
 import { ActionableTabs } from "../components/ActionableTabs";
 import { FurnitureCustomizer } from "../components/FurnitureCustomizer";
-import { PhysicsCalculatorModal } from "../components/PhysicsCalculatorModal";
-import { applyCustomization, type CustomizationState } from "../lib/customizer";
+import { ProductPreviewModal } from "../components/ProductPreviewModal";
+import {
+  applyCustomization,
+  resolveDefaultMaterialId,
+  type CustomizationState,
+} from "../lib/customizer";
+import { summarizeEdgeBanding } from "../lib/edgeBanding";
+import {
+  buildFurnitureHash,
+  buildOrderHash,
+  resolveStorefrontCustomization,
+  type FurnitureQueryParams,
+} from "../lib/urlState";
 import { evaluateWoodworkingWarnings } from "../lib/woodworkingWarnings";
-import { evaluateWorkshopCompatibility } from "../lib/workshop";
-import { calculateBudget, formatBudgetRange, formatOverallSize } from "../lib/format";
 
 interface DetailPageProps {
   item: FurnitureItem;
   materials: MaterialOption[];
-  workshop: WorkshopLevel;
-  onWorkshopChange: (next: WorkshopLevel) => void;
+  initialQuery?: FurnitureQueryParams;
   onBack: () => void;
+  onProceedToOrder: (orderHash: string) => void;
 }
 
-function makeInitialCustomization(item: FurnitureItem): CustomizationState {
+function makeDefaultCustomization(
+  item: FurnitureItem,
+  materials: MaterialOption[]
+): CustomizationState {
   return {
     widthMm: item.overallSizeMm.widthMm,
     depthMm: item.overallSizeMm.depthMm,
     heightMm: item.overallSizeMm.heightMm,
-    materialId: item.defaultMaterialId ?? null,
+    materialId: resolveDefaultMaterialId(item, materials) || null,
     finishId: item.defaultFinishId ?? null,
     loadDuty: "normal",
     joineryMode: "standard",
@@ -41,46 +44,58 @@ function makeInitialCustomization(item: FurnitureItem): CustomizationState {
 export function DetailPage({
   item,
   materials,
-  workshop,
-  onWorkshopChange,
+  initialQuery,
   onBack,
+  onProceedToOrder,
 }: DetailPageProps) {
-  const [unit, setUnit] = useState<DisplayUnit>(item.defaultUnit);
-  const [selectedPartId, setSelectedPartId] = useState<string | null>(null);
-  const [activeStepId, setActiveStepId] = useState<string | null>(
-    item.tiers.beginner.checklist[0]?.id ?? null
+  const defaultCustomization = useMemo(
+    () => makeDefaultCustomization(item, materials),
+    [item, materials]
   );
+
   const [customization, setCustomization] = useState<CustomizationState>(() =>
-    makeInitialCustomization(item)
+    resolveStorefrontCustomization(item, materials, initialQuery)
   );
-  const [physicsOpen, setPhysicsOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   useEffect(() => {
-    setCustomization(makeInitialCustomization(item));
-    setUnit(item.defaultUnit);
-    setSelectedPartId(null);
-    setActiveStepId(item.tiers.beginner.checklist[0]?.id ?? null);
+    setCustomization(resolveStorefrontCustomization(item, materials, initialQuery));
+    setPreviewOpen(false);
     // Reset only when switching to a different furniture item
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item.id]);
 
-  const baseTierPlan = item.tiers.beginner;
+  useEffect(() => {
+    const nextHash = buildFurnitureHash(
+      item.slug,
+      { ...customization, joineryMode: "standard" },
+      defaultCustomization,
+      materials
+    );
+    const fullHash = `#${nextHash}`;
+    if (window.location.hash !== fullHash) {
+      window.history.replaceState(null, "", fullHash);
+    }
+  }, [item.slug, customization, defaultCustomization, materials]);
+
   const customized = useMemo(
     () =>
-      applyCustomization(item, baseTierPlan, customization, materials, []),
-    [item, baseTierPlan, customization, materials]
+      applyCustomization(
+        item,
+        item.tiers.beginner,
+        { ...customization, joineryMode: "standard" },
+        materials,
+        []
+      ),
+    [item, customization, materials]
   );
 
   const displayItem = customized.item;
   const tierPlan = customized.tierPlan;
 
-  const budget = useMemo(
-    () => calculateBudget(tierPlan.shoppingList),
-    [tierPlan.shoppingList]
-  );
-  const compatibility = useMemo(
-    () => evaluateWorkshopCompatibility(tierPlan, workshop),
-    [tierPlan, workshop]
+  const edgeSummary = useMemo(
+    () => summarizeEdgeBanding(tierPlan.cutList, displayItem.slug),
+    [tierPlan.cutList, displayItem.slug]
   );
   const warnings = useMemo(
     () =>
@@ -88,208 +103,88 @@ export function DetailPage({
         displayItem,
         displayItem.overallSizeMm,
         customized.selectedMaterial,
-        customized.joineryMode,
+        "standard",
         customized.loadDuty
       ),
-    [displayItem, customized.selectedMaterial, customized.joineryMode, customized.loadDuty]
+    [displayItem, customized.selectedMaterial, customized.loadDuty]
   );
 
-  const activeStep: ChecklistStep | undefined =
-    tierPlan.checklist.find((s) => s.id === activeStepId) ?? tierPlan.checklist[0];
+  const hasUserChanges =
+    customization.widthMm !== defaultCustomization.widthMm ||
+    customization.depthMm !== defaultCustomization.depthMm ||
+    customization.heightMm !== defaultCustomization.heightMm ||
+    customization.materialId !== defaultCustomization.materialId ||
+    customization.loadDuty !== defaultCustomization.loadDuty;
 
-  const customBadge = [
-    customized.selectedMaterial?.nameTh,
-    customized.selectedFinish?.nameTh,
-    customized.joineryMode === "craft" ? "โหมดประณีต (เดือยไม้/เซาะร่อง)" : "",
-    customized.loadDuty === "heavy" ? "เสริมแรงรับน้ำหนักสูง" : "",
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  function handleBuyNow() {
+    const orderHash = buildOrderHash(
+      item.slug,
+      { ...customization, joineryMode: "standard" },
+      defaultCustomization,
+      materials
+    );
+    onProceedToOrder(orderHash);
+  }
 
   return (
-    <div className="space-y-6 print:space-y-4">
+    <div className="space-y-6">
       <button
         type="button"
         onClick={onBack}
         className="no-print inline-flex items-center gap-1.5 text-sm font-medium text-wood-muted hover:text-wood-text"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        กลับไปคลังแบบ
+        กลับไปหน้าร้าน
       </button>
 
-      {/* Header */}
-      <header className="print-break-inside-avoid rounded-2xl border border-wood-border bg-wood-surface p-5 sm:p-6">
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="rounded-full border border-wood-border bg-wood-soft px-2.5 py-0.5 font-semibold text-wood-accent-dark">
-            แบบมาตรฐาน
-          </span>
-          {customized.isCustomized && (
-            <span className="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 font-semibold text-sky-800">
-              ปรับแต่งสเปกแล้ว
-            </span>
-          )}
-          {customized.joineryMode === "craft" && (
-            <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-900">
-              โหมดประณีต (เดือยไม้/เซาะร่อง)
-            </span>
-          )}
-          <span className="rounded-full border border-wood-border bg-wood-bg px-2.5 py-0.5 font-medium text-wood-muted">
-            {displayItem.reviewMeta.status === "draft" ? "ราคาประมาณการ" : "ตรวจสอบราคาแล้ว"}
-          </span>
-        </div>
-
-        <h1 className="mt-3 text-2xl font-bold text-wood-text sm:text-3xl">
+      {/* Minimal Header (no size badge) */}
+      <header className="rounded-2xl border border-wood-border bg-wood-surface p-5 sm:p-6">
+        <h1 className="text-2xl font-bold text-wood-text sm:text-3xl">
           {displayItem.nameTh}
         </h1>
         <p className="text-sm text-wood-muted">{displayItem.nameEn}</p>
         <p className="mt-2.5 max-w-3xl text-sm leading-relaxed text-wood-muted">
           {displayItem.summary}
         </p>
-
-        <div className="mt-4 flex flex-wrap gap-2 text-xs">
-          <span className="rounded-lg bg-wood-bg px-3 py-1.5 font-mono font-medium text-wood-text">
-            ขนาดรวม{" "}
-            {formatOverallSize(
-              displayItem.overallSizeMm.widthMm,
-              displayItem.overallSizeMm.depthMm,
-              displayItem.overallSizeMm.heightMm,
-              unit
-            )}
-          </span>
-          <span className="inline-flex items-center gap-1 rounded-lg bg-wood-bg px-3 py-1.5 text-wood-text">
-            <Clock className="h-3.5 w-3.5 text-wood-accent" aria-hidden="true" />
-            ~{tierPlan.estimatedHours} ชม.
-          </span>
-          <span className="rounded-lg bg-wood-soft/80 px-3 py-1.5 font-semibold text-wood-accent-dark">
-            งบประมาณ {formatBudgetRange(budget.minThb, budget.maxThb)}
-          </span>
-          <span
-            className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 font-semibold ${
-              customized.loadDuty === "heavy"
-                ? "border border-amber-300 bg-amber-50 text-amber-900"
-                : "bg-wood-bg text-wood-text"
-            }`}
-          >
-            <ShieldPlus className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
-            รับน้ำหนักสูงสุด ~{customized.loadCapacity.activeMaxLoadKg} kg
-          </span>
-          <button
-            type="button"
-            onClick={() => setPhysicsOpen(true)}
-            className="no-print inline-flex items-center gap-1 rounded-lg border border-sky-300 bg-sky-50 px-3 py-1.5 font-semibold text-sky-900 transition hover:bg-sky-100"
-          >
-            <Calculator className="h-3.5 w-3.5 text-sky-700" aria-hidden="true" />
-            คำนวณฟิสิกส์
-          </button>
-        </div>
       </header>
 
-      {/* User Customizer */}
+      {/* Customizer: Size (cm only), Real Wood Material, Load Duty + Preview Button */}
       <FurnitureCustomizer
         value={{
           ...customization,
           widthMm: displayItem.overallSizeMm.widthMm,
           depthMm: displayItem.overallSizeMm.depthMm,
           heightMm: displayItem.overallSizeMm.heightMm,
+          joineryMode: "standard",
         }}
         bounds={customized.bounds}
-        unit={unit}
+        unit="cm"
         materials={materials}
         loadCapacity={customized.loadCapacity}
         warnings={warnings}
-        isCustomized={customized.isCustomized}
-        onChange={setCustomization}
-        onReset={() => setCustomization(makeInitialCustomization(item))}
-        onOpenPhysics={() => setPhysicsOpen(true)}
+        isCustomized={hasUserChanges}
+        onChange={(next) => setCustomization({ ...next, joineryMode: "standard" })}
+        onReset={() => setCustomization(defaultCustomization)}
+        onOpenPreview={() => setPreviewOpen(true)}
       />
 
-      {/* Independent Workshop Filter + Compatibility Alert */}
-      <div className="space-y-3">
-        <WorkshopFilter value={workshop} onChange={onWorkshopChange} compact />
-
-        <div
-          className={`print-break-inside-avoid flex items-start gap-3 rounded-2xl border p-4 text-xs sm:text-sm ${
-            compatibility.status === "ok"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-950"
-              : compatibility.status === "adapt"
-                ? "border-amber-200 bg-amber-50 text-amber-950"
-                : "border-rose-200 bg-rose-50 text-rose-950"
-          }`}
-        >
-          {compatibility.status === "ok" ? (
-            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" />
-          ) : compatibility.status === "adapt" ? (
-            <Info className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" aria-hidden="true" />
-          ) : (
-            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" aria-hidden="true" />
-          )}
-          <div className="space-y-1">
-            <p className="font-bold">{compatibility.title}</p>
-            <p className="text-xs opacity-90">{compatibility.message}</p>
-            {compatibility.adaptationNote && (
-              <p className="text-xs">
-                <strong>คำแนะนำปรับใช้:</strong> {compatibility.adaptationNote}
-              </p>
-            )}
-            {compatibility.alternative && (
-              <p className="text-xs">
-                <strong>ทางเลือกทดแทน:</strong> {compatibility.alternative}
-              </p>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Primary 2D Schematic Diagram */}
-      <section className="rounded-2xl border border-wood-border bg-wood-surface p-4 sm:p-5">
-        <AssemblyDiagramSvg
-          item={displayItem}
-          tierPlan={tierPlan}
-          activeStep={activeStep}
-          unit={unit}
-          palette={customized.palette}
-          customBadge={customBadge || undefined}
-          joineryMode={customized.joineryMode}
-        />
-      </section>
-
-      <section className="rounded-2xl border border-wood-border bg-wood-surface p-4 sm:p-5">
-        <CutLayoutSvg
-          cutList={tierPlan.cutList}
-          unit={unit}
-          highlightPartId={selectedPartId}
-          onSelectPart={(id) => setSelectedPartId((prev) => (prev === id ? null : id))}
-        />
-      </section>
-
-      {/* Actionable Tabs */}
+      {/* Cut List (cm) + Materials & Net Price + Order Button */}
       <ActionableTabs
         item={displayItem}
         tierPlan={tierPlan}
-        unit={unit}
-        onUnitChange={setUnit}
-        workshop={workshop}
-        selectedPartId={selectedPartId}
-        onSelectPart={(id) => setSelectedPartId((prev) => (prev === id ? null : id))}
-        activeStepId={activeStep?.id ?? null}
-        onSelectStep={(step) => setActiveStepId(step.id)}
+        edgeSummary={edgeSummary}
+        onBuyNow={handleBuyNow}
+      />
+
+      <ProductPreviewModal
+        open={previewOpen}
+        onClose={() => setPreviewOpen(false)}
+        item={displayItem}
+        tierPlan={tierPlan}
         palette={customized.palette}
         screwsPerEdge={customized.screwsPerEdge}
         materialCode={customized.selectedMaterial?.code ?? null}
         loadDuty={customized.loadDuty}
-        joineryMode={customized.joineryMode}
-        loadCapacity={customized.loadCapacity}
-      />
-
-      <PhysicsCalculatorModal
-        open={physicsOpen}
-        onClose={() => setPhysicsOpen(false)}
-        item={displayItem}
-        cutList={tierPlan.cutList}
-        dims={displayItem.overallSizeMm}
-        selectedMaterial={customized.selectedMaterial}
-        loadDuty={customized.loadDuty}
-        loadCapacity={customized.loadCapacity}
       />
     </div>
   );

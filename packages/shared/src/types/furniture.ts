@@ -144,6 +144,7 @@ export interface CutListItem {
   thicknessMm: number;
   qty: number;
   role?: "panel" | "frame" | "leg" | "shelf" | "door" | "drawer";
+  edgeBanding?: string;
   notes?: string;
 }
 

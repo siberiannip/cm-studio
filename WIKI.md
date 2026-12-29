@@ -111,12 +111,21 @@ Catalog เรียงลำดับจากง่าย → ยาก (`low 
 - **New Models, Smart Warnings & Thai Materials (`feat/new-models-and-woodworking-ux` — Phase 2):**
   - เพิ่ม 3 โมเดล (`bedside-nightstand`, `shoe-storage-bench`, `coffee-table`), หมวด `table`, stage `install_top`, Smart Warnings (`apps/web/src/lib/woodworkingWarnings.ts` แสดงใน `FurnitureCustomizer.tsx`), และวัสดุใหม่ `hmr_green_18` (`E=3400 / MOR=32`) + `plaswood_18` (`E=1550 / MOR=22`) พร้อม texture `"hmr"`/`"plaswood"` ใน `textures3d.ts`
   - *Pitfall:* ทุกครั้งที่เพิ่มโมเดลใน catalog หรือเปลี่ยนจำนวนชีต Excel BOQ ต้องอัปเดต assertion ใน `apps/web/tests/customizer.test.ts` ให้ตรงกัน และระวัง `edit_file` target ซ้ำกันใน `CatalogPage.tsx` (`CategoryIcon` vs `FurnitureThumb`)
+- **Flat-Pack Kit MVP & Business Positioning (`feat/restructure-flatpack-mvp`):**
+  - Positioning หลัก: ทดสอบโมเดล **Zero-Machine Custom Flat-Pack Kit** (Pre-order → ส่งโรงตัดพาร์ทเนอร์ตัด/ปิดขอบ/เจาะ → แปะ QR 3D เฉพาะชิ้น); **ห้ามสร้าง DXF/Minifix/Backend ก่อนผ่าน Phase 0** (หาโรงตัดพาร์ทเนอร์ + ตัดต้นแบบจริง 1 ชิ้น) และปิดยอดทดลองจริง
+  - เพิ่ม `urlState.ts` (hash deep-link `?w&d&h&mat&duty&joinery&tab` + unlisted `#/manual/<slug>` สำหรับ QR ในกล่อง), `edgeBanding.ts` (สเปกปิดขอบ PVC รายชิ้นใน UI และคอลัมน์ `ปิดขอบ PVC` ในชีต `Cut List` ของ Excel BOQ), `flatPackPricing.ts` (Floor margin 1,200 บ. + เตือนชิ้น `< 3,500 บ.`), `FlatPackOrderModal.tsx` (คัดลอกสเปกสั่งตัด + ดาวน์โหลด BOQ + lazy `qrcode` SVG ชี้ไป `#/manual/<slug>` ชั่วคราว), และรวม Workspace skill `.agents/skills/production-business-advisor/SKILL.md`
+- **Storefront Restructure & Bag → Checkout Flow (`feat/restructure-flatpack-mvp`):**
+  - หน้าร้าน (`CatalogPage.tsx`): หัวข้อ `เฟอร์นิเจอร์ไม้พร้อมประกอบ` + สไลด์การ์ดหลายมุม + ราคาประมาณการเดียว (`netPriceThb = totalMaxThb`); แยก `FurnitureThumbSvg.tsx` ใช้ร่วมกับหน้า Bag
+  - หน้าสินค้า (`DetailPage.tsx`): Header เหลือเฉพาะชื่อไทย/อังกฤษ/คำอธิบาย; **ตัด `"ตามแบบมาตรฐาน"` ออก** และตั้งไม้จริงตามแบบผ่าน `resolveDefaultMaterialId`; ปุ่ม **`แสดงตัวอย่างสินค้า`** เปิด `ProductPreviewModal.tsx` (2 มุมมอง: 3D โต้ตอบ + ภาพเทียบคนไร้ป้ายข้อความ); หน่วย `cm` อย่างเดียว และใช้ราคาสูงสุดเป็นยอดสุทธิเดียว
+  - **Multi-Page Order Flow:** กด `สั่งซื้อ` → `#/order/<slug>` (`OrderSummaryPage.tsx` สไตล์ Bag มีปุ่ม `ชำระเงิน`, `คัดลอกสเปก`, `ดาวน์โหลด BOQ (.xlsx)`, และ `QR คู่มือประกอบ 3D`) → `#/checkout/<slug>` (`CheckoutPage.tsx` กรอกชื่อ/เบอร์/อีเมล + ที่อยู่แบบ cascading `จังหวัด→อำเภอ/เขต→ตำบล/แขวง→รหัสไปรษณีย์อัตโนมัติ` ด้วย lazy `thai-address-database` + ชำระเงิน `QR พร้อมเพย์` EMVCo หรือ `เลขบัญชีธนาคาร` + แนบสลิปก่อนกด `เสร็จสิ้น`)
+  - *Pitfall:* ใช้ `thai-address-database/database/db.json` แบบ dynamic import + pure TS decoder เพื่อกันปัญหา CJS และแยกเป็น lazy chunk; ตั้งค่าบัญชีรับเงินจริงผ่าน `VITE_PROMPTPAY_ID`, `VITE_PROMPTPAY_NAME`, `VITE_BANK_NAME`, `VITE_BANK_ACCOUNT_NO`, `VITE_BANK_ACCOUNT_NAME`
 
 ---
 
 ## 6. Active Status & Backlog
 
-- **`main` (PR `feat/new-models-and-woodworking-ux`):** รวมงานถึง Phase 1 (Craft Mode + อัปเกรด 5 โมเดล + `BoardDrillingMapSvg` + Excel 3 ชีต) และ Phase 2 (3 โมเดลใหม่: `bedside-nightstand`, `shoe-storage-bench`, `coffee-table`, หมวด `table`, stage `install_top`, Smart Warnings **A**, วัสดุ `HMR ไส้เขียว`/`พลาสวูด` **B**, `SessionStart` WIKI hook) — `npm.cmd run verify` ผ่าน 8/8 JSON schemas, 28/28 tests
+- **`feat/restructure-flatpack-mvp`:** Storefront UX เต็มรูปแบบ (`CatalogPage` → `DetailPage` ไม้จริงเริ่มต้น + `ProductPreviewModal` → `OrderSummaryPage` `#/order` → `CheckoutPage` `#/checkout` พร้อมที่อยู่ไทย cascading + PromptPay QR/โอนบัญชี + แนบสลิป → หน้าลับคู่มือ `#/manual/<slug>`)
 - **Next / Backlog:**
+  - **Phase 0 Validation:** ติดต่อโรงตัด HMR/CNC 5–10 แห่ง + ตัดต้นแบบจริง 1 ชิ้น เพื่อยืนยันต้นทุน/tolerance ก่อนทำ DXF หรือ Minifix
+  - แยกหน้า QR ออกจาก Modal สั่งซื้อเป็นหน้าลับเจ้าของร้านเมื่อเริ่มรับออเดอร์จริง
   - แตก branch แยก (`docs/woodworking-knowledge-base`) และเปิด PR สำหรับ `README.md`, `docs/README.md`, `docs/knowledge/` (`changmaiindy` 300 คลิป + `731woodworks` 40 คลิป)
-  - ไอเดียต่อยอดที่วางไว้: **D** (ตัวเลือกชนิดผนังปูน/ผนังเบา + พุกเหล็ก Ø8mm), **E** (Shop Safety Callout ต่อขั้น), **F** (Maker Pricing Calculator ในแท็บ BOQ)
