@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
+  AlertTriangle,
   Check,
   Copy,
   Download,
@@ -7,11 +8,14 @@ import {
   FileSpreadsheet,
   Lock,
   QrCode,
+  SlidersHorizontal,
 } from "lucide-react";
-import type { FurnitureItem, MaterialOption } from "@cm-studio/shared";
+import type { FurnitureItem, LoadDuty, MaterialOption } from "@cm-studio/shared";
+import { CATALOG_ITEMS } from "../data";
 import {
   applyCustomization,
   resolveDefaultMaterialId,
+  type CustomizationState,
 } from "../lib/customizer";
 import { exportBoqExcel } from "../lib/exportBoqExcel";
 import {
@@ -22,6 +26,7 @@ import { formatOverallSize, formatThb } from "../lib/format";
 import {
   buildAbsoluteShareUrl,
   buildManualHash,
+  buildPackingHash,
   resolveStorefrontCustomization,
   type FurnitureQueryParams,
 } from "../lib/urlState";
@@ -31,6 +36,7 @@ interface PackingToolsPageProps {
   materials: MaterialOption[];
   initialQuery?: FurnitureQueryParams;
   onOpenManual: (manualHash: string) => void;
+  onSwitchItem?: (slug: string) => void;
 }
 
 export function PackingToolsPage({
@@ -38,6 +44,7 @@ export function PackingToolsPage({
   materials,
   initialQuery,
   onOpenManual,
+  onSwitchItem,
 }: PackingToolsPageProps) {
   const defaultCustomization = useMemo(
     () => ({
@@ -52,10 +59,39 @@ export function PackingToolsPage({
     [item, materials]
   );
 
-  const customization = useMemo(
-    () => resolveStorefrontCustomization(item, materials, initialQuery),
-    [item, materials, initialQuery]
+  const [customization, setCustomization] = useState<CustomizationState>(() =>
+    resolveStorefrontCustomization(item, materials, initialQuery)
   );
+  const [dimDrafts, setDimDrafts] = useState({
+    widthMm: String(Math.round(customization.widthMm / 10)),
+    depthMm: String(Math.round(customization.depthMm / 10)),
+    heightMm: String(Math.round(customization.heightMm / 10)),
+  });
+
+  useEffect(() => {
+    const resolved = resolveStorefrontCustomization(item, materials, initialQuery);
+    setCustomization(resolved);
+    setDimDrafts({
+      widthMm: String(Math.round(resolved.widthMm / 10)),
+      depthMm: String(Math.round(resolved.depthMm / 10)),
+      heightMm: String(Math.round(resolved.heightMm / 10)),
+    });
+    // Sync when switching item slug
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [item.id]);
+
+  useEffect(() => {
+    const nextHash = buildPackingHash(
+      item.slug,
+      customization,
+      defaultCustomization,
+      materials
+    );
+    const fullHash = `#${nextHash}`;
+    if (window.location.hash !== fullHash) {
+      window.history.replaceState(null, "", fullHash);
+    }
+  }, [item.slug, customization, defaultCustomization, materials]);
 
   const customized = useMemo(
     () =>
@@ -72,8 +108,8 @@ export function PackingToolsPage({
   const displayItem = customized.item;
   const tierPlan = customized.tierPlan;
   const { budget, cutLayout, edgeSummary, totalPieces, pricing } = useMemo(
-    () => computeFlatPackSummary(displayItem, tierPlan),
-    [displayItem, tierPlan]
+    () => computeFlatPackSummary(displayItem, tierPlan, customized.selectedMaterial),
+    [displayItem, tierPlan, customized.selectedMaterial]
   );
 
   const manualHash = useMemo(
@@ -221,6 +257,150 @@ export function PackingToolsPage({
           ไม่สามารถคัดลอกลงคลิปบอร์ดได้อัตโนมัติ กรุณาตรวจสอบสิทธิ์ของเบราว์เซอร์แล้วลองใหม่
         </p>
       )}
+
+      {/* Owner Quick Spec Editor (no manual URL editing needed) */}
+      <section className="rounded-2xl border border-wood-border bg-wood-surface p-4 sm:p-5">
+        <h2 className="flex items-center gap-1.5 text-sm font-bold text-wood-text">
+          <SlidersHorizontal className="h-4 w-4 text-wood-accent" aria-hidden="true" />
+          ปรับสเปกตามออเดอร์ลูกค้า (อัปเดต BOQ & QR ทันที)
+        </h2>
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {onSwitchItem && (
+            <label className="block text-xs">
+              <span className="font-semibold text-wood-muted">แบบเฟอร์นิเจอร์</span>
+              <select
+                value={item.slug}
+                onChange={(e) => onSwitchItem(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-wood-border bg-wood-bg px-3 py-2 text-xs font-semibold text-wood-text"
+              >
+                {CATALOG_ITEMS.map((c) => (
+                  <option key={c.slug} value={c.slug}>
+                    {c.nameTh}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          <div className="grid grid-cols-3 gap-1.5 text-xs">
+            {(
+              [
+                { key: "widthMm", label: "กว้าง (cm)" },
+                { key: "depthMm", label: "ลึก (cm)" },
+                { key: "heightMm", label: "สูง (cm)" },
+              ] as const
+            ).map((d) => (
+              <label key={d.key} className="block">
+                <span className="block truncate text-[11px] font-semibold text-wood-muted">
+                  {d.label}
+                </span>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  step={1}
+                  value={dimDrafts[d.key]}
+                  onChange={(e) => {
+                    const nextText = e.target.value;
+                    setDimDrafts((prev) => ({ ...prev, [d.key]: nextText }));
+                    const cm = Number(nextText);
+                    if (Number.isFinite(cm) && cm >= 15 && cm <= 240) {
+                      setCustomization((prev) => ({
+                        ...prev,
+                        [d.key]: Math.round(cm * 10),
+                      }));
+                    }
+                  }}
+                  onBlur={(e) => {
+                    const cm = Number(e.target.value);
+                    if (Number.isFinite(cm) && cm > 0) {
+                      const nextMm = Math.round(cm * 10);
+                      setCustomization((prev) => ({ ...prev, [d.key]: nextMm }));
+                      setDimDrafts((prev) => ({
+                        ...prev,
+                        [d.key]: String(
+                          Math.round(
+                            Math.min(
+                              customized.bounds[
+                                d.key === "widthMm"
+                                  ? "maxWidthMm"
+                                  : d.key === "depthMm"
+                                    ? "maxDepthMm"
+                                    : "maxHeightMm"
+                              ],
+                              Math.max(
+                                customized.bounds[
+                                  d.key === "widthMm"
+                                    ? "minWidthMm"
+                                    : d.key === "depthMm"
+                                      ? "minDepthMm"
+                                      : "minHeightMm"
+                                ],
+                                nextMm
+                              )
+                            ) / 10
+                          )
+                        ),
+                      }));
+                    } else {
+                      setDimDrafts((prev) => ({
+                        ...prev,
+                        [d.key]: String(Math.round(displayItem.overallSizeMm[d.key] / 10)),
+                      }));
+                    }
+                  }}
+                  className="tabular-nums mt-1 w-full rounded-xl border border-wood-border bg-wood-bg px-2 py-2 font-mono text-xs font-bold text-wood-text"
+                />
+              </label>
+            ))}
+          </div>
+
+          <label className="block text-xs">
+            <span className="font-semibold text-wood-muted">ชนิดไม้</span>
+            <select
+              value={customization.materialId ?? ""}
+              onChange={(e) =>
+                setCustomization((prev) => ({
+                  ...prev,
+                  materialId: e.target.value || null,
+                }))
+              }
+              className="mt-1 w-full rounded-xl border border-wood-border bg-wood-bg px-3 py-2 text-xs font-semibold text-wood-text"
+            >
+              {materials.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.nameTh} ({m.thicknessMm} mm)
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="block text-xs">
+            <span className="font-semibold text-wood-muted">ระดับรับน้ำหนัก</span>
+            <select
+              value={customization.loadDuty}
+              onChange={(e) =>
+                setCustomization((prev) => ({
+                  ...prev,
+                  loadDuty: e.target.value as LoadDuty,
+                }))
+              }
+              className="mt-1 w-full rounded-xl border border-wood-border bg-wood-bg px-3 py-2 text-xs font-semibold text-wood-text"
+            >
+              <option value="normal">ใช้งานทั่วไป</option>
+              <option value="heavy">รับน้ำหนักสูง (เสริมโครง)</option>
+            </select>
+          </label>
+        </div>
+
+        {pricing.isBelowRecommendedTicket && (
+          <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+            <p>
+              <strong>Owner Margin Note:</strong> ยอดขายประเมินต่ำกว่า 3,500 บาท ควรเช็กสัดส่วนค่าขนส่งและค่าเตรียมชุดก่อนยืนยันราคา
+            </p>
+          </div>
+        )}
+      </section>
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         {/* Woodshop Spec & BOQ Export */}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Package } from "lucide-react";
 import type { FurnitureItem, MaterialOption } from "@cm-studio/shared";
 import { ActionableTabs } from "../components/ActionableTabs";
 import { FurnitureCustomizer } from "../components/FurnitureCustomizer";
@@ -9,8 +9,10 @@ import {
   resolveDefaultMaterialId,
   type CustomizationState,
 } from "../lib/customizer";
+import { ENABLE_CHECKOUT } from "../lib/featureFlags";
 import { summarizeFlatPackBoxHardwareTh } from "../lib/flatPackManual";
 import { computeFlatPackSummary } from "../lib/flatPackPricing";
+import { formatOverallSize, formatThb } from "../lib/format";
 import {
   buildFurnitureHash,
   buildOrderHash,
@@ -95,9 +97,81 @@ export function DetailPage({
   const tierPlan = customized.tierPlan;
 
   const { edgeSummary, pricing } = useMemo(
-    () => computeFlatPackSummary(displayItem, tierPlan),
-    [displayItem, tierPlan]
+    () => computeFlatPackSummary(displayItem, tierPlan, customized.selectedMaterial),
+    [displayItem, tierPlan, customized.selectedMaterial]
   );
+
+  // Real-time kit price delta for each wood material relative to the default wood at current size/duty
+  const materialPriceDeltaMap = useMemo(() => {
+    const baseState: CustomizationState = {
+      ...customization,
+      materialId: defaultCustomization.materialId,
+      joineryMode: "standard",
+    };
+    const baseResult = applyCustomization(
+      item,
+      item.tiers.beginner,
+      baseState,
+      materials,
+      []
+    );
+    const basePrice = computeFlatPackSummary(
+      baseResult.item,
+      baseResult.tierPlan,
+      baseResult.selectedMaterial
+    ).pricing.netPriceThb;
+
+    const deltas: Record<string, number> = {};
+    for (const mat of materials) {
+      if (mat.id === defaultCustomization.materialId) {
+        deltas[mat.id] = 0;
+        continue;
+      }
+      const res = applyCustomization(
+        item,
+        item.tiers.beginner,
+        { ...customization, materialId: mat.id, joineryMode: "standard" },
+        materials,
+        []
+      );
+      const p = computeFlatPackSummary(
+        res.item,
+        res.tierPlan,
+        res.selectedMaterial
+      ).pricing.netPriceThb;
+      deltas[mat.id] = p - basePrice;
+    }
+    return deltas;
+  }, [item, customization, defaultCustomization.materialId, materials]);
+
+  const heavyPriceDeltaThb = useMemo(() => {
+    const normalRes = applyCustomization(
+      item,
+      item.tiers.beginner,
+      { ...customization, loadDuty: "normal", joineryMode: "standard" },
+      materials,
+      []
+    );
+    const heavyRes = applyCustomization(
+      item,
+      item.tiers.beginner,
+      { ...customization, loadDuty: "heavy", joineryMode: "standard" },
+      materials,
+      []
+    );
+    const normalPrice = computeFlatPackSummary(
+      normalRes.item,
+      normalRes.tierPlan,
+      normalRes.selectedMaterial
+    ).pricing.netPriceThb;
+    const heavyPrice = computeFlatPackSummary(
+      heavyRes.item,
+      heavyRes.tierPlan,
+      heavyRes.selectedMaterial
+    ).pricing.netPriceThb;
+    return Math.max(0, heavyPrice - normalPrice);
+  }, [item, customization, materials]);
+
   const boxHardwareDetailTh = useMemo(
     () =>
       summarizeFlatPackBoxHardwareTh(
@@ -115,6 +189,7 @@ export function DetailPage({
       customized.loadDuty,
     ]
   );
+
   const warnings = useMemo(
     () =>
       evaluateWoodworkingWarnings(
@@ -134,6 +209,13 @@ export function DetailPage({
     customization.materialId !== defaultCustomization.materialId ||
     customization.loadDuty !== defaultCustomization.loadDuty;
 
+  const sizeLabelCm = formatOverallSize(
+    displayItem.overallSizeMm.widthMm,
+    displayItem.overallSizeMm.depthMm,
+    displayItem.overallSizeMm.heightMm,
+    "cm"
+  );
+
   function handleBuyNow() {
     const orderHash = buildOrderHash(
       item.slug,
@@ -145,7 +227,7 @@ export function DetailPage({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-20 sm:pb-0">
       <button
         type="button"
         onClick={onBack}
@@ -155,18 +237,30 @@ export function DetailPage({
         กลับไปหน้าร้าน
       </button>
 
-      {/* Minimal Header (no size badge) */}
+      {/* Clean Minimal Product Header (single 3D preview trigger lives in FurnitureCustomizer) */}
       <header className="rounded-2xl border border-wood-border bg-wood-surface p-5 sm:p-6">
-        <h1 className="text-2xl font-bold text-wood-text sm:text-3xl">
-          {displayItem.nameTh}
-        </h1>
-        <p className="text-sm text-wood-muted">{displayItem.nameEn}</p>
-        <p className="mt-2.5 max-w-3xl text-sm leading-relaxed text-wood-muted">
-          {displayItem.summary}
-        </p>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="max-w-2xl">
+            <h1 className="text-2xl font-bold text-wood-text sm:text-3xl">
+              {displayItem.nameTh}
+            </h1>
+            <p className="text-sm text-wood-muted">{displayItem.nameEn}</p>
+            <p className="mt-2 text-sm leading-relaxed text-wood-muted">
+              {displayItem.summary}
+            </p>
+          </div>
+          <div className="shrink-0 text-left sm:text-right">
+            <p className="text-[11px] font-medium text-wood-muted">
+              ราคาประเมินตามพื้นที่ใช้จริง (~{pricing.usedAreaM2.toFixed(2)} ตร.ม.)
+            </p>
+            <p className="tabular-nums text-2xl font-extrabold text-wood-accent-dark">
+              {formatThb(pricing.netPriceThb)}
+            </p>
+          </div>
+        </div>
       </header>
 
-      {/* Customizer: Size (cm only), Real Wood Material, Load Duty + Preview Button */}
+      {/* Customizer: Real-time Size, Color-Swatched Material, Load Duty */}
       <FurnitureCustomizer
         value={{
           ...customization,
@@ -178,6 +272,9 @@ export function DetailPage({
         bounds={customized.bounds}
         unit="cm"
         materials={materials}
+        defaultMaterialId={defaultCustomization.materialId}
+        materialPriceDeltaMap={materialPriceDeltaMap}
+        heavyPriceDeltaThb={heavyPriceDeltaThb}
         loadCapacity={customized.loadCapacity}
         warnings={warnings}
         isCustomized={hasUserChanges}
@@ -196,6 +293,28 @@ export function DetailPage({
         boxHardwareDetailTh={boxHardwareDetailTh}
         onBuyNow={handleBuyNow}
       />
+
+      {/* Mobile Sticky Bottom Price & CTA Bar (no duplicate 3D button) */}
+      <div className="no-print fixed right-0 bottom-0 left-0 z-20 border-t border-wood-border bg-wood-surface/95 px-4 py-2.5 shadow-lg backdrop-blur sm:hidden">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2.5">
+          <div className="min-w-0">
+            <p className="truncate text-[10px] font-medium text-wood-muted">
+              {sizeLabelCm} · ~{pricing.usedAreaM2.toFixed(2)} ตร.ม.
+            </p>
+            <p className="tabular-nums text-base font-extrabold leading-tight text-wood-accent-dark">
+              {formatThb(pricing.netPriceThb)}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleBuyNow}
+            className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl bg-wood-accent px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-wood-accent-dark"
+          >
+            <Package className="h-4 w-4" aria-hidden="true" />
+            {ENABLE_CHECKOUT ? "สั่งซื้อ" : "สรุปสเปกและขอราคา"}
+          </button>
+        </div>
+      </div>
 
       <ProductPreviewModal
         open={previewOpen}

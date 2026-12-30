@@ -73,7 +73,7 @@ export function isLaminateMaterial(mat: MaterialOption | null): boolean {
   return /laminate/i.test(mat.code) || /ลามิเนต/i.test(mat.nameTh);
 }
 
-/** Resolve a real default MaterialOption id for a furniture item (never null when materials exist). */
+/** Resolve a real default MaterialOption id for a furniture item (defaults to Melamine MDF 18mm). */
 export function resolveDefaultMaterialId(
   item: Pick<FurnitureItem, "defaultMaterialId" | "tiers">,
   materials: MaterialOption[]
@@ -83,18 +83,8 @@ export function resolveDefaultMaterialId(
     if (exact) return exact.id;
   }
 
-  const matName = item.tiers.beginner.cutList[0]?.material ?? "";
-  let code = "rubberwood_18";
-  if (/ไม้อัดยาง/.test(matName)) code = "plywood_rubber_15";
-  else if (/ไม้สน/.test(matName)) code = "pine_18";
-  else if (/HMR|เอชเอ็มอาร์/i.test(matName)) code = "hmr_green_18";
-  else if (/พลาสวูด/.test(matName)) code = "plaswood_18";
-  else if (/ไม้สัก/.test(matName)) code = "teak_20";
-  else if (/ลามิเนต/.test(matName)) code = "laminate_board_18";
-  else if (/MDF|เมลามีน/i.test(matName)) code = "melamine_mdf_18";
-
   return (
-    materials.find((m) => m.code === code)?.id ??
+    materials.find((m) => m.code === "melamine_mdf_18")?.id ??
     materials.find((m) => m.code === "rubberwood_18")?.id ??
     materials[0]?.id ??
     ""

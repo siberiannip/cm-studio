@@ -1203,7 +1203,7 @@ export default function AssemblyViewer3D({
         )}
 
         <span className="pointer-events-none absolute right-2.5 bottom-2 rounded-full bg-black/50 px-2.5 py-0.5 text-[10px] text-white">
-          ลากเพื่อหมุน · เลื่อนลูกกลิ้งเพื่อซูม
+          ลากหมุน 360° · จีบนิ้ว/ลูกกลิ้งเพื่อซูม
         </span>
       </div>
 

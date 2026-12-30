@@ -164,11 +164,11 @@ export function ActionableTabs({
         </div>
       )}
 
-      {/* Cut List Tab (cm only) */}
+      {/* Cut List Tab (cm only, buyer-clean columns without shop drilling formulas) */}
       {activeTab === "cutlist" && (
         <div className="space-y-3">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[540px] border-collapse text-left text-sm">
+            <table className="w-full min-w-[480px] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-wood-border text-xs text-wood-muted">
                   <th className="py-2 pr-2 font-semibold">รหัส</th>
@@ -176,8 +176,7 @@ export function ActionableTabs({
                   <th className="px-3 py-2 font-semibold">วัสดุ</th>
                   <th className="px-3 py-2 font-semibold">ขนาด (ก × ย × หนา)</th>
                   <th className="px-3 py-2 text-center font-semibold">จำนวน</th>
-                  <th className="px-3 py-2 text-center font-semibold">ปิดขอบ PVC</th>
-                  <th className="py-2 pl-3 font-semibold">หมายเหตุ</th>
+                  <th className="py-2 pl-3 text-center font-semibold">ปิดขอบ PVC</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-wood-border/60">
@@ -197,17 +196,14 @@ export function ActionableTabs({
                         {part.partName}
                       </td>
                       <td className="px-3 py-2.5 text-wood-muted">{part.material}</td>
-                      <td className="px-3 py-2.5 font-mono text-xs text-wood-text">
+                      <td className="tabular-nums px-3 py-2.5 font-mono text-xs text-wood-text">
                         {formatPartDimensions(part.widthMm, part.lengthMm, part.thicknessMm, "cm")}
                       </td>
-                      <td className="px-3 py-2.5 text-center font-semibold text-wood-accent-dark">
+                      <td className="tabular-nums px-3 py-2.5 text-center font-semibold text-wood-accent-dark">
                         {part.qty}
                       </td>
-                      <td className="px-3 py-2.5 text-center text-xs text-wood-muted">
+                      <td className="py-2.5 pl-3 text-center text-xs text-wood-muted">
                         {edgeSpec.labelTh}
-                      </td>
-                      <td className="py-2.5 pl-3 text-xs text-wood-muted">
-                        {part.notes ?? "—"}
                       </td>
                     </tr>
                   );

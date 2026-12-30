@@ -7,6 +7,7 @@ import { inferEdgeBanding, summarizeEdgeBanding } from "../src/lib/edgeBanding";
 import { buildBoqWorkbookData } from "../src/lib/exportBoqExcel";
 import {
   buildFlatPackOrderMessage,
+  computeFlatPackSummary,
   estimateFlatPackKitPrice,
   FLOOR_MARGIN_THB,
   RECOMMENDED_MIN_TICKET_THB,
@@ -190,24 +191,59 @@ describe("PVC edge banding inference", () => {
 });
 
 describe("Flat-pack kit pricing and order message", () => {
-  it("applies floor margin and flags small pieces under recommended ticket", () => {
-    const wallShelf = CATALOG_ITEMS.find((i) => i.slug === "wall-shelf")!;
-    const wsBudget = calculateBudget(wallShelf.tiers.beginner.shoppingList);
-    const wsLayout = computeCutLayout(wallShelf.tiers.beginner.cutList);
-    const wsEdge = summarizeEdgeBanding(wallShelf.tiers.beginner.cutList, wallShelf.slug);
-    const wsPrice = estimateFlatPackKitPrice({
-      materialMinThb: wsBudget.minThb,
-      materialMaxThb: wsBudget.maxThb,
-      totalSheets: wsLayout.totalSheets,
-      totalEdgeMeters: wsEdge.totalMeters,
-      totalPieces: getTotalCutPieces(wallShelf.tiers.beginner.cutList),
-    });
+  it("applies area-based batch pricing for condo/dorm Hero SKUs and enforces floor margin", () => {
+    const openCab = CATALOG_ITEMS.find((i) => i.slug === "open-cabinet-40x30x54")!;
+    const shoeBench = CATALOG_ITEMS.find((i) => i.slug === "shoe-storage-bench")!;
+    const melamine = DEFAULT_MATERIALS.find((m) => m.code === "melamine_mdf_18")!;
 
-    expect(wsPrice.totalMinThb - wsPrice.materialMinThb).toBeGreaterThanOrEqual(
+    const ocCustom = applyCustomization(
+      openCab,
+      openCab.tiers.beginner,
+      resolveStorefrontCustomization(openCab, DEFAULT_MATERIALS),
+      DEFAULT_MATERIALS,
+      []
+    );
+    const ocSummary = computeFlatPackSummary(
+      ocCustom.item,
+      ocCustom.tierPlan,
+      melamine
+    );
+    expect(ocSummary.usedAreaM2).toBeLessThan(1.2);
+    expect(ocSummary.pricing.netPriceThb).toBeGreaterThanOrEqual(1100);
+    expect(ocSummary.pricing.netPriceThb).toBeLessThanOrEqual(1700);
+    expect(ocSummary.pricing.netPriceThb).toBeLessThan(
+      ocSummary.pricing.fullSheetReferencePriceThb
+    );
+
+    const sbCustom = applyCustomization(
+      shoeBench,
+      shoeBench.tiers.beginner,
+      resolveStorefrontCustomization(shoeBench, DEFAULT_MATERIALS),
+      DEFAULT_MATERIALS,
+      []
+    );
+    const sbSummary = computeFlatPackSummary(
+      sbCustom.item,
+      sbCustom.tierPlan,
+      melamine
+    );
+    expect(sbSummary.pricing.netPriceThb).toBeGreaterThanOrEqual(1900);
+    expect(sbSummary.pricing.netPriceThb).toBeLessThanOrEqual(2700);
+    expect(sbSummary.pricing.netPriceThb - sbSummary.pricing.materialMaxThb).toBeGreaterThanOrEqual(
       FLOOR_MARGIN_THB
     );
-    expect(wsPrice.totalMaxThb).toBeLessThan(RECOMMENDED_MIN_TICKET_THB);
-    expect(wsPrice.isBelowRecommendedTicket).toBe(true);
+
+    const tinyPrice = estimateFlatPackKitPrice({
+      materialMinThb: 120,
+      materialMaxThb: 180,
+      totalSheets: 1,
+      totalEdgeMeters: 1.5,
+      totalPieces: 1,
+      usedAreaM2: 0.25,
+      effectiveSheetFraction: 0.15,
+    });
+    expect(tinyPrice.totalMaxThb).toBeLessThan(RECOMMENDED_MIN_TICKET_THB);
+    expect(tinyPrice.isBelowRecommendedTicket).toBe(true);
 
     const desk = CATALOG_ITEMS.find((i) => i.slug === "desk-with-drawer")!;
     const dkCustom = applyCustomization(
@@ -225,16 +261,14 @@ describe("Flat-pack kit pricing and order message", () => {
       DEFAULT_MATERIALS,
       []
     );
-    const dkBudget = calculateBudget(dkCustom.tierPlan.shoppingList);
-    const dkLayout = computeCutLayout(dkCustom.tierPlan.cutList);
-    const dkEdge = summarizeEdgeBanding(dkCustom.tierPlan.cutList, desk.slug);
-    const dkPrice = estimateFlatPackKitPrice({
-      materialMinThb: dkBudget.minThb,
-      materialMaxThb: dkBudget.maxThb,
-      totalSheets: dkLayout.totalSheets,
-      totalEdgeMeters: dkEdge.totalMeters,
-      totalPieces: getTotalCutPieces(dkCustom.tierPlan.cutList),
-    });
+    const dkSummary = computeFlatPackSummary(
+      dkCustom.item,
+      dkCustom.tierPlan,
+      dkCustom.selectedMaterial
+    );
+    const dkPrice = dkSummary.pricing;
+    const dkLayout = dkSummary.cutLayout;
+    const dkEdge = dkSummary.edgeSummary;
 
     expect(dkPrice.totalMaxThb).toBeGreaterThanOrEqual(RECOMMENDED_MIN_TICKET_THB);
     expect(dkPrice.netPriceThb).toBe(dkPrice.totalMaxThb);
@@ -257,6 +291,7 @@ describe("Flat-pack kit pricing and order message", () => {
     });
     expect(msg).toContain("cm");
     expect(msg).toContain("122×244 cm");
+    expect(msg).toContain("ตร.ม.");
     expect(msg).toContain("ราคาประเมินเบื้องต้น:");
     expect(msg).toContain("สมชาย ใจดี");
     expect(msg).toContain("somchai@example.com");
@@ -279,7 +314,7 @@ describe("Flat-pack kit pricing and order message", () => {
     });
     expect(confirmedOrderMsg).toContain("คำสั่งซื้อเฟอร์นิเจอร์พร้อมประกอบ");
     expect(confirmedOrderMsg).toContain("ยอดชำระสุทธิ:");
-    expect(confirmedOrderMsg).not.toContain("รอโรงไม้ยืนยันราคาตัดจริงก่อนโอน");
+    expect(confirmedOrderMsg).not.toContain("รอยืนยันราคาตัดจริงก่อนโอน");
   });
 });
 
@@ -314,20 +349,18 @@ describe("Phase 0 Hero catalog focus", () => {
 });
 
 describe("Default wood material resolution", () => {
-  it("resolves sample-cabinet to plywood_rubber_15 and other models to rubberwood_18", () => {
+  it("defaults storefront models to melamine_mdf_18 for condo/dorm flat-pack positioning", () => {
+    expect(DEFAULT_MATERIALS[0].id).toBe("mat-melamine-mdf-18");
     for (const item of CATALOG_ITEMS) {
       const matId = resolveDefaultMaterialId(item, DEFAULT_MATERIALS);
-      if (item.slug === "sample-cabinet") {
-        expect(matId).toBe("mat-plywood-rubber-15");
-      } else {
-        expect(matId).toBe("mat-rubberwood-18");
-      }
+      expect(matId).toBe("mat-melamine-mdf-18");
     }
   });
 });
 
-describe("Order, checkout, and owner packing routes", () => {
-  it("builds and parses #/order, #/checkout, and unlisted #/packing hashes", () => {
+describe("Order, checkout, admin, and owner packing routes", () => {
+  it("builds and parses #/order, #/checkout, #/packing, and #/admin hashes", () => {
+    expect(parseFurnitureHash("#/admin")).toEqual({ kind: "admin" });
     const desk = CATALOG_ITEMS.find((i) => i.slug === "desk-with-drawer")!;
     const defaults = resolveInitialCustomization(desk, DEFAULT_MATERIALS);
     const custom = { ...defaults, widthMm: 1400, materialId: "mat-hmr-green-18" };

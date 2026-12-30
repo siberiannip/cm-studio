@@ -17,6 +17,27 @@
     background-color: var(--color-wood-bg);
     color: var(--color-wood-text);
   }
+
+  button,
+  a,
+  input,
+  select,
+  summary {
+    outline-color: var(--color-wood-accent);
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  summary:focus-visible {
+    outline: 2px solid var(--color-wood-accent);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 @media print {

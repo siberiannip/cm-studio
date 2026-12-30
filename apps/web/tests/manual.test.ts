@@ -9,6 +9,7 @@ import {
   type ManualHardwareKind,
 } from "../src/lib/flatPackManual";
 import { computeFlatPackSummary } from "../src/lib/flatPackPricing";
+import { resolveMaterialSwatch } from "../src/lib/materialSwatches";
 import { resolveStorefrontCustomization } from "../src/lib/urlState";
 
 function sumHardwareAcrossAssemblyAndComplete(
@@ -239,11 +240,12 @@ describe("Flat-pack 3D assembly manual engine", () => {
         );
         const summary = computeFlatPackSummary(
           customized.item,
-          customized.tierPlan
+          customized.tierPlan,
+          customized.selectedMaterial
         );
         expect(summary.pricing.netPriceThb).toBe(summary.pricing.totalMaxThb);
         expect(summary.pricing.netPriceThb).toBeGreaterThan(
-          summary.budget.maxThb
+          summary.pricing.materialMaxThb
         );
 
         const boxHw = summarizeFlatPackBoxHardwareTh(
@@ -257,6 +259,16 @@ describe("Flat-pack 3D assembly manual engine", () => {
         expect(boxHw).toContain("สกรูหัวหกเหลี่ยม");
         expect(boxHw).not.toMatch(/กล่องเล็ก|เกลียวปล่อย|แหล่งซื้อ|ไทวัสดุ/);
       }
+    }
+  });
+
+  it("provides valid material swatches for all DEFAULT_MATERIALS and keeps notes free of DIY glue instructions", () => {
+    for (const mat of DEFAULT_MATERIALS) {
+      const sw = resolveMaterialSwatch(mat.code);
+      expect(sw.frontHex).toMatch(/^#[0-9a-f]{6}$/i);
+      expect(sw.topHex).toMatch(/^#[0-9a-f]{6}$/i);
+      expect(sw.strokeHex).toMatch(/^#[0-9a-f]{6}$/i);
+      expect(mat.supplierNote ?? "").not.toMatch(/กาวยางก่อนเริ่มประกอบ/);
     }
   });
 });
