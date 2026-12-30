@@ -31,6 +31,8 @@ jobs:
         run: npm ci
 
       - name: Verify and build
+        env:
+          VITE_ORDER_SHEET_WEBHOOK_URL: ${{ secrets.VITE_ORDER_SHEET_WEBHOOK_URL }}
         run: npm run verify
 
       - name: Setup Pages
