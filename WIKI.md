@@ -149,5 +149,5 @@ Catalog เรียงลำดับจากง่าย → ยาก (`low 
 - **Phase 0 Field Validation & Kill Criteria (ก่อนเปิด `VITE_ENABLE_CHECKOUT=true` หรือทำ DXF/Minifix):**
   1. ทักโรงตัด+ปิดขอบ HMR 10 แห่งใน 7 วัน — ต้องได้ ≥ 2 เจ้าที่ต้นทุนรวม (ไม้+ตัด+ปิดขอบ+Confirmat+หุ้มมุม) ≤ 2,800 บ. และเหลือกำไร ≥ 1,200 บ./ชุด แล้วอัปเดตตัวเลขจริงลง `flatPackPricing.ts`
   2. ตัดและเจาะต้นแบบจริง `shoe-storage-bench` 1 ชิ้นด้วย Edge Jig + Confirmat — ต้องใช้เวลาเจาะ ≤ 45 นาที/ตัว, ขอบเมลามีนไม่แตก, ประกอบแน่นไม่โยก
-  3. ถ่ายรูป/คลิปของจริงทดสอบตลาด 14 วัน + ตั้งค่า `VITE_ORDER_CONTACT_URL` — ต้องปิดมัดจำได้อย่างน้อย 1–2 ออเดอร์ (หากไม่ผ่านเกณฑ์ข้อใดข้อหนึ่งให้ปรับโมเดลหรือหยุด)
+  3. ถ่ายรูป/คลิปของจริงทดสอบตลาด 14 วัน + ตั้งค่า GitHub Secret `VITE_ORDER_SHEET_WEBHOOK_URL` (ผูกไว้ใน `.github/workflows/deploy-pages.yml` แล้ว, เทสในเครื่องใส่ที่ `apps/web/.env.local`) — ต้องปิดมัดจำได้อย่างน้อย 1–2 ออเดอร์ (หากไม่ผ่านเกณฑ์ข้อใดข้อหนึ่งให้ปรับโมเดลหรือหยุด)
 - **Separate Docs PR:** แตก branch แยก (`docs/woodworking-knowledge-base`) และเปิด PR สำหรับ `README.md`, `docs/README.md`, `docs/knowledge/` (`changmaiindy` 300 คลิป + `731woodworks` 40 คลิป)
