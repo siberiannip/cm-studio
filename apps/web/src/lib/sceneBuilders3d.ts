@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import type { ChecklistStep, FurnitureCategory, JoineryMode, LoadDuty } from "@cm-studio/shared";
-import { createCalloutSprite } from "./textures3d";
+import { createCalloutSprite, createPartBadgeSprite } from "./textures3d";
 
 export interface AnimatedPart3D {
   group: THREE.Group;
@@ -23,6 +23,15 @@ export interface AnimatedPart3D {
   openAngleY?: number;
   /** Optional stage at which the part closes smoothly to restPos / angle 0. */
   closeAtStage?: number;
+  /** Flat-pack manual part code (A, B, C...) for floating 3D badges. */
+  partCode?: string;
+  badgeSprite?: THREE.Sprite;
+  badgeActiveSprite?: THREE.Sprite;
+  /** 3D directional arrow shown during arrowStage in flat-pack manual mode. */
+  arrowMesh?: THREE.Object3D;
+  arrowBasePos?: THREE.Vector3;
+  arrowDir?: THREE.Vector3;
+  arrowStage?: number;
 }
 
 export interface AnimatedFastener3D {
@@ -505,9 +514,9 @@ function addPart(
   hiddenInStages?: number[],
   enterAtStage?: number,
   timing?: { animDelaySec?: number; animDurationSec?: number }
-) {
+): AnimatedPart3D {
   parent.add(group);
-  parts.push({
+  const entry: AnimatedPart3D = {
     group,
     restPos: group.position.clone(),
     entryOffset,
@@ -517,7 +526,79 @@ function addPart(
     enterAtStage,
     animDelaySec: timing?.animDelaySec,
     animDurationSec: timing?.animDurationSec,
+  };
+  parts.push(entry);
+  return entry;
+}
+
+/** Bold terracotta 3D directional arrow indicating assembly insertion direction. */
+function makeDirectionArrow3D(direction: THREE.Vector3, length = 0.088): THREE.Group {
+  const outer = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0xe05a2b,
+    emissive: 0xc2410c,
+    emissiveIntensity: 0.42,
+    roughness: 0.35,
+    metalness: 0.08,
+    depthTest: false,
   });
+
+  const headLen = length * 0.4;
+  const shaftLen = length - headLen;
+  const shaft = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.0065, 0.0065, shaftLen, 12),
+    mat
+  );
+  shaft.position.y = -headLen / 2;
+  shaft.renderOrder = 26;
+
+  const head = new THREE.Mesh(new THREE.ConeGeometry(0.017, headLen, 14), mat);
+  head.position.y = shaftLen / 2;
+  head.renderOrder = 26;
+
+  outer.add(shaft, head);
+  outer.quaternion.copy(
+    new THREE.Quaternion().setFromUnitVectors(
+      new THREE.Vector3(0, 1, 0),
+      direction.clone().normalize()
+    )
+  );
+  outer.visible = false;
+  return outer;
+}
+
+/** Attach A/B/C badge sprites (on the board) and optional 3D direction arrow (on rootGroup). */
+function attachManualVisuals(
+  part: AnimatedPart3D,
+  rootGroup: THREE.Object3D,
+  opts: {
+    partCode: string;
+    badgeOffset: THREE.Vector3;
+    arrowStage?: number;
+    arrowPos?: THREE.Vector3;
+    arrowDir?: THREE.Vector3;
+    arrowLength?: number;
+  }
+) {
+  const badgeSprite = createPartBadgeSprite(opts.partCode, false);
+  badgeSprite.position.copy(opts.badgeOffset);
+  const badgeActiveSprite = createPartBadgeSprite(opts.partCode, true);
+  badgeActiveSprite.position.copy(opts.badgeOffset);
+  part.group.add(badgeSprite, badgeActiveSprite);
+  part.partCode = opts.partCode;
+  part.badgeSprite = badgeSprite;
+  part.badgeActiveSprite = badgeActiveSprite;
+
+  if (opts.arrowStage !== undefined && opts.arrowPos && opts.arrowDir) {
+    const dir = opts.arrowDir.clone().normalize();
+    const arrowMesh = makeDirectionArrow3D(dir, opts.arrowLength ?? 0.088);
+    arrowMesh.position.copy(opts.arrowPos);
+    rootGroup.add(arrowMesh);
+    part.arrowMesh = arrowMesh;
+    part.arrowBasePos = opts.arrowPos.clone();
+    part.arrowDir = dir;
+    part.arrowStage = opts.arrowStage;
+  }
 }
 
 function addScrew(
@@ -815,28 +896,65 @@ export function buildOpenCabinet3D(
     }
   }
 
-  addPart(parts, leftSide, rootGroup, new THREE.Vector3(-0.3, 0, 0), new THREE.Vector3(-0.18, 0, 0), 0, [1], 2);
-  addPart(parts, rightSide, rootGroup, new THREE.Vector3(0.3, 0, 0), new THREE.Vector3(0.18, 0, 0), 0, [1], 2);
+  const pLeftSide = addPart(parts, leftSide, rootGroup, new THREE.Vector3(-0.3, 0, 0), new THREE.Vector3(-0.18, 0, 0), 0, [1], 2);
+  attachManualVisuals(pLeftSide, rootGroup, {
+    partCode: "A",
+    badgeOffset: new THREE.Vector3(-t / 2 - 0.032, H * 0.18, D * 0.22),
+    arrowStage: 2,
+    arrowPos: new THREE.Vector3(-W / 2 - 0.095, H * 0.5, 0),
+    arrowDir: new THREE.Vector3(1, 0, 0),
+  });
+
+  const pRightSide = addPart(parts, rightSide, rootGroup, new THREE.Vector3(0.3, 0, 0), new THREE.Vector3(0.18, 0, 0), 0, [1], 2);
+  attachManualVisuals(pRightSide, rootGroup, {
+    partCode: "A",
+    badgeOffset: new THREE.Vector3(t / 2 + 0.032, H * 0.18, D * 0.22),
+    arrowStage: 2,
+    arrowPos: new THREE.Vector3(W / 2 + 0.095, H * 0.5, 0),
+    arrowDir: new THREE.Vector3(-1, 0, 0),
+  });
 
   const topBoard = makeBoard(innerW, t, D, mats.woodMainMat, mats.edgeMat);
   topBoard.position.set(0, H - t / 2, 0);
-  addPart(parts, topBoard, rootGroup, new THREE.Vector3(0, 0.22, 0), new THREE.Vector3(0, 0.16, 0), 0);
+  const pTopBoard = addPart(parts, topBoard, rootGroup, new THREE.Vector3(0, 0.22, 0), new THREE.Vector3(0, 0.16, 0), 0);
+  attachManualVisuals(pTopBoard, rootGroup, {
+    partCode: "B",
+    badgeOffset: new THREE.Vector3(0, t / 2 + 0.03, D * 0.25),
+  });
 
   const bottomBoard = makeBoard(innerW, t, D, mats.woodMainMat, mats.edgeMat);
   bottomBoard.position.set(0, t / 2, 0);
-  addPart(parts, bottomBoard, rootGroup, new THREE.Vector3(0, -0.18, 0), new THREE.Vector3(0, -0.12, 0), 0);
+  const pBottomBoard = addPart(parts, bottomBoard, rootGroup, new THREE.Vector3(0, -0.18, 0), new THREE.Vector3(0, -0.12, 0), 0);
+  attachManualVisuals(pBottomBoard, rootGroup, {
+    partCode: "B",
+    badgeOffset: new THREE.Vector3(0, -t / 2 - 0.028, D * 0.28),
+  });
 
   // Back panel installs on Stage 3 (BEFORE middle shelf on Stage 4 per changmaiindy #002!)
   const backPanelW = isCraft ? innerW + grooveD * 2 : innerW;
   const backPanelH = isCraft ? innerH + grooveD * 2 : innerH;
   const backPanel = makeBoard(backPanelW, backPanelH, tBack, mats.woodBackMat, mats.edgeMat);
   backPanel.position.set(0, H / 2, backZ);
-  addPart(parts, backPanel, rootGroup, new THREE.Vector3(0, isCraft ? 0.28 : 0, isCraft ? 0 : -0.35), new THREE.Vector3(0, 0, -0.22), 3, [1, 2], 3);
+  const pBackPanel = addPart(parts, backPanel, rootGroup, new THREE.Vector3(0, isCraft ? 0.28 : 0, isCraft ? 0 : -0.35), new THREE.Vector3(0, 0, -0.22), 3, [1, 2], 3);
+  attachManualVisuals(pBackPanel, rootGroup, {
+    partCode: "D",
+    badgeOffset: new THREE.Vector3(0, H * 0.12, -tBack / 2 - 0.032),
+    arrowStage: 3,
+    arrowPos: new THREE.Vector3(0, H * 0.5, -D / 2 - 0.1),
+    arrowDir: new THREE.Vector3(0, 0, 1),
+  });
 
   const midShelfW = isCraft ? innerW + grooveD * 2 : innerW;
   const midShelf = makeBoard(midShelfW, t, shelfD, mats.woodMainMat, mats.edgeMat);
   midShelf.position.set(0, H / 2, shelfZ);
-  addPart(parts, midShelf, rootGroup, new THREE.Vector3(0, 0, 0.34), new THREE.Vector3(0, 0, 0.2), 4, [1, 2, 3], 4);
+  const pMidShelf = addPart(parts, midShelf, rootGroup, new THREE.Vector3(0, 0, 0.34), new THREE.Vector3(0, 0, 0.2), 4, [1, 2, 3], 4);
+  attachManualVisuals(pMidShelf, rootGroup, {
+    partCode: "C",
+    badgeOffset: new THREE.Vector3(0, t / 2 + 0.028, shelfD / 2 + 0.02),
+    arrowStage: 4,
+    arrowPos: new THREE.Vector3(0, H * 0.5, D / 2 + 0.1),
+    arrowDir: new THREE.Vector3(0, 0, -1),
+  });
 
   for (const [gx, gy] of [
     [-innerW / 2 - 0.002, H - t / 2],
@@ -952,10 +1070,18 @@ export function buildOpenCabinet3D(
 
   // Stage 5: Heavy-duty reinforcement (2 stiffening cleats + 4 corner steel L-brackets)
   if (dims.loadDuty === "heavy") {
-    for (const cy of [H - t - 0.02, H / 2 - t / 2 - 0.02]) {
+    for (const [idx, cy] of [H - t - 0.02, H / 2 - t / 2 - 0.02].entries()) {
       const cleat = makeBoard(innerW, 0.04, 0.02, mats.woodBackMat, mats.edgeMat);
       cleat.position.set(0, cy, D / 2 - 0.04);
-      addPart(parts, cleat, rootGroup, new THREE.Vector3(0, -0.1, 0.22), new THREE.Vector3(0, -0.06, 0.12), 5, [1, 2, 3, 4], 5);
+      const pCleat = addPart(parts, cleat, rootGroup, new THREE.Vector3(0, -0.1, 0.22), new THREE.Vector3(0, -0.06, 0.12), 5, [1, 2, 3, 4], 5);
+      attachManualVisuals(pCleat, rootGroup, {
+        partCode: "E",
+        badgeOffset: new THREE.Vector3(0, -0.035, 0.025),
+        arrowStage: idx === 0 ? 5 : undefined,
+        arrowPos: idx === 0 ? new THREE.Vector3(0, cy - 0.06, D / 2 + 0.08) : undefined,
+        arrowDir: idx === 0 ? new THREE.Vector3(0, 0.4, -1) : undefined,
+        arrowLength: 0.075,
+      });
     }
     for (const by of [H - t, H / 2 - t / 2]) {
       for (const side of [-1, 1] as const) {
@@ -2297,7 +2423,7 @@ export function buildShoeStorageBench3D(
   dims: BuilderDimensions,
   mats: BuilderMaterials
 ): ProceduralSceneBuild {
-  const { W, D, H, sideThickMm, backThickMm } = dims;
+  const { W, D, H, sideThickMm, backThickMm, screwsPerEdge } = dims;
   const isCraft = dims.joineryMode === "craft";
   const parts: AnimatedPart3D[] = [];
   const fasteners: AnimatedFastener3D[] = [];
@@ -2319,7 +2445,11 @@ export function buildShoeStorageBench3D(
   const shelfZ = carcassZ + (tBack + 0.01) / 2;
   const bayW = (innerW - t) / 2;
   const shelfY = kickH + t + innerH / 2;
+  const toeKickZ = carcassZ + carcassD / 2 - 0.02 - t / 2;
   const grooveD = sideThickMm >= 20 ? 0.008 : 0.006;
+
+  const frameZOffsets = getEdgeZOffsets(carcassD, screwsPerEdge);
+  const shelfZOffsets = getEdgeZOffsets(shelfD, screwsPerEdge);
 
   const leftSide = makeBoard(t, sideH, carcassD, mats.woodSideMat, mats.edgeMat);
   leftSide.position.set(-innerW / 2 - t / 2, sideH / 2, carcassZ);
@@ -2331,16 +2461,74 @@ export function buildShoeStorageBench3D(
       dg.position.set(s * (t / 2 - 0.0005), shelfY - sideH / 2, shelfZ - carcassZ);
       obj.add(dg);
     }
+  } else {
+    // Countersink screw holes on outer left/right faces (bottom, toe-kick, back, shelves)
+    for (const fz of frameZOffsets) {
+      const hL = makeCountersinkHole(new THREE.Vector3(-1, 0, 0), mats.holeMat);
+      hL.position.set(-t / 2 - 0.0004, kickH + t / 2 - sideH / 2, fz);
+      leftSide.add(hL);
+      const hR = makeCountersinkHole(new THREE.Vector3(1, 0, 0), mats.holeMat);
+      hR.position.set(t / 2 + 0.0004, kickH + t / 2 - sideH / 2, fz);
+      rightSide.add(hR);
+    }
+    const tkL = makeCountersinkHole(new THREE.Vector3(-1, 0, 0), mats.holeMat);
+    tkL.position.set(-t / 2 - 0.0004, kickH / 2 - sideH / 2, toeKickZ - carcassZ);
+    leftSide.add(tkL);
+    const tkR = makeCountersinkHole(new THREE.Vector3(1, 0, 0), mats.holeMat);
+    tkR.position.set(t / 2 + 0.0004, kickH / 2 - sideH / 2, toeKickZ - carcassZ);
+    rightSide.add(tkR);
+
+    for (const sz of shelfZOffsets) {
+      const shL = makeCountersinkHole(new THREE.Vector3(-1, 0, 0), mats.holeMat);
+      shL.position.set(-t / 2 - 0.0004, shelfY - sideH / 2, shelfZ - carcassZ + sz);
+      leftSide.add(shL);
+      const shR = makeCountersinkHole(new THREE.Vector3(1, 0, 0), mats.holeMat);
+      shR.position.set(t / 2 + 0.0004, shelfY - sideH / 2, shelfZ - carcassZ + sz);
+      rightSide.add(shR);
+    }
+    for (const by of [kickH + t + innerH * 0.25, kickH + t + innerH * 0.75]) {
+      const bL = makeCountersinkHole(new THREE.Vector3(-1, 0, 0), mats.holeMat);
+      bL.position.set(-t / 2 - 0.0004, by - sideH / 2, backZ - carcassZ);
+      leftSide.add(bL);
+      const bR = makeCountersinkHole(new THREE.Vector3(1, 0, 0), mats.holeMat);
+      bR.position.set(t / 2 + 0.0004, by - sideH / 2, backZ - carcassZ);
+      rightSide.add(bR);
+    }
   }
-  addPart(parts, leftSide, rootGroup, new THREE.Vector3(-0.28, 0, 0), new THREE.Vector3(-0.18, 0, 0), 0, [1], 2);
-  addPart(parts, rightSide, rootGroup, new THREE.Vector3(0.28, 0, 0), new THREE.Vector3(0.18, 0, 0), 0, [1], 2);
+
+  const pLeftSide = addPart(parts, leftSide, rootGroup, new THREE.Vector3(-0.28, 0, 0), new THREE.Vector3(-0.18, 0, 0), 0, [1], 2);
+  attachManualVisuals(pLeftSide, rootGroup, {
+    partCode: "B",
+    badgeOffset: new THREE.Vector3(-t / 2 - 0.036, sideH * 0.16, carcassD * 0.24),
+    arrowStage: 2,
+    arrowPos: new THREE.Vector3(-innerW / 2 - t - 0.1, sideH * 0.5, carcassZ),
+    arrowDir: new THREE.Vector3(1, 0, 0),
+  });
+
+  const pRightSide = addPart(parts, rightSide, rootGroup, new THREE.Vector3(0.28, 0, 0), new THREE.Vector3(0.18, 0, 0), 0, [1], 2);
+  attachManualVisuals(pRightSide, rootGroup, {
+    partCode: "B",
+    badgeOffset: new THREE.Vector3(t / 2 + 0.036, sideH * 0.16, carcassD * 0.24),
+    arrowStage: 2,
+    arrowPos: new THREE.Vector3(innerW / 2 + t + 0.1, sideH * 0.5, carcassZ),
+    arrowDir: new THREE.Vector3(-1, 0, 0),
+  });
 
   const bottomBoard = makeBoard(innerW, t, carcassD, mats.woodMainMat, mats.edgeMat);
   bottomBoard.position.set(0, kickH + t / 2, carcassZ);
   const toeKick = makeBoard(innerW, kickH, t, mats.woodBackMat, mats.edgeMat);
-  toeKick.position.set(0, kickH / 2, carcassZ + carcassD / 2 - 0.02 - t / 2);
-  addPart(parts, bottomBoard, rootGroup, new THREE.Vector3(0, -0.15, 0), new THREE.Vector3(0, -0.1, 0), 0);
-  addPart(parts, toeKick, rootGroup, new THREE.Vector3(0, -0.15, 0.2), new THREE.Vector3(0, -0.1, 0.14), 0);
+  toeKick.position.set(0, kickH / 2, toeKickZ);
+  const pBottomBoard = addPart(parts, bottomBoard, rootGroup, new THREE.Vector3(0, -0.15, 0), new THREE.Vector3(0, -0.1, 0), 0);
+  attachManualVisuals(pBottomBoard, rootGroup, {
+    partCode: "C",
+    badgeOffset: new THREE.Vector3(-innerW * 0.22, t / 2 + 0.032, carcassD * 0.3),
+  });
+
+  const pToeKick = addPart(parts, toeKick, rootGroup, new THREE.Vector3(0, -0.15, 0.2), new THREE.Vector3(0, -0.1, 0.14), 0);
+  attachManualVisuals(pToeKick, rootGroup, {
+    partCode: "D",
+    badgeOffset: new THREE.Vector3(innerW * 0.2, 0, t / 2 + 0.034),
+  });
 
   // Stage 1: Glue beads
   for (const s of [-1, 1] as const) {
@@ -2350,42 +2538,91 @@ export function buildShoeStorageBench3D(
     glue.push({ mesh: bead, stage: 1 });
   }
 
-  // Stage 2: Frame screws or dowels
-  for (const fz of [carcassZ - carcassD * 0.34, carcassZ + carcassD * 0.34]) {
+  // Stage 2: Frame screws (bottom board + toe kick) or dowels
+  for (const fz of frameZOffsets) {
     if (isCraft) {
       for (const s of [-1, 1] as const) {
         const dw = makeWoodDowel(0.032, "x", mats.woodBackMat);
-        dw.position.set(s * innerW / 2, kickH + t / 2, fz);
+        dw.position.set(s * innerW / 2, kickH + t / 2, carcassZ + fz);
         rootGroup.add(dw);
         fasteners.push({ mesh: dw, restPos: dw.position.clone(), driveOffset: new THREE.Vector3(s * 0.07, 0, 0), stage: 2, phase: 2 });
       }
     } else {
-      addScrew(fasteners, rootGroup, 0.046, new THREE.Vector3(-innerW / 2 - t + 0.02, kickH + t / 2, fz), new THREE.Vector3(1, 0, 0), 0.08, 2, mats.screwMat, mats.slotMat);
-      addScrew(fasteners, rootGroup, 0.046, new THREE.Vector3(innerW / 2 + t - 0.02, kickH + t / 2, fz), new THREE.Vector3(-1, 0, 0), 0.08, 2, mats.screwMat, mats.slotMat);
+      addScrew(fasteners, rootGroup, 0.046, new THREE.Vector3(-innerW / 2 - t + 0.02, kickH + t / 2, carcassZ + fz), new THREE.Vector3(1, 0, 0), 0.08, 2, mats.screwMat, mats.slotMat);
+      addScrew(fasteners, rootGroup, 0.046, new THREE.Vector3(innerW / 2 + t - 0.02, kickH + t / 2, carcassZ + fz), new THREE.Vector3(-1, 0, 0), 0.08, 2, mats.screwMat, mats.slotMat);
+    }
+  }
+  if (!isCraft) {
+    addScrew(fasteners, rootGroup, 0.046, new THREE.Vector3(-innerW / 2 - t + 0.02, kickH / 2, toeKickZ), new THREE.Vector3(1, 0, 0), 0.08, 2, mats.screwMat, mats.slotMat);
+    addScrew(fasteners, rootGroup, 0.046, new THREE.Vector3(innerW / 2 + t - 0.02, kickH / 2, toeKickZ), new THREE.Vector3(-1, 0, 0), 0.08, 2, mats.screwMat, mats.slotMat);
+  }
+
+  // Stage 3: Back panel + 4 side-to-back screws
+  const backPanel = makeBoard(innerW + (isCraft ? grooveD * 2 : 0), innerH + (isCraft ? grooveD * 2 : 0), tBack, mats.woodBackMat, mats.edgeMat);
+  backPanel.position.set(0, kickH + t + innerH / 2, backZ);
+  const pBackPanel = addPart(parts, backPanel, rootGroup, new THREE.Vector3(0, 0, -0.3), new THREE.Vector3(0, 0, -0.2), 3, [1, 2], 3);
+  attachManualVisuals(pBackPanel, rootGroup, {
+    partCode: "G",
+    badgeOffset: new THREE.Vector3(0, innerH * 0.14, -tBack / 2 - 0.036),
+    arrowStage: 3,
+    arrowPos: new THREE.Vector3(0, kickH + t + innerH * 0.5, carcassZ - carcassD / 2 - 0.1),
+    arrowDir: new THREE.Vector3(0, 0, 1),
+  });
+  if (!isCraft) {
+    for (const by of [kickH + t + innerH * 0.25, kickH + t + innerH * 0.75]) {
+      addScrew(fasteners, rootGroup, 0.036, new THREE.Vector3(-innerW / 2 - t + 0.016, by, backZ), new THREE.Vector3(1, 0, 0), 0.075, 3, mats.screwMat, mats.slotMat);
+      addScrew(fasteners, rootGroup, 0.036, new THREE.Vector3(innerW / 2 + t - 0.016, by, backZ), new THREE.Vector3(-1, 0, 0), 0.075, 3, mats.screwMat, mats.slotMat);
     }
   }
 
-  // Stage 3: Back panel
-  const backPanel = makeBoard(innerW + (isCraft ? grooveD * 2 : 0), innerH + (isCraft ? grooveD * 2 : 0), tBack, mats.woodBackMat, mats.edgeMat);
-  backPanel.position.set(0, kickH + t + innerH / 2, backZ);
-  addPart(parts, backPanel, rootGroup, new THREE.Vector3(0, 0, -0.3), new THREE.Vector3(0, 0, -0.2), 3, [1, 2], 3);
-
-  // Stage 4: Center load-bearing divider + dual shoe shelves
+  // Stage 4: Center load-bearing divider + dual shoe shelves + fasteners
   const divider = makeBoard(t, innerH, shelfD, mats.woodSideMat, mats.edgeMat);
   divider.position.set(0, kickH + t + innerH / 2, shelfZ);
-  addPart(parts, divider, rootGroup, new THREE.Vector3(0, 0, 0.28), new THREE.Vector3(0, 0, 0.14), 4, [1, 2, 3], 4);
+  const pDivider = addPart(parts, divider, rootGroup, new THREE.Vector3(0, 0, 0.28), new THREE.Vector3(0, 0, 0.14), 4, [1, 2, 3], 4);
+  attachManualVisuals(pDivider, rootGroup, {
+    partCode: "E",
+    badgeOffset: new THREE.Vector3(0, innerH * 0.22, shelfD / 2 + 0.028),
+    arrowStage: 4,
+    arrowPos: new THREE.Vector3(0, kickH + t + innerH * 0.5, carcassZ + carcassD / 2 + 0.1),
+    arrowDir: new THREE.Vector3(0, 0, -1),
+  });
 
   const shelfLen = isCraft ? bayW + grooveD * 2 : bayW;
   for (const s of [-1, 1] as const) {
     const sh = makeBoard(shelfLen, t, shelfD, mats.woodMainMat, mats.edgeMat);
     sh.position.set(s * (bayW / 2 + t / 2), shelfY, shelfZ);
-    addPart(parts, sh, rootGroup, new THREE.Vector3(0, 0, 0.3), new THREE.Vector3(0, 0, 0.16), 4, [1, 2, 3], 4);
+    const pShelf = addPart(parts, sh, rootGroup, new THREE.Vector3(0, 0, 0.3), new THREE.Vector3(0, 0, 0.16), 4, [1, 2, 3], 4);
+    attachManualVisuals(pShelf, rootGroup, {
+      partCode: "F",
+      badgeOffset: new THREE.Vector3(0, t / 2 + 0.028, shelfD / 2 + 0.022),
+      arrowStage: 4,
+      arrowPos: new THREE.Vector3(s * (bayW / 2 + t / 2), shelfY, carcassZ + carcassD / 2 + 0.1),
+      arrowDir: new THREE.Vector3(0, 0, -1),
+      arrowLength: 0.076,
+    });
   }
 
-  // Stage 5: Thick 25mm seat top + L-brackets or Z-Clips
+  if (!isCraft) {
+    for (const sz of shelfZOffsets) {
+      addScrew(fasteners, rootGroup, 0.046, new THREE.Vector3(-innerW / 2 - t + 0.02, shelfY, shelfZ + sz), new THREE.Vector3(1, 0, 0), 0.08, 4, mats.screwMat, mats.slotMat);
+      addScrew(fasteners, rootGroup, 0.046, new THREE.Vector3(innerW / 2 + t - 0.02, shelfY, shelfZ + sz), new THREE.Vector3(-1, 0, 0), 0.08, 4, mats.screwMat, mats.slotMat);
+    }
+    for (const dy of [kickH + t + innerH * 0.28, kickH + t + innerH * 0.72]) {
+      addScrew(fasteners, rootGroup, 0.036, new THREE.Vector3(0, dy, backZ + 0.015), new THREE.Vector3(0, 0, 1), 0.08, 4, mats.screwMat, mats.slotMat);
+    }
+  }
+
+  // Stage 5: Thick 25mm seat top + 6 L-brackets (3 front + 3 rear) or Z-Clips
   const seat = makeBoard(W, tSeat, D, mats.woodMainMat, mats.edgeMat);
   seat.position.set(0, H - tSeat / 2, 0);
-  addPart(parts, seat, rootGroup, new THREE.Vector3(0, 0.24, 0), new THREE.Vector3(0, 0.16, 0), 5, [1, 2, 3, 4], 5);
+  const pSeat = addPart(parts, seat, rootGroup, new THREE.Vector3(0, 0.24, 0), new THREE.Vector3(0, 0.16, 0), 5, [1, 2, 3, 4], 5);
+  attachManualVisuals(pSeat, rootGroup, {
+    partCode: "A",
+    badgeOffset: new THREE.Vector3(0, tSeat / 2 + 0.036, D * 0.2),
+    arrowStage: 5,
+    arrowPos: new THREE.Vector3(0, H + 0.11, 0),
+    arrowDir: new THREE.Vector3(0, -1, 0),
+  });
   if (isCraft) {
     for (const cx of [-innerW * 0.36, 0, innerW * 0.36]) {
       const zc = makeZClip(mats.steelLightMat);
@@ -2393,20 +2630,59 @@ export function buildShoeStorageBench3D(
       addPart(parts, zc, rootGroup, new THREE.Vector3(0, -0.05, 0), new THREE.Vector3(0, 0, 0), 5, [1, 2, 3, 4], 5);
     }
   } else {
-    for (const sx of [-innerW / 2 + 0.02, 0.02, innerW / 2 - 0.02]) {
-      const br = makeLBracket(0.04, 0.022, 0.005, mats.metalMat);
-      br.rotation.y = sx < 0 ? Math.PI / 2 : -Math.PI / 2;
-      br.position.set(sx, sideH, carcassZ + carcassD * 0.25);
-      addPart(parts, br, rootGroup, new THREE.Vector3(0, -0.08, 0), new THREE.Vector3(0, 0, 0), 5, [1, 2, 3, 4], 5);
+    const bracketSpecs: Array<{ x: number; rotY: number; wallDirX: -1 | 1 }> = [
+      { x: -innerW / 2 + 0.02, rotY: Math.PI / 2, wallDirX: -1 },
+      { x: t / 2 + 0.02, rotY: Math.PI / 2, wallDirX: -1 },
+      { x: innerW / 2 - 0.02, rotY: -Math.PI / 2, wallDirX: 1 },
+    ];
+    for (const bz of [carcassZ + carcassD * 0.25, carcassZ - carcassD * 0.22]) {
+      for (const spec of bracketSpecs) {
+        const br = makeLBracket(0.04, 0.022, 0.005, mats.metalMat);
+        br.rotation.y = spec.rotY;
+        br.position.set(spec.x, sideH, bz);
+        addPart(parts, br, rootGroup, new THREE.Vector3(0, -0.08, 0), new THREE.Vector3(0, 0, 0), 5, [1, 2, 3, 4], 5);
+        // Upward short screw into underside of 25mm seat
+        addScrew(fasteners, rootGroup, 0.018, new THREE.Vector3(spec.x, sideH - 0.008, bz), new THREE.Vector3(0, 1, 0), 0.05, 5, mats.screwMat, mats.slotMat, undefined, "pan");
+        // Horizontal short screw into side panel / center divider
+        addScrew(fasteners, rootGroup, 0.018, new THREE.Vector3(spec.x + spec.wallDirX * 0.012, sideH - 0.024, bz), new THREE.Vector3(spec.wallDirX, 0, 0), 0.045, 5, mats.screwMat, mats.slotMat, undefined, "pan");
+      }
     }
   }
 
   addEdgeMeasure(measures, rootGroup, new THREE.Vector3(-innerW / 2 - t - 0.02, 0, carcassZ + carcassD / 2), new THREE.Vector3(-innerW / 2 - t - 0.02, shelfY, carcassZ + carcassD / 2), new THREE.Vector3(-1, 0, 0), `${fmtCmM(shelfY)} cm จากพื้น`, 4, mats.measureLineMat);
 
   if (dims.loadDuty === "heavy") {
-    const cleat = makeBoard(innerW, 0.04, 0.025, mats.woodBackMat, mats.edgeMat);
-    cleat.position.set(0, sideH - 0.02, carcassZ + carcassD / 2 - 0.05);
-    addPart(parts, cleat, rootGroup, new THREE.Vector3(0, -0.1, 0.2), new THREE.Vector3(0, 0, 0), 6, [1, 2, 3, 4, 5], 6);
+    // Two bay cleats (left & right of center divider) so they sit flush without intersecting divider
+    const cleatW = Math.max(0.1, bayW - 0.002);
+    for (const [idx, s] of ([-1, 1] as const).entries()) {
+      const cleat = makeBoard(cleatW, 0.04, 0.025, mats.woodBackMat, mats.edgeMat);
+      cleat.position.set(s * (bayW / 2 + t / 2), sideH - 0.02, carcassZ + carcassD / 2 - 0.05);
+      const pCleat = addPart(parts, cleat, rootGroup, new THREE.Vector3(0, -0.1, 0.2), new THREE.Vector3(0, -0.06, 0.12), 6, [1, 2, 3, 4, 5], 6);
+      attachManualVisuals(pCleat, rootGroup, {
+        partCode: "H",
+        badgeOffset: new THREE.Vector3(0, -0.038, 0.025),
+        arrowStage: idx === 0 ? 6 : undefined,
+        arrowPos: idx === 0 ? new THREE.Vector3(-bayW / 2 - t / 2, sideH - 0.09, carcassZ + carcassD / 2 + 0.07) : undefined,
+        arrowDir: idx === 0 ? new THREE.Vector3(0, 0.45, -1) : undefined,
+        arrowLength: 0.075,
+      });
+    }
+
+    // 4 heavy-duty corner L-brackets (front-left, front-right, and both bays under middle shelf) + 8 short screws
+    const heavyBrackets: Array<{ x: number; y: number; z: number; rotY: number; wallDirX: -1 | 1 }> = [
+      { x: -innerW / 2 + 0.02, y: shelfY - t / 2, z: carcassZ + carcassD * 0.2, rotY: Math.PI / 2, wallDirX: -1 },
+      { x: -t / 2 - 0.02, y: shelfY - t / 2, z: carcassZ + carcassD * 0.2, rotY: -Math.PI / 2, wallDirX: 1 },
+      { x: t / 2 + 0.02, y: shelfY - t / 2, z: carcassZ + carcassD * 0.2, rotY: Math.PI / 2, wallDirX: -1 },
+      { x: innerW / 2 - 0.02, y: shelfY - t / 2, z: carcassZ + carcassD * 0.2, rotY: -Math.PI / 2, wallDirX: 1 },
+    ];
+    for (const hb of heavyBrackets) {
+      const br = makeLBracket(0.04, 0.022, 0.005, mats.steelLightMat);
+      br.rotation.y = hb.rotY;
+      br.position.set(hb.x, hb.y, hb.z);
+      addPart(parts, br, rootGroup, new THREE.Vector3(0, -0.06, 0.1), new THREE.Vector3(0, 0, 0), 6, [1, 2, 3, 4, 5], 6);
+      addScrew(fasteners, rootGroup, 0.018, new THREE.Vector3(hb.x, hb.y - 0.008, hb.z), new THREE.Vector3(0, 1, 0), 0.05, 6, mats.screwMat, mats.slotMat, undefined, "pan");
+      addScrew(fasteners, rootGroup, 0.018, new THREE.Vector3(hb.x + hb.wallDirX * 0.012, hb.y - 0.024, hb.z), new THREE.Vector3(hb.wallDirX, 0, 0), 0.045, 6, mats.screwMat, mats.slotMat, undefined, "pan");
+    }
   }
 
   return { parts, fasteners, glue, callouts, measures };

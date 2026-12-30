@@ -9,7 +9,8 @@ import {
   resolveDefaultMaterialId,
   type CustomizationState,
 } from "../lib/customizer";
-import { summarizeEdgeBanding } from "../lib/edgeBanding";
+import { summarizeFlatPackBoxHardwareTh } from "../lib/flatPackManual";
+import { computeFlatPackSummary } from "../lib/flatPackPricing";
 import {
   buildFurnitureHash,
   buildOrderHash,
@@ -93,9 +94,26 @@ export function DetailPage({
   const displayItem = customized.item;
   const tierPlan = customized.tierPlan;
 
-  const edgeSummary = useMemo(
-    () => summarizeEdgeBanding(tierPlan.cutList, displayItem.slug),
-    [tierPlan.cutList, displayItem.slug]
+  const { edgeSummary, pricing } = useMemo(
+    () => computeFlatPackSummary(displayItem, tierPlan),
+    [displayItem, tierPlan]
+  );
+  const boxHardwareDetailTh = useMemo(
+    () =>
+      summarizeFlatPackBoxHardwareTh(
+        displayItem,
+        tierPlan,
+        customized.selectedMaterial,
+        customized.screwsPerEdge,
+        customized.loadDuty
+      ),
+    [
+      displayItem,
+      tierPlan,
+      customized.selectedMaterial,
+      customized.screwsPerEdge,
+      customized.loadDuty,
+    ]
   );
   const warnings = useMemo(
     () =>
@@ -168,11 +186,14 @@ export function DetailPage({
         onOpenPreview={() => setPreviewOpen(true)}
       />
 
-      {/* Cut List (cm) + Materials & Net Price + Order Button */}
+      {/* Box Contents + Cut List (cm) + Single Estimated Kit Price */}
       <ActionableTabs
         item={displayItem}
         tierPlan={tierPlan}
+        selectedMaterial={customized.selectedMaterial}
         edgeSummary={edgeSummary}
+        pricing={pricing}
+        boxHardwareDetailTh={boxHardwareDetailTh}
         onBuyNow={handleBuyNow}
       />
 

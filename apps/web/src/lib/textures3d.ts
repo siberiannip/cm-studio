@@ -397,3 +397,45 @@ export function createCalloutSprite(
   sprite.renderOrder = isMeasure ? 25 : 20;
   return sprite;
 }
+
+/** Circular A/B/C part-code badge sprite for flat-pack visual assembly manuals. */
+export function createPartBadgeSprite(code: string, active: boolean): THREE.Sprite {
+  const size = 128;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d")!;
+
+  const cx = size / 2;
+  const cy = size / 2;
+  const radius = active ? 52 : 48;
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.fillStyle = active ? "#c25e00" : "rgba(43, 33, 24, 0.9)";
+  ctx.fill();
+
+  ctx.lineWidth = active ? 8 : 6;
+  ctx.strokeStyle = active ? "#ffffff" : "#f7efe4";
+  ctx.stroke();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "800 58px system-ui, -apple-system, 'Segoe UI', sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(code, cx, cy + 3);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.SpriteMaterial({
+    map: tex,
+    transparent: true,
+    depthTest: false,
+  });
+  const sprite = new THREE.Sprite(mat);
+  const scale = active ? 0.062 : 0.048;
+  sprite.scale.set(scale, scale, 1);
+  sprite.renderOrder = active ? 32 : 28;
+  sprite.visible = false;
+  return sprite;
+}

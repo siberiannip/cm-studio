@@ -9,16 +9,9 @@ import {
 } from "@cm-studio/shared";
 import { FurnitureThumbSvg } from "../components/FurnitureThumbSvg";
 import { applyCustomization } from "../lib/customizer";
-import { computeCutLayout } from "../lib/cutLayout";
-import { summarizeEdgeBanding } from "../lib/edgeBanding";
 import { ENABLE_CHECKOUT } from "../lib/featureFlags";
-import { estimateFlatPackKitPrice } from "../lib/flatPackPricing";
-import {
-  calculateBudget,
-  formatOverallSize,
-  formatThb,
-  getTotalCutPieces,
-} from "../lib/format";
+import { computeFlatPackSummary } from "../lib/flatPackPricing";
+import { formatOverallSize, formatThb } from "../lib/format";
 import { resolveStorefrontCustomization } from "../lib/urlState";
 
 interface CatalogPageProps {
@@ -249,16 +242,10 @@ export function CatalogPage({
       materials,
       []
     );
-    const beginnerBudget = calculateBudget(customized.tierPlan.shoppingList);
-    const cutLayout = computeCutLayout(customized.tierPlan.cutList);
-    const edgeSummary = summarizeEdgeBanding(customized.tierPlan.cutList, item.slug);
-    const kitPrice = estimateFlatPackKitPrice({
-      materialMinThb: beginnerBudget.minThb,
-      materialMaxThb: beginnerBudget.maxThb,
-      totalSheets: cutLayout.totalSheets,
-      totalEdgeMeters: edgeSummary.totalMeters,
-      totalPieces: getTotalCutPieces(customized.tierPlan.cutList),
-    });
+    const { pricing: kitPrice } = computeFlatPackSummary(
+      customized.item,
+      customized.tierPlan
+    );
 
     return (
       <article

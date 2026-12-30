@@ -121,13 +121,18 @@ Catalog เรียงลำดับจากง่าย → ยาก (`low 
   - **Owner vs Buyer Split:** ย้าย **`ดาวน์โหลด BOQ (.xlsx)`** และ **`QR คู่มือประกอบ 3D`** ออกจากหน้าลูกค้า (`OrderSummaryPage.tsx` เหลือเฉพาะราคาประเมินเบื้องต้น + ปุ่มคัดลอกสเปกขอใบยืนยันราคา) ไปไว้ในหน้าลับเจ้าของร้าน `#/packing/<slug>` (`PackingToolsPage.tsx`, lazy-loaded) เพื่อให้ `#/manual/<slug>` ไม่หลุดก่อนซื้อ
   - **Phase 0–1 Production & Sheet Economics:** สั่งโรงไม้เฉพาะ **ตัด + ปิดขอบ PVC** บน **HMR เมลามีน 18mm (ล็อก 1–2 สี: ขาว/โอ๊ค ไม่ต้องทำสี)** → เจ้าของร้านเจาะรูนำเองด้วย **Edge Drilling Jig + สกรู Confirmat** (ไม่ใช้แผ่นทาบ 1:1 และยังไม่ใช้ Minifix) + ส่งตรง กทม./ปริมณฑล; ลดเศษแผ่น `122×244 cm` ด้วย Hero SKU ที่กินเกือบเต็มแผ่น + Batch สีเดียว / แปลงเศษไม้เป็นชั้นวางแถม (Zero-Waste Bonus)
   - *Pitfall:* `AssemblyManualPage.tsx` ต้องใช้ `resolveStorefrontCustomization` (ไม่ใช่ `resolveInitialCustomization`) เพื่อไม่ให้ไม้เริ่มต้นหายเมื่อ QR ละ `mat=`; `CatalogPage` ต้องคำนวณราคาผ่าน `applyCustomization` ให้ตรงกับ `#/order`; `copyText` ต้องตรวจผลสำเร็จของ `navigator.clipboard.writeText` จริงก่อนแสดง `"คัดลอกแล้ว"`
+- **Beginner 3D Visual Flat-Pack Manual (`feat/hero-3d-assembly-manual`):**
+  - ยกเครื่อง `#/manual/<slug>` สำหรับ 2 Hero Products (`shoe-storage-bench`, `open-cabinet-40x30x54`) แยกเป็น pure data engine `flatPackManual.ts` + เวกเตอร์ไอคอน `ManualIcons.tsx` + โหมด `mode="manual"` ใน `AssemblyViewer3D.tsx` โดยไม่กระทบ `exportBoqExcel.ts` (ชีต `ระยะเจาะและเซาะร่อง`) หรือ `mode="showcase"`
+  - เพิ่มหน้าเปิดกล่องเช็กอุปกรณ์ (3D exploded + ติ๊กเช็กแผ่นไม้ `A`–`H` และถุงสกรู), ป้ายรหัส `A/B/C` ลอยติดชิ้นไม้ 3D (`createPartBadgeSprite`), ลูกศรทิศทาง 3D, กล้องหันโฟกัสอัตโนมัติตามขั้น (`rear_3q` สำหรับแผ่นหลัง, `underside_front` สำหรับฉาก L ใต้ที่นั่ง), ปุ่ม `แยกชิ้นดู`, และแถบนำทางด้านล่างสำหรับมือถือ
+  - เติมสกรูตีนตู้/แผ่นหลัง/ชั้นรองเท้า/แผงกั้นกลาง และฉากเหล็ก L ครบ 6 ตัว + สกรูสั้น 12 ตัวใน `buildShoeStorageBench3D` ให้ตรงกับคู่มือ 1:1 และแยก `AssemblyManualPage` เป็น lazy chunk ใน `App.tsx`
+  - **Single-Price Storefront Consistency (`DetailPage` / `ActionableTabs`):** ถอดตารางต้นทุนวัสดุรายชิ้น (และแหล่งซื้อ DIY) ออกจากหน้าสินค้าลูกค้า เปลี่ยนเป็นแท็บ `สิ่งที่จะได้รับในกล่อง` + แสดงราคาประเมินชุดพร้อมประกอบตัวเลขเดียว (`estimateFlatPackKitPrice().netPriceThb`) ให้ตรงกัน 100% ทั้ง `CatalogPage` = `DetailPage` = `OrderSummaryPage` (ต้นทุนวัสดุ/BOQ ละเอียดดูได้เฉพาะใน `#/packing/<slug>`)
+  - *Pitfall:* `makeLBracket` มีขาตั้งอยู่ที่แกน `-Z` เมื่อหมุน `+Math.PI/2` ขาตั้งจะชนฝั่ง `-X` — ฉากที่แผงกั้นกลาง (`x = +t/2`) ต้องวางที่ `t/2 + 0.02` พร้อมหมุน `+Math.PI/2` เพื่อไม่ให้ลอยกลางอากาศ
 
 ---
 
 ## 6. Active Status & Backlog
 
-- **Active Scope (Phase 0 Validation Only):** หน้าร้านโฟกัส **2 Hero Products** (`shoe-storage-bench`, `open-cabinet-40x30x54`) + ปรับขนาด/วัสดุ + 3D โต้ตอบ + สรุปสเปกขอใบยืนยันราคา (`#/order/<slug>`) + หน้าลับเจ้าของร้านส่งโรงไม้/สร้าง QR (`#/packing/<slug>`) + หน้าลับคู่มือประกอบ 3D (`#/manual/<slug>`) — **Freeze `CheckoutPage` ไว้จนผ่าน Phase 0**
-- **Next Code Epic (Dedicated Branch + `/plan`):** ยกเครื่อง **คู่มือประกอบ 3D (`#/manual/<slug>`)** สำหรับ 2 Hero Products ให้คนไม่เคยจับงานไม้ดูเข้าใจทันที (สไลด์ภาพประกอบทีละขั้นสไตล์ flat-pack: ป้ายชิ้นส่วน A/B/C, จำนวนสกรู/อุปกรณ์ต่อขั้น, ลูกศรทิศทางประกอบ, ลดศัพท์ช่าง)
+- **Active Scope (Phase 0 Validation Only):** หน้าร้านโฟกัส **2 Hero Products** (`shoe-storage-bench`, `open-cabinet-40x30x54`) + ปรับขนาด/วัสดุ + 3D โต้ตอบ + สรุปสเปกขอใบยืนยันราคา (`#/order/<slug>`) + หน้าลับเจ้าของร้านส่งโรงไม้/สร้าง QR (`#/packing/<slug>`) + คู่มือประกอบ 3D สไตล์คู่มือภาพทีละขั้นสำหรับมือใหม่ (`#/manual/<slug>`, lazy-loaded) — **Freeze `CheckoutPage` ไว้จนผ่าน Phase 0**
 - **Phase 0 Field Validation & Kill Criteria (ก่อนเปิด `VITE_ENABLE_CHECKOUT=true` หรือทำ DXF/Minifix):**
   1. ทักโรงตัด+ปิดขอบ HMR 10 แห่งใน 7 วัน — ต้องได้ ≥ 2 เจ้าที่ต้นทุนรวม (ไม้+ตัด+ปิดขอบ+Confirmat+หุ้มมุม) ≤ 2,800 บ. และเหลือกำไร ≥ 1,200 บ./ชุด แล้วอัปเดตตัวเลขจริงลง `flatPackPricing.ts`
   2. ตัดและเจาะต้นแบบจริง `shoe-storage-bench` 1 ชิ้นด้วย Edge Jig + Confirmat — ต้องใช้เวลาเจาะ ≤ 45 นาที/ตัว, ขอบเมลามีนไม่แตก, ประกอบแน่นไม่โยก
