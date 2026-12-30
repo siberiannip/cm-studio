@@ -1,21 +1,23 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   Eye,
   Info,
-  Minus,
-  Plus,
   RotateCcw,
-  Ruler,
-  ShieldPlus,
-  SlidersHorizontal,
-  Trees,
 } from "lucide-react";
 import type { DisplayUnit, LoadDuty, MaterialOption } from "@cm-studio/shared";
 import type { CustomizationState, EffectiveSizeBounds } from "../lib/customizer";
-import { formatLength, formatThb, formatUnitValue } from "../lib/format";
+import {
+  formatLength,
+  formatOverallSize,
+  formatThb,
+  formatUnitValue,
+} from "../lib/format";
 import type { LoadCapacitySummary } from "../lib/loadCapacity";
-import { resolveMaterialSwatch } from "../lib/materialSwatches";
+import {
+  CURATED_STOREFRONT_MATERIAL_CODES,
+  resolveMaterialSwatch,
+} from "../lib/materialSwatches";
 import type { WoodworkingWarning } from "../lib/woodworkingWarnings";
 
 interface FurnitureCustomizerProps {
@@ -66,6 +68,7 @@ export function FurnitureCustomizer({
     heightMm: formatUnitValue(value.heightMm, unit),
   });
   const [clampNotice, setClampNotice] = useState<string | null>(null);
+  const [showAllMaterials, setShowAllMaterials] = useState(false);
 
   useEffect(() => {
     setDrafts({
@@ -81,46 +84,64 @@ export function FurnitureCustomizer({
     return () => window.clearTimeout(t);
   }, [clampNotice]);
 
+  const activeMaterial = useMemo(
+    () =>
+      materials.find((m) => m.id === value.materialId) ??
+      materials.find((m) => m.id === defaultMaterialId) ??
+      materials[0] ??
+      null,
+    [materials, value.materialId, defaultMaterialId]
+  );
+
+  const curatedMaterials = useMemo(() => {
+    const curated = materials.filter((m) =>
+      CURATED_STOREFRONT_MATERIAL_CODES.has(m.code)
+    );
+    return curated.length >= 2 ? curated : materials;
+  }, [materials]);
+
+  const activeIsCurated =
+    !activeMaterial ||
+    curatedMaterials.some((m) => m.id === activeMaterial.id);
+
+  const displayedMaterials =
+    showAllMaterials || !activeIsCurated ? materials : curatedMaterials;
+  const hiddenMaterialCount = Math.max(0, materials.length - curatedMaterials.length);
+
   const dims: Array<{
     key: "widthMm" | "depthMm" | "heightMm";
     label: string;
-    shortLabel: string;
     min: number;
     max: number;
   }> = [
     {
       key: "widthMm",
-      label: "ความกว้าง (W)",
-      shortLabel: "กว้าง",
+      label: "ความกว้าง",
       min: bounds.minWidthMm,
       max: bounds.maxWidthMm,
     },
     {
       key: "depthMm",
-      label: "ความลึก (D)",
-      shortLabel: "ลึก",
+      label: "ความลึก",
       min: bounds.minDepthMm,
       max: bounds.maxDepthMm,
     },
     {
       key: "heightMm",
-      label: "ความสูง (H)",
-      shortLabel: "สูง",
+      label: "ความสูง",
       min: bounds.minHeightMm,
       max: bounds.maxHeightMm,
     },
   ];
 
   function getRange(key: "widthMm" | "depthMm" | "heightMm") {
-    if (key === "widthMm") return { min: bounds.minWidthMm, max: bounds.maxWidthMm, name: "ความกว้าง" };
-    if (key === "depthMm") return { min: bounds.minDepthMm, max: bounds.maxDepthMm, name: "ความลึก" };
+    if (key === "widthMm") {
+      return { min: bounds.minWidthMm, max: bounds.maxWidthMm, name: "ความกว้าง" };
+    }
+    if (key === "depthMm") {
+      return { min: bounds.minDepthMm, max: bounds.maxDepthMm, name: "ความลึก" };
+    }
     return { min: bounds.minHeightMm, max: bounds.maxHeightMm, name: "ความสูง" };
-  }
-
-  function applySteppedDimension(key: "widthMm" | "depthMm" | "heightMm", nextMm: number) {
-    const { min, max } = getRange(key);
-    const clamped = Math.min(max, Math.max(min, Math.round(nextMm)));
-    onChange({ ...value, [key]: clamped });
   }
 
   function handleDraftChange(key: "widthMm" | "depthMm" | "heightMm", nextText: string) {
@@ -152,88 +173,69 @@ export function FurnitureCustomizer({
     setDrafts((prev) => ({ ...prev, [key]: formatUnitValue(clamped, unit) }));
   }
 
-  const stepMm = unit === "cm" ? 50 : 10;
+  const sliderStepMm = unit === "cm" ? 10 : 10;
+  const activeSwatch = resolveMaterialSwatch(activeMaterial?.code);
+  const currentSizeLabel = formatOverallSize(
+    value.widthMm,
+    value.depthMm,
+    value.heightMm,
+    unit
+  );
 
   return (
-    <section className="rounded-2xl border border-wood-border bg-wood-surface p-4 sm:p-5">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="flex items-center gap-2 text-base font-bold text-wood-text">
-            <SlidersHorizontal className="h-4.5 w-4.5 text-wood-accent" aria-hidden="true" />
-            ปรับขนาดและเลือกชนิดไม้
-          </h2>
-          <p className="text-xs text-wood-muted">
-            ปรับขนาดให้พอดีกับพื้นที่จริง ทุกชิ้นตัด ปิดขอบ และเจาะรูนำครบ พร้อมประแจหกเหลี่ยมในกล่อง
-          </p>
-        </div>
-
-        {isCustomized && (
-          <button
-            type="button"
-            onClick={onReset}
-            className="no-print inline-flex items-center gap-1.5 rounded-xl border border-wood-border bg-wood-bg px-3 py-1.5 text-xs font-semibold text-wood-text transition hover:bg-wood-soft"
-          >
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            รีเซ็ตค่ามาตรฐาน
-          </button>
-        )}
-      </div>
-
-      <div className="no-print space-y-5">
-        {/* Tactile Size Inputs: - / + Stepper + Number Input + Range Slider */}
-        <div className="space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="flex items-center gap-1.5 text-xs font-bold text-wood-text">
-              <Ruler className="h-3.5 w-3.5 text-wood-accent" aria-hidden="true" />
-              ขนาดรวม ({unit})
-            </p>
-            {clampNotice && (
-              <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900">
-                {clampNotice}
-              </span>
-            )}
+    <section className="rounded-2xl border border-wood-border bg-wood-surface p-4 shadow-xs sm:p-6">
+      <div className="no-print space-y-6">
+        {/* Step 1: Minimal Exact 1 cm Size Controls (Direct Input + Smooth 1 cm Slider) */}
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-wood-border/60 pb-3">
+            <div>
+              <h2 className="text-base font-bold text-wood-ink">
+                1. ปรับขนาดเป๊ะตามที่วัดได้จริง
+              </h2>
+              <p className="text-xs text-wood-muted">
+                เลื่อนแถบปรับทีละ 1 {unit} หรือแตะช่องตัวเลขเพื่อพิมพ์ขนาดที่วัดได้ตรงๆ
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {clampNotice && (
+                <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-semibold text-amber-950">
+                  {clampNotice}
+                </span>
+              )}
+              {isCustomized && (
+                <button
+                  type="button"
+                  onClick={onReset}
+                  className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold text-wood-accent-dark transition hover:bg-wood-soft"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  รีเซ็ตค่าเริ่มต้น
+                </button>
+              )}
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
             {dims.map((d) => {
               const currentMm = value[d.key];
               return (
                 <div
                   key={d.key}
-                  className="rounded-xl border border-wood-border bg-wood-bg/60 p-3"
+                  className="rounded-xl border border-[#ece3d5] bg-[#faf7f2] p-4"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <label
                       htmlFor={`dim-${d.key}`}
-                      className="text-xs font-semibold text-wood-text"
+                      className="text-xs font-semibold text-wood-ink"
                     >
                       {d.label}
                     </label>
-                    <span className="tabular-nums text-[11px] font-medium text-wood-muted">
-                      {formatLength(d.min, unit)}–{formatLength(d.max, unit)}
-                    </span>
-                  </div>
-
-                  <div className="mt-2 flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      aria-label={`ลด${d.shortLabel} 5 ${unit}`}
-                      disabled={currentMm <= d.min}
-                      onClick={() => applySteppedDimension(d.key, currentMm - stepMm)}
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-wood-border bg-wood-surface text-wood-text transition hover:bg-wood-soft disabled:cursor-not-allowed disabled:opacity-35"
-                    >
-                      <Minus className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-
-                    <div className="relative flex-1">
+                    <div className="relative w-24">
                       <input
                         id={`dim-${d.key}`}
-                        type="number"
+                        type="text"
                         inputMode="decimal"
-                        aria-label={d.label}
-                        min={Number(formatUnitValue(d.min, unit))}
-                        max={Number(formatUnitValue(d.max, unit))}
-                        step={unit === "cm" ? 1 : 10}
+                        aria-label={`${d.label} (${unit})`}
                         value={drafts[d.key]}
                         onChange={(e) => handleDraftChange(d.key, e.target.value)}
                         onBlur={(e) => commitDimension(d.key, e.target.value)}
@@ -242,53 +244,30 @@ export function FurnitureCustomizer({
                             e.currentTarget.blur();
                           }
                         }}
-                        className="tabular-nums w-full rounded-lg border border-wood-border bg-wood-surface py-1.5 pr-8 pl-2.5 text-center font-mono text-sm font-bold text-wood-text focus:border-wood-accent focus:outline-none"
+                        className="tabular-nums w-full rounded-lg border border-[#d6c8b4] bg-wood-surface py-1 pr-8 pl-2.5 text-right font-mono text-sm font-bold text-wood-ink focus:border-wood-ink focus:outline-none"
                       />
-                      <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-[11px] font-semibold text-wood-muted">
+                      <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-xs font-medium text-wood-muted">
                         {unit}
                       </span>
                     </div>
-
-                    <button
-                      type="button"
-                      aria-label={`เพิ่ม${d.shortLabel} 5 ${unit}`}
-                      disabled={currentMm >= d.max}
-                      onClick={() => applySteppedDimension(d.key, currentMm + stepMm)}
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-wood-border bg-wood-surface text-wood-text transition hover:bg-wood-soft disabled:cursor-not-allowed disabled:opacity-35"
-                    >
-                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
                   </div>
 
-                  {/* Read-only Visual Scale Indicator (fills 0% -> 100% as user types or steps) */}
-                  <div className="mt-2.5 space-y-1">
-                    <div
-                      className="h-2 w-full overflow-hidden rounded-full bg-wood-border/65"
-                      role="progressbar"
-                      aria-label={`สัดส่วน${d.label}`}
-                      aria-valuemin={d.min}
-                      aria-valuemax={d.max}
-                      aria-valuenow={currentMm}
-                    >
-                      <div
-                        className="h-full rounded-full bg-wood-accent transition-all duration-200"
-                        style={{
-                          width: `${Math.max(
-                            4,
-                            Math.min(
-                              100,
-                              Math.round(
-                                ((currentMm - d.min) / Math.max(1, d.max - d.min)) *
-                                  100
-                              )
-                            )
-                          )}%`,
-                        }}
-                      />
-                    </div>
-                    <div className="tabular-nums flex justify-between text-[10px] text-wood-muted">
-                      <span>ต่ำสุด {formatLength(d.min, unit)}</span>
-                      <span>สูงสุด {formatLength(d.max, unit)}</span>
+                  <div className="mt-3.5">
+                    <input
+                      type="range"
+                      min={d.min}
+                      max={d.max}
+                      step={sliderStepMm}
+                      value={currentMm}
+                      onChange={(e) =>
+                        onChange({ ...value, [d.key]: Number(e.target.value) })
+                      }
+                      aria-label={`เลื่อนปรับ${d.label}ทีละ 1 ${unit}`}
+                      className="cm-range"
+                    />
+                    <div className="tabular-nums mt-1.5 flex justify-between font-mono text-[11px] text-wood-muted">
+                      <span>{formatLength(d.min, unit)}</span>
+                      <span>{formatLength(d.max, unit)}</span>
                     </div>
                   </div>
                 </div>
@@ -297,14 +276,32 @@ export function FurnitureCustomizer({
           </div>
         </div>
 
-        {/* Wood Material Selector with Color Swatches & Real Kit Price Delta */}
-        <div className="space-y-2">
-          <p className="flex items-center gap-1.5 text-xs font-bold text-wood-text">
-            <Trees className="h-3.5 w-3.5 text-wood-accent" aria-hidden="true" />
-            ชนิดไม้
-          </p>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            {materials.map((mat) => {
+        {/* Step 2: Color-Led + Benefit-First Material Selector */}
+        <div className="space-y-3 pt-1">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <h2 className="text-base font-bold text-wood-ink">
+                2. เลือกสีและคุณสมบัติผิวไม้
+              </h2>
+              <p className="text-xs text-wood-muted">
+                เลือกจากโทนสีและผลลัพธ์การใช้งานที่เหมาะกับห้องของคุณ
+              </p>
+            </div>
+            {hiddenMaterialCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowAllMaterials((prev) => !prev)}
+                className="text-xs font-semibold text-wood-accent-dark underline-offset-2 hover:underline"
+              >
+                {showAllMaterials || !activeIsCurated
+                  ? "แสดงเฉพาะ 3 ตัวเลือกยอดนิยม"
+                  : `ดูชนิดไม้อื่นเพิ่มเติม (+${hiddenMaterialCount})`}
+              </button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            {displayedMaterials.map((mat) => {
               const active = value.materialId === mat.id;
               const sw = resolveMaterialSwatch(mat.code);
               const isDefault = mat.id === defaultMaterialId;
@@ -315,82 +312,63 @@ export function FurnitureCustomizer({
                   type="button"
                   onClick={() => onChange({ ...value, materialId: mat.id })}
                   aria-pressed={active}
-                  className={`flex flex-col justify-between rounded-xl border p-3 text-left transition ${
+                  className={`flex items-start gap-3 rounded-xl border p-3.5 text-left transition ${
                     active
-                      ? "border-wood-accent bg-wood-soft/80 ring-1 ring-wood-accent/40"
-                      : "border-wood-border bg-wood-bg/45 hover:border-wood-accent/50"
+                      ? "border-wood-ink bg-wood-bg ring-1 ring-wood-ink"
+                      : "border-wood-border bg-wood-surface hover:border-[#c8b8a2]"
                   }`}
                 >
-                  <div>
-                    <div className="flex items-start gap-2.5">
-                      <span
-                        className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border shadow-2xs"
-                        style={{
-                          backgroundColor: sw.frontHex,
-                          borderColor: sw.strokeHex,
-                        }}
-                        aria-hidden="true"
-                      >
-                        <span
-                          className="h-3 w-3 rounded-full opacity-70"
-                          style={{ backgroundColor: sw.topHex }}
-                        />
+                  <span
+                    className="mt-0.5 h-9 w-9 shrink-0 rounded-lg border shadow-inner"
+                    style={{
+                      backgroundColor: sw.frontHex,
+                      borderColor: sw.strokeHex,
+                    }}
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span className="truncate text-xs font-bold text-wood-ink">
+                        {sw.colorLabelTh}
                       </span>
-                      <div className="min-w-0 flex-1">
-                        <span className="block truncate text-xs font-bold text-wood-text">
-                          {mat.nameTh}
+                      {delta !== undefined && (
+                        <span
+                          className={`tabular-nums shrink-0 font-mono text-[11px] font-semibold ${
+                            delta > 0
+                              ? "text-wood-accent-dark"
+                              : delta < 0
+                                ? "text-emerald-700"
+                                : "text-wood-muted"
+                          }`}
+                        >
+                          {formatPriceDelta(delta, isDefault)}
                         </span>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-1">
-                          <span className="rounded bg-wood-surface px-1.5 py-0.5 text-[10px] font-semibold text-wood-muted">
-                            หนา {mat.thicknessMm} mm
-                          </span>
-                          {sw.badgeTh && (
-                            <span className="rounded bg-wood-surface px-1.5 py-0.5 text-[10px] font-semibold text-wood-accent-dark">
-                              {sw.badgeTh}
-                            </span>
-                          )}
-                        </div>
-                      </div>
+                      )}
                     </div>
-
-                    {mat.supplierNote && (
-                      <p className="mt-2 line-clamp-2 text-[11px] leading-snug text-wood-muted">
-                        {mat.supplierNote}
-                      </p>
-                    )}
-                  </div>
-
-                  {delta !== undefined && (
-                    <p
-                      className={`tabular-nums mt-2 border-t border-wood-border/50 pt-1.5 text-[11px] font-bold ${
-                        delta > 0
-                          ? "text-wood-accent-dark"
-                          : delta < 0
-                            ? "text-emerald-700"
-                            : "text-wood-muted"
-                      }`}
-                    >
-                      {formatPriceDelta(delta, isDefault)}
+                    <p className="mt-0.5 text-xs leading-snug font-medium text-[#3f3227]">
+                      {sw.benefitTh}
                     </p>
-                  )}
+                    <p className="mt-1 text-[11px] text-wood-muted">
+                      {mat.nameTh} · หนา {mat.thicknessMm} mm
+                    </p>
+                  </div>
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* Load Duty Option (Pure Thai labels, no developer tags) */}
-        <div className="space-y-2">
+        {/* Step 3: Load Duty Option */}
+        <div className="space-y-2.5 pt-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="flex items-center gap-1.5 text-xs font-bold text-wood-text">
-              <ShieldPlus className="h-3.5 w-3.5 text-wood-accent" aria-hidden="true" />
-              ระดับการรับน้ำหนัก
-            </p>
+            <h2 className="text-sm font-bold text-wood-ink">
+              3. ระดับการรับน้ำหนัก
+            </h2>
             <span className="text-[11px] font-medium text-wood-muted">
               {loadCapacity.breakdownTh}
             </span>
           </div>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             {(["normal", "heavy"] as LoadDuty[]).map((duty) => {
               const active = value.loadDuty === duty;
               const isHeavy = duty === "heavy";
@@ -407,30 +385,22 @@ export function FurnitureCustomizer({
                   aria-pressed={active}
                   className={`rounded-xl border px-3.5 py-3 text-left transition ${
                     active
-                      ? isHeavy
-                        ? "border-amber-600 bg-amber-50/90 ring-1 ring-amber-500/40"
-                        : "border-wood-accent bg-wood-soft/80 ring-1 ring-wood-accent/40"
-                      : "border-wood-border bg-wood-bg/50 hover:border-wood-accent/50"
+                      ? "border-wood-ink bg-wood-bg ring-1 ring-wood-ink"
+                      : "border-wood-border bg-wood-surface hover:border-[#c8b8a2]"
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-wood-text">
-                      {isHeavy ? "รับน้ำหนักสูง (เสริมโครง)" : "ใช้งานทั่วไป"}
+                    <span className="text-xs font-bold text-wood-ink">
+                      {isHeavy ? "เสริมความแข็งแรงพิเศษ" : "ใช้งานทั่วไป"}
                     </span>
                     <div className="flex items-center gap-1.5">
-                      <span
-                        className={`tabular-nums rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                          isHeavy
-                            ? "bg-amber-600 text-white"
-                            : "bg-wood-surface text-wood-accent-dark"
-                        }`}
-                      >
+                      <span className="tabular-nums rounded-full bg-[#f6f0e6] px-2 py-0.5 text-[10px] font-bold text-wood-ink">
                         ~{kg} kg{isHeavy ? ` (+${deltaKg} kg)` : ""}
                       </span>
                       {isHeavy &&
                         heavyPriceDeltaThb !== undefined &&
                         heavyPriceDeltaThb > 0 && (
-                          <span className="tabular-nums rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-950">
+                          <span className="tabular-nums font-mono text-[11px] font-semibold text-wood-accent-dark">
                             +{formatThb(heavyPriceDeltaThb)}
                           </span>
                         )}
@@ -439,7 +409,7 @@ export function FurnitureCustomizer({
                   <p className="mt-1 text-[11px] leading-snug text-wood-muted">
                     {isHeavy
                       ? loadCapacity.heavyUpgradeSummaryTh
-                      : "โครงสร้างมาตรฐานตามแบบ เหมาะกับการใช้งานทั่วไปในบ้าน"}
+                      : "เหมาะสำหรับวางของและใช้งานประจำวันในบ้านหรือคอนโด"}
                   </p>
                 </button>
               );
@@ -462,9 +432,15 @@ export function FurnitureCustomizer({
                   }`}
                 >
                   {isCaution ? (
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+                    <AlertTriangle
+                      className="mt-0.5 h-4 w-4 shrink-0 text-amber-600"
+                      aria-hidden="true"
+                    />
                   ) : (
-                    <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" aria-hidden="true" />
+                    <Info
+                      className="mt-0.5 h-4 w-4 shrink-0 text-sky-600"
+                      aria-hidden="true"
+                    />
                   )}
                   <div>
                     <p className="font-bold">{w.title}</p>
@@ -476,16 +452,31 @@ export function FurnitureCustomizer({
           </div>
         )}
 
+        {/* Natural Top-to-Bottom Result Check: 3D & 160 cm Human Scale Preview right after customizing */}
         {onOpenPreview && (
-          <div className="border-t border-wood-border/70 pt-4">
-            <button
-              type="button"
-              onClick={onOpenPreview}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-wood-accent/40 bg-wood-soft/60 px-4 py-2.5 text-sm font-bold text-wood-accent-dark transition hover:bg-wood-soft sm:w-auto"
-            >
-              <Eye className="h-4 w-4" aria-hidden="true" />
-              ดูตัวอย่าง 3D หมุน 360° & เทียบขนาดกับคน
-            </button>
+          <div className="border-t border-wood-border/60 pt-4">
+            <div className="flex flex-col justify-between gap-3 rounded-xl bg-[#f6f0e6] p-4 sm:flex-row sm:items-center">
+              <div>
+                <p className="text-xs font-bold text-wood-ink">
+                  ตรวจสอบหน้าตาและสัดส่วนที่คุณปรับไว้
+                </p>
+                <p className="mt-0.5 text-xs text-wood-muted">
+                  ขนาด{" "}
+                  <span className="tabular-nums font-mono font-semibold text-wood-ink">
+                    {currentSizeLabel}
+                  </span>{" "}
+                  · สี{activeSwatch.colorLabelTh} — หมุนดู 3D และเทียบความสูงกับคนจริง 160 cm ได้เลย
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onOpenPreview}
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-wood-ink bg-wood-surface px-4 py-2.5 text-xs font-bold text-wood-ink transition hover:bg-wood-ink hover:text-wood-surface"
+              >
+                <Eye className="h-4 w-4" aria-hidden="true" />
+                ดูตัวอย่าง 3D &amp; เทียบขนาดคน
+              </button>
+            </div>
           </div>
         )}
       </div>
