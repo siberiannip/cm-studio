@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Package } from "lucide-react";
+import { Package } from "lucide-react";
 import type { FurnitureItem, MaterialOption } from "@cm-studio/shared";
 import { ActionableTabs } from "../components/ActionableTabs";
 import { FurnitureCustomizer } from "../components/FurnitureCustomizer";
@@ -13,6 +13,11 @@ import { ENABLE_CHECKOUT } from "../lib/featureFlags";
 import { summarizeFlatPackBoxHardwareTh } from "../lib/flatPackManual";
 import { computeFlatPackSummary } from "../lib/flatPackPricing";
 import { formatOverallSize, formatThb } from "../lib/format";
+import {
+  resolveBuyerSummaryTh,
+  resolveMaterialSwatch,
+  resolveProductPhotoUrl,
+} from "../lib/materialSwatches";
 import {
   buildFurnitureHash,
   buildOrderHash,
@@ -215,6 +220,12 @@ export function DetailPage({
     displayItem.overallSizeMm.heightMm,
     "cm"
   );
+  const photoUrl = resolveProductPhotoUrl(displayItem.slug);
+  const activeSwatch = resolveMaterialSwatch(customized.selectedMaterial?.code);
+  const activeMaxLoadKg =
+    customized.loadDuty === "heavy"
+      ? customized.loadCapacity.heavyMaxLoadKg
+      : customized.loadCapacity.normalMaxLoadKg;
 
   function handleBuyNow() {
     const orderHash = buildOrderHash(
@@ -226,41 +237,70 @@ export function DetailPage({
     onProceedToOrder(orderHash);
   }
 
+  // Keep onBack prop referenced cleanly for caller contract compatibility
+  void onBack;
+
   return (
     <div className="space-y-6 pb-20 sm:pb-0">
-      <button
-        type="button"
-        onClick={onBack}
-        className="no-print inline-flex items-center gap-1.5 text-sm font-medium text-wood-muted hover:text-wood-text"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        กลับไปหน้าร้าน
-      </button>
+      {/* Unified Product Header with Studio Photo (3D preview sits at bottom of Customizer for top-to-bottom UX) */}
+      <header className="overflow-hidden rounded-2xl border border-wood-border bg-wood-surface shadow-xs">
+        <div
+          className={
+            photoUrl
+              ? "grid grid-cols-1 md:grid-cols-12 md:items-center"
+              : "p-5 sm:p-6"
+          }
+        >
+          {photoUrl && (
+            <div className="aspect-[4/3] bg-[#efe8dc] md:col-span-4 md:h-full">
+              <img
+                src={photoUrl}
+                alt={displayItem.nameTh}
+                className="h-full w-full object-cover"
+              />
+            </div>
+          )}
+          <div
+            className={
+              photoUrl
+                ? "flex flex-col justify-between gap-4 p-5 sm:p-7 md:col-span-8"
+                : "flex flex-col justify-between gap-4"
+            }
+          >
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="max-w-xl">
+                <h1 className="text-xl font-bold text-wood-ink sm:text-2xl">
+                  {displayItem.nameTh}
+                </h1>
+                <p className="text-xs text-wood-muted">{displayItem.nameEn}</p>
+                <p className="mt-2 text-xs leading-relaxed text-[#5f4f40] sm:text-sm">
+                  {resolveBuyerSummaryTh(displayItem.slug, displayItem.summary)}
+                </p>
+              </div>
+              <div className="shrink-0 text-left sm:text-right">
+                <p className="text-xs text-wood-muted">ราคาชุดพร้อมประกอบ</p>
+                <p className="tabular-nums text-2xl font-extrabold text-wood-ink">
+                  {formatThb(pricing.netPriceThb)}
+                </p>
+              </div>
+            </div>
 
-      {/* Clean Minimal Product Header (single 3D preview trigger lives in FurnitureCustomizer) */}
-      <header className="rounded-2xl border border-wood-border bg-wood-surface p-5 sm:p-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="max-w-2xl">
-            <h1 className="text-2xl font-bold text-wood-text sm:text-3xl">
-              {displayItem.nameTh}
-            </h1>
-            <p className="text-sm text-wood-muted">{displayItem.nameEn}</p>
-            <p className="mt-2 text-sm leading-relaxed text-wood-muted">
-              {displayItem.summary}
-            </p>
-          </div>
-          <div className="shrink-0 text-left sm:text-right">
-            <p className="text-[11px] font-medium text-wood-muted">
-              ราคาประเมินตามพื้นที่ใช้จริง (~{pricing.usedAreaM2.toFixed(2)} ตร.ม.)
-            </p>
-            <p className="tabular-nums text-2xl font-extrabold text-wood-accent-dark">
-              {formatThb(pricing.netPriceThb)}
-            </p>
+            <div className="flex flex-wrap items-center gap-2 border-t border-wood-border/60 pt-3 text-xs text-[#5f4f40]">
+              <span className="tabular-nums rounded-lg bg-[#f6f0e6] px-2.5 py-1 font-mono font-semibold text-wood-ink">
+                {sizeLabelCm}
+              </span>
+              <span className="rounded-lg bg-[#f6f0e6] px-2.5 py-1">
+                {activeSwatch.colorLabelTh} · {activeSwatch.benefitTh}
+              </span>
+              <span className="tabular-nums rounded-lg bg-[#f6f0e6] px-2.5 py-1">
+                รับน้ำหนัก ~{activeMaxLoadKg} kg
+              </span>
+            </div>
           </div>
         </div>
       </header>
 
-      {/* Customizer: Real-time Size, Color-Swatched Material, Load Duty */}
+      {/* Customizer: Real-time 1 cm Size, Color/Benefit Material, Load Duty + Bottom 3D Preview */}
       <FurnitureCustomizer
         value={{
           ...customization,
@@ -283,7 +323,7 @@ export function DetailPage({
         onOpenPreview={() => setPreviewOpen(true)}
       />
 
-      {/* Box Contents + Cut List (cm) + Single Estimated Kit Price */}
+      {/* Box Contents + Readable Piece List + Single Estimated Kit Price */}
       <ActionableTabs
         item={displayItem}
         tierPlan={tierPlan}
@@ -294,21 +334,21 @@ export function DetailPage({
         onBuyNow={handleBuyNow}
       />
 
-      {/* Mobile Sticky Bottom Price & CTA Bar (no duplicate 3D button) */}
+      {/* Mobile Sticky Bottom Price & CTA Bar */}
       <div className="no-print fixed right-0 bottom-0 left-0 z-20 border-t border-wood-border bg-wood-surface/95 px-4 py-2.5 shadow-lg backdrop-blur sm:hidden">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2.5">
           <div className="min-w-0">
-            <p className="truncate text-[10px] font-medium text-wood-muted">
-              {sizeLabelCm} · ~{pricing.usedAreaM2.toFixed(2)} ตร.ม.
+            <p className="tabular-nums truncate font-mono text-[11px] text-wood-muted">
+              {sizeLabelCm} · {activeSwatch.colorLabelTh}
             </p>
-            <p className="tabular-nums text-base font-extrabold leading-tight text-wood-accent-dark">
+            <p className="tabular-nums text-lg font-extrabold leading-tight text-wood-ink">
               {formatThb(pricing.netPriceThb)}
             </p>
           </div>
           <button
             type="button"
             onClick={handleBuyNow}
-            className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl bg-wood-accent px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-wood-accent-dark"
+            className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl bg-wood-ink px-4 py-2 text-xs font-bold text-wood-surface shadow-xs transition hover:bg-wood-ink-hover"
           >
             <Package className="h-4 w-4" aria-hidden="true" />
             {ENABLE_CHECKOUT ? "สั่งซื้อ" : "สรุปสเปกและขอราคา"}

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { Hammer, Home } from "lucide-react";
+import { ArrowLeft, Hammer } from "lucide-react";
 import { DEFAULT_MATERIALS, type FurnitureItem } from "@cm-studio/shared";
 import { CATALOG_ITEMS, findSeededItemBySlug, HERO_CATALOG_ITEMS } from "./data";
 import { ENABLE_CHECKOUT, SHOW_ALL_CATALOG } from "./lib/featureFlags";
@@ -96,15 +96,17 @@ export function App() {
   return (
     <div className="min-h-screen bg-wood-bg text-wood-text">
       {/* Top Bar */}
-      <header className="no-print sticky top-0 z-20 border-b border-wood-border bg-wood-surface/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
+      <header className="no-print sticky top-0 z-20 border-b border-wood-border bg-wood-bg/95 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:px-8">
           {isUnlistedTool ? (
             <div className="flex items-center gap-2 text-left">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-wood-accent text-white">
-                <Hammer className="h-4.5 w-4.5" aria-hidden="true" />
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-wood-ink text-white">
+                <Hammer className="h-4 w-4" aria-hidden="true" />
               </span>
               <span className="leading-tight">
-                <span className="block text-sm font-bold text-wood-text">CM Studio</span>
+                <span className="block text-sm font-bold tracking-[0.12em] text-wood-ink">
+                  CM STUDIO
+                </span>
                 <span className="block text-[11px] text-wood-muted">
                   {isManual
                     ? "คู่มือประกอบสำหรับลูกค้า"
@@ -118,41 +120,40 @@ export function App() {
             <button
               type="button"
               onClick={() => navigate("/")}
-              className="flex items-center gap-2 text-left"
+              className="flex items-baseline gap-2.5 text-left"
             >
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-wood-accent text-white">
-                <Hammer className="h-4.5 w-4.5" aria-hidden="true" />
+              <span className="text-base font-bold tracking-[0.14em] text-wood-ink">
+                CM STUDIO
               </span>
-              <span className="leading-tight">
-                <span className="block text-sm font-bold text-wood-text">CM Studio</span>
-                <span className="block text-[11px] text-wood-muted">
-                  เฟอร์นิเจอร์ไม้พร้อมประกอบ
-                </span>
+              <span className="hidden text-xs text-wood-muted sm:inline">
+                เฟอร์นิเจอร์ไม้พร้อมประกอบ
               </span>
             </button>
           )}
 
-          {!isUnlistedTool && (
+          {!isUnlistedTool && route.kind !== "catalog" && (
             <nav className="flex items-center gap-2" aria-label="เมนูหลัก">
               <button
                 type="button"
                 onClick={() => navigate("/")}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition sm:text-sm ${
-                  route.kind === "catalog"
-                    ? "bg-wood-soft text-wood-accent-dark"
-                    : "text-wood-muted hover:bg-wood-bg hover:text-wood-text"
-                }`}
+                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-wood-muted transition hover:bg-wood-soft hover:text-wood-ink sm:text-sm"
               >
-                <Home className="h-4 w-4" aria-hidden="true" />
-                <span>หน้าร้าน</span>
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>กลับหน้าร้าน</span>
               </button>
             </nav>
           )}
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
+      {/* Main Content (Catalog owns its full-bleed Hero; sub-pages keep centered container) */}
+      <main
+        className={
+          route.kind === "catalog"
+            ? "w-full"
+            : "mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-8"
+        }
+      >
         {route.kind === "catalog" && (
           <CatalogPage
             catalogItems={SHOW_ALL_CATALOG ? CATALOG_ITEMS : HERO_CATALOG_ITEMS}
@@ -266,8 +267,8 @@ export function App() {
         )}
       </main>
 
-      <footer className="no-print border-t border-wood-border bg-wood-surface/70 py-5 text-center text-xs text-wood-muted">
-        CM Studio · เฟอร์นิเจอร์ไม้พร้อมประกอบตามขนาดจริง · ตัด ปิดขอบ และเจาะรูนำครบชุด
+      <footer className="no-print border-t border-wood-border bg-wood-bg py-6 text-center text-xs text-wood-muted">
+        CM Studio · เฟอร์นิเจอร์ไม้พร้อมประกอบตามขนาดจริง
       </footer>
     </div>
   );

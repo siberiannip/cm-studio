@@ -23,6 +23,10 @@ import {
 } from "../lib/flatPackPricing";
 import { formatOverallSize, formatThb } from "../lib/format";
 import {
+  resolveMaterialSwatch,
+  resolveProductPhotoUrl,
+} from "../lib/materialSwatches";
+import {
   generateOrderLeadId,
   isValidEmail,
   submitOrderLead,
@@ -164,6 +168,8 @@ export function OrderSummaryPage({
     displayItem.overallSizeMm.heightMm,
     "cm"
   );
+  const photoUrl = resolveProductPhotoUrl(displayItem.slug);
+  const activeSwatch = resolveMaterialSwatch(customized.selectedMaterial?.code);
 
   async function handleSubmitLead(e: FormEvent) {
     e.preventDefault();
@@ -240,12 +246,12 @@ export function OrderSummaryPage({
 
       {/* Centered Bag Hero */}
       <section className="text-center">
-        <h1 className="text-2xl font-bold tracking-tight text-wood-text sm:text-3xl">
-          {ENABLE_CHECKOUT ? "สรุปคำสั่งซื้อของคุณ" : "สรุปสเปกและราคาประเมิน"}
+        <h1 className="text-2xl font-bold tracking-tight text-wood-ink sm:text-3xl">
+          {ENABLE_CHECKOUT ? "สรุปคำสั่งซื้อของคุณ" : "สรุปสเปกและขอราคาประเมิน"}
         </h1>
         {!ENABLE_CHECKOUT && (
           <p className="mt-1.5 text-xs text-wood-muted sm:text-sm">
-            คิดราคาไม้ตามพื้นที่ใช้จริงในรอบตัดรวมแผ่น · กดส่งสเปกเพื่อขอประเมินราคาจริงได้ฟรี ยังไม่เสียค่าใช้จ่าย
+            ส่งสเปกเพื่อขอประเมินราคาจริงได้ฟรี ยังไม่มีการเรียกเก็บเงิน
           </p>
         )}
       </section>
@@ -255,40 +261,50 @@ export function OrderSummaryPage({
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
             <div className="w-full shrink-0 sm:w-44">
-              <FurnitureThumbSvg
-                item={displayItem}
-                materialCode={customized.selectedMaterial?.code}
-                className="h-28 w-full rounded-2xl border border-wood-border/60 bg-wood-surface p-2"
-              />
+              {photoUrl ? (
+                <img
+                  src={photoUrl}
+                  alt={displayItem.nameTh}
+                  className="aspect-[4/3] w-full rounded-2xl border border-wood-border/60 bg-[#efe8dc] object-cover"
+                />
+              ) : (
+                <FurnitureThumbSvg
+                  item={displayItem}
+                  materialCode={customized.selectedMaterial?.code}
+                  className="h-28 w-full rounded-2xl border border-wood-border/60 bg-wood-surface p-2"
+                />
+              )}
             </div>
             <div className="space-y-1.5">
-              <h2 className="text-lg font-bold text-wood-text">
+              <h2 className="text-lg font-bold text-wood-ink">
                 {displayItem.nameTh}
               </h2>
               <p className="text-xs text-wood-muted">{displayItem.nameEn}</p>
               <ul className="space-y-1 pt-1 text-xs text-wood-text sm:text-sm">
                 <li className="tabular-nums">ขนาดรวม: {sizeLabelCm}</li>
                 <li>
-                  ชนิดไม้:{" "}
-                  {customized.selectedMaterial
-                    ? `${customized.selectedMaterial.nameTh} (${customized.selectedMaterial.thicknessMm} mm)`
-                    : "ไม้ MDF เคลือบเมลามีน (18 mm)"}
+                  สีและผิวไม้: {activeSwatch.colorLabelTh} ·{" "}
+                  <span className="text-wood-muted">
+                    {customized.selectedMaterial
+                      ? `${customized.selectedMaterial.nameTh} (${customized.selectedMaterial.thicknessMm} mm)`
+                      : "ไม้ MDF เคลือบเมลามีน (18 mm)"}
+                  </span>
                 </li>
                 <li>
                   ระดับรับน้ำหนัก:{" "}
                   {customized.loadDuty === "heavy"
-                    ? "รับน้ำหนักสูง (เสริมโครง)"
+                    ? "เสริมความแข็งแรงพิเศษ"
                     : "ใช้งานทั่วไป"}
                 </li>
                 <li className="tabular-nums text-wood-muted">
-                  พื้นที่ไม้ใช้จริง ~{usedAreaM2.toFixed(2)} ตร.ม. ({totalPieces} ชิ้น) · จำนวน 1 ชุด
+                  ชุดชิ้นไม้พร้อมประกอบ ({totalPieces} ชิ้น) · จำนวน 1 ชุด
                 </li>
               </ul>
             </div>
           </div>
 
           <div className="shrink-0 text-left sm:text-right">
-            <p className="tabular-nums text-lg font-bold text-wood-text sm:text-xl">
+            <p className="tabular-nums text-lg font-bold text-wood-ink sm:text-xl">
               {formatThb(pricing.netPriceThb)}
             </p>
             {!ENABLE_CHECKOUT && (
@@ -304,17 +320,11 @@ export function OrderSummaryPage({
       <div className="grid grid-cols-1 gap-6 md:grid-cols-[1fr_1.15fr] md:items-start">
         {/* Left: Price Breakdown */}
         <section className="space-y-3 rounded-2xl border border-wood-border bg-wood-surface p-5">
-          <h2 className="text-sm font-bold text-wood-text">สรุปราคาประเมิน</h2>
+          <h2 className="text-sm font-bold text-wood-ink">สรุปราคาประเมิน</h2>
           <div className="flex items-center justify-between text-sm text-wood-muted">
             <span>{ENABLE_CHECKOUT ? "ยอดรวมสินค้า" : "ราคาชุดพร้อมประกอบ"}</span>
-            <span className="tabular-nums font-semibold text-wood-text">
+            <span className="tabular-nums font-semibold text-wood-ink">
               {formatThb(pricing.netPriceThb)}
-            </span>
-          </div>
-          <div className="flex items-center justify-between text-sm text-wood-muted">
-            <span>พื้นที่ไม้ใช้จริง</span>
-            <span className="tabular-nums text-xs font-medium text-wood-text">
-              ~{usedAreaM2.toFixed(2)} ตร.ม. (คิดตามพื้นที่จริง)
             </span>
           </div>
           <div className="flex items-center justify-between text-sm text-wood-muted">
@@ -325,15 +335,15 @@ export function OrderSummaryPage({
           </div>
           <div className="border-t border-wood-border pt-3">
             <div className="flex items-baseline justify-between">
-              <span className="text-base font-bold text-wood-text">
+              <span className="text-base font-bold text-wood-ink">
                 {ENABLE_CHECKOUT ? "ยอดรวมสุทธิ" : "ราคาประเมินเบื้องต้น"}
               </span>
-              <span className="tabular-nums text-2xl font-extrabold text-wood-accent-dark">
+              <span className="tabular-nums text-2xl font-extrabold text-wood-ink">
                 {formatThb(pricing.netPriceThb)}
               </span>
             </div>
             <p className="mt-1.5 text-xs leading-relaxed text-wood-muted">
-              รวมตัด ปิดขอบ PVC เจาะรูนำ ชุดสกรู ประแจหกเหลี่ยม และ QR คู่มือประกอบ 3D · จัดส่งตามรอบตัดรวมแผ่นประจำสัปดาห์เพื่อให้ได้ราคาประหยัด
+              รวมชิ้นไม้พร้อมประกอบครบชุด สกรู ประแจหกเหลี่ยม และ QR คู่มือภาพ 3D ทีละขั้น
             </p>
           </div>
 
@@ -341,7 +351,7 @@ export function OrderSummaryPage({
             <button
               type="button"
               onClick={() => onProceedToCheckout(checkoutHash)}
-              className="mt-2 inline-flex w-full items-center justify-center rounded-xl bg-wood-accent px-6 py-3 text-sm font-bold text-white shadow-xs transition hover:bg-wood-accent-dark"
+              className="mt-2 inline-flex w-full items-center justify-center rounded-xl bg-wood-ink px-6 py-3 text-sm font-bold text-wood-surface shadow-xs transition hover:bg-wood-ink-hover"
             >
               ดำเนินการชำระเงิน
             </button>
@@ -399,7 +409,7 @@ export function OrderSummaryPage({
                   <button
                     type="button"
                     onClick={() => onBackToDetail(detailHash)}
-                    className="flex-1 rounded-xl bg-wood-accent px-4 py-2.5 text-xs font-bold text-white transition hover:bg-wood-accent-dark"
+                    className="flex-1 rounded-xl bg-wood-ink px-4 py-2.5 text-xs font-bold text-wood-surface transition hover:bg-wood-ink-hover"
                   >
                     กลับไปปรับสเปกเพิ่ม
                   </button>
@@ -518,7 +528,7 @@ export function OrderSummaryPage({
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-wood-accent px-6 py-3 text-sm font-bold text-white shadow-xs transition hover:bg-wood-accent-dark disabled:opacity-50"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-wood-ink px-6 py-3 text-sm font-bold text-wood-surface shadow-xs transition hover:bg-wood-ink-hover disabled:opacity-50"
                   >
                     <Send className="h-4 w-4" aria-hidden="true" />
                     {submitting

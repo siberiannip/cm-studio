@@ -136,6 +136,10 @@ Catalog เรียงลำดับจากง่าย → ยาก (`low 
     - หน้าสรุป (`OrderSummaryPage`): เปลี่ยนปุ่มคัดลอกสเปกเป็นฟอร์มไม่ต้อง Login (`ชื่อ–นามสกุล`, `อีเมล`, `จังหวัด` 77 จังหวัด, ช่องติดต่อเสริม) ส่งเข้า Google Sheet ผ่าน `VITE_ORDER_SHEET_WEBHOOK_URL` (`scripts/google-apps-script-orders.gs`) + สำเนาใน `localStorage`
     - หน้าลับ `#/admin` (`AdminBatchPage`, lazy-loaded): ดูสรุป Demand แยกรายจังหวัด, นำเข้า SpecJSON จาก Google Sheet, และจำลองวางตัดหลายออเดอร์บนแผ่น `122×244 cm` แผ่นเดียวกันด้วย 2D SVG (`computeBatchCutLayout`) พร้อมเทียบจำนวนแผ่นที่ประหยัดได้จริง
     - ปรับ `AssemblyManualPage` (ยุบ Header มือถือในขั้น 1..N + ปุ่มข้ามหน้าเช็กของ), เพิ่ม Quick Spec Editor ใน `PackingToolsPage`, และ dynamic `document.title` ใน `App.tsx`
+- **Editorial Storefront & Buyer-First UX Redesign (`feat/ux-ui-redesign`):**
+  - ยกเครื่องหน้าร้าน (`CatalogPage.tsx`) เป็นแนว Editorial Full-Bleed Hero พร้อมภาพสตูดิโอ 3 ภาพใน `apps/web/public/images/` (`hero-entryway.jpg`, `shoe-storage-bench.jpg`, `open-cabinet.jpg` บีบอัดรวม ~244 KB, อ้างผ่าน `import.meta.env.BASE_URL` ให้ทำงานบน GitHub Pages เสมอ) — เตรียมเปลี่ยนเป็นรูปถ่ายของจริงเมื่อทำต้นแบบ Phase 0 เสร็จ
+  - ปรับ `App.tsx` ให้ Header หน้าแรกเหลือเฉพาะ wordmark `CM STUDIO`, ปลดกรอบ `max-w-6xl` เฉพาะหน้า `catalog` เพื่อให้ Hero เต็มจอ, และตัดศัพท์โรงไม้ (`ตัด ปิดขอบ เจาะรู`) ออกจากหน้าลูกค้าทั้งหมด
+  - ปรับ `DetailPage.tsx` + `FurnitureCustomizer.tsx` + `ActionableTabs.tsx` + `OrderSummaryPage.tsx` ให้เชื่อมโทน Espresso (`--color-wood-ink: #241b14`), ปรับขนาดแบบ 2 ทางสะอาดตา (พิมพ์เลขตรงๆ + สไลเดอร์ `1 cm` ไม่มีปุ่ม `±5 cm` / spinner ซ้ำซ้อน), เลือกวัสดุแบบ **สี + ผลลัพธ์ขึ้นต้น** (แสดง 3 ตัวหลักก่อนพร้อมปุ่มขยายดูครบ 8 แบบใน `DEFAULT_MATERIALS`), ย้ายปุ่ม `ดูตัวอย่าง 3D & เทียบขนาดคน` ไว้ท้าย Customizer ตามลำดับสายตาจากบนลงล่าง, และปรับแท็บ `สรุปชิ้นไม้` เป็นรายการ `ไม้สี... · ขนาด ก × ย cm · N แผ่น` ที่ลูกค้าอ่านเข้าใจทันที
 
 ---
 
