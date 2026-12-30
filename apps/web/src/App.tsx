@@ -8,6 +8,11 @@ import { CatalogPage } from "./pages/CatalogPage";
 import { DetailPage } from "./pages/DetailPage";
 import { OrderSummaryPage } from "./pages/OrderSummaryPage";
 
+const AdminBatchPage = lazy(() =>
+  import("./pages/AdminBatchPage").then((m) => ({
+    default: m.AdminBatchPage,
+  }))
+);
 const AssemblyManualPage = lazy(() =>
   import("./pages/AssemblyManualPage").then((m) => ({
     default: m.AssemblyManualPage,
@@ -38,7 +43,10 @@ export function App() {
         const sameView =
           prev.kind === next.kind &&
           (prev.kind === "catalog" ||
-            (next.kind !== "catalog" && prev.slug === next.slug));
+            prev.kind === "admin" ||
+            (next.kind !== "catalog" &&
+              next.kind !== "admin" &&
+              prev.slug === next.slug));
         if (!sameView) {
           window.scrollTo({ top: 0, behavior: "smooth" });
         }
@@ -50,13 +58,40 @@ export function App() {
   }, []);
 
   const activeItem: FurnitureItem | undefined = useMemo(() => {
-    if (route.kind === "catalog") return undefined;
+    if (route.kind === "catalog" || route.kind === "admin") return undefined;
     return findSeededItemBySlug(route.slug);
   }, [route]);
 
+  useEffect(() => {
+    if (route.kind === "catalog") {
+      document.title = "CM Studio — เฟอร์นิเจอร์ไม้พร้อมประกอบ";
+      return;
+    }
+    if (route.kind === "admin") {
+      document.title = "Admin จัดรอบตัดรวมแผ่น — CM Studio";
+      return;
+    }
+    if (!activeItem) {
+      document.title = "ไม่พบสินค้า — CM Studio";
+      return;
+    }
+    if (route.kind === "manual") {
+      document.title = `คู่มือประกอบ 3D ${activeItem.nameTh} — CM Studio`;
+    } else if (route.kind === "order") {
+      document.title = `สรุปสเปก ${activeItem.nameTh} — CM Studio`;
+    } else if (route.kind === "checkout") {
+      document.title = `ชำระเงิน ${activeItem.nameTh} — CM Studio`;
+    } else if (route.kind === "packing") {
+      document.title = `เครื่องมือเจ้าของร้าน ${activeItem.nameTh} — CM Studio`;
+    } else {
+      document.title = `${activeItem.nameTh} — CM Studio`;
+    }
+  }, [route.kind, activeItem]);
+
   const isManual = route.kind === "manual";
   const isPacking = route.kind === "packing";
-  const isUnlistedTool = isManual || isPacking;
+  const isAdmin = route.kind === "admin";
+  const isUnlistedTool = isManual || isPacking || isAdmin;
 
   return (
     <div className="min-h-screen bg-wood-bg text-wood-text">
@@ -71,7 +106,11 @@ export function App() {
               <span className="leading-tight">
                 <span className="block text-sm font-bold text-wood-text">CM Studio</span>
                 <span className="block text-[11px] text-wood-muted">
-                  {isManual ? "คู่มือประกอบสำหรับลูกค้า" : "เครื่องมือเจ้าของร้าน (BOQ & QR)"}
+                  {isManual
+                    ? "คู่มือประกอบสำหรับลูกค้า"
+                    : isAdmin
+                      ? "Admin จัดรอบตัดรวมแผ่น & Demand"
+                      : "เครื่องมือเจ้าของร้าน (BOQ & QR)"}
                 </span>
               </span>
             </div>
@@ -173,6 +212,7 @@ export function App() {
               materials={DEFAULT_MATERIALS}
               initialQuery={route.query}
               onOpenManual={(hash) => navigate(hash)}
+              onSwitchItem={(slug) => navigate(`/packing/${encodeURIComponent(slug)}`)}
             />
           </Suspense>
         )}
@@ -193,7 +233,23 @@ export function App() {
           </Suspense>
         )}
 
-        {route.kind !== "catalog" && !activeItem && (
+        {route.kind === "admin" && (
+          <Suspense
+            fallback={
+              <div className="rounded-2xl border border-wood-border bg-wood-surface p-8 text-center text-sm text-wood-muted">
+                กำลังโหลดหน้าจัดรอบตัดรวมแผ่น...
+              </div>
+            }
+          >
+            <AdminBatchPage
+              catalogItems={CATALOG_ITEMS}
+              materials={DEFAULT_MATERIALS}
+              onNavigateHash={(hash) => navigate(hash)}
+            />
+          </Suspense>
+        )}
+
+        {route.kind !== "catalog" && route.kind !== "admin" && !activeItem && (
           <section className="rounded-2xl border border-wood-border bg-wood-surface p-8 text-center">
             <h1 className="text-xl font-bold text-wood-text">ไม่พบแบบเฟอร์นิเจอร์ที่ต้องการ</h1>
             <p className="mt-2 text-sm text-wood-muted">
@@ -211,7 +267,7 @@ export function App() {
       </main>
 
       <footer className="no-print border-t border-wood-border bg-wood-surface/70 py-5 text-center text-xs text-wood-muted">
-        CM Studio · เฟอร์นิเจอร์ไม้พร้อมประกอบ · หน่วย cm/mm · ราคาวัสดุเป็นค่าประมาณการ (บาท)
+        CM Studio · เฟอร์นิเจอร์ไม้พร้อมประกอบตามขนาดจริง · ตัด ปิดขอบ และเจาะรูนำครบชุด
       </footer>
     </div>
   );

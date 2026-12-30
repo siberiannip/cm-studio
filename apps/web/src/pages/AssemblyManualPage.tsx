@@ -138,9 +138,13 @@ export function AssemblyManualPage({
 
   return (
     <div className="space-y-4 pb-20 sm:space-y-5 sm:pb-8">
-      {/* Compact Header & Progress Booklet Bar */}
-      <header className="rounded-2xl border border-wood-border bg-wood-surface p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* Compact Header & Progress Booklet Bar (collapses metadata on mobile during assembly steps) */}
+      <header className="rounded-2xl border border-wood-border bg-wood-surface p-3.5 sm:p-5">
+        <div
+          className={`flex-wrap items-center justify-between gap-2 ${
+            safeIdx > 0 ? "hidden sm:flex" : "flex"
+          }`}
+        >
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="inline-flex items-center gap-1 rounded-full bg-wood-soft px-2.5 py-1 text-[11px] font-bold text-wood-accent-dark">
               <PackageCheck className="h-3.5 w-3.5" aria-hidden="true" />
@@ -162,17 +166,34 @@ export function AssemblyManualPage({
           )}
         </div>
 
-        <div className="mt-2.5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="text-xl font-bold text-wood-text sm:text-2xl">
+        <div
+          className={`flex flex-col gap-2 sm:mt-2.5 sm:flex-row sm:items-end sm:justify-between ${
+            safeIdx === 0 ? "mt-2.5" : ""
+          }`}
+        >
+          <div className="flex items-baseline justify-between gap-2 sm:block">
+            <h1 className="text-lg font-bold text-wood-text sm:text-2xl">
               {displayItem.nameTh}
             </h1>
-            <p className="text-xs text-wood-muted sm:text-sm">
+            <p
+              className={`text-xs text-wood-muted sm:text-sm ${
+                safeIdx > 0 ? "hidden sm:block" : "block"
+              }`}
+            >
               {displayItem.nameEn}
             </p>
+            {safeIdx > 0 && (
+              <span className="tabular-nums shrink-0 text-[11px] font-semibold text-wood-muted sm:hidden">
+                {sizeLabel}
+              </span>
+            )}
           </div>
-          <div className="flex flex-wrap gap-1.5 text-xs">
-            <span className="rounded-lg bg-wood-bg px-2.5 py-1 font-mono font-semibold text-wood-text">
+          <div
+            className={`flex-wrap gap-1.5 text-xs ${
+              safeIdx > 0 ? "hidden sm:flex" : "flex"
+            }`}
+          >
+            <span className="tabular-nums rounded-lg bg-wood-bg px-2.5 py-1 font-mono font-semibold text-wood-text">
               {sizeLabel}
             </span>
             <span className="rounded-lg bg-wood-bg px-2.5 py-1 font-medium text-wood-text">
@@ -182,7 +203,7 @@ export function AssemblyManualPage({
         </div>
 
         {/* Clickable Segmented Booklet Progress */}
-        <div className="mt-4 space-y-2">
+        <div className="mt-3 space-y-2 sm:mt-4">
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-wood-bg">
             <div
               className="h-full rounded-full bg-wood-accent transition-all duration-300"
@@ -352,17 +373,44 @@ export function AssemblyManualPage({
             {/* PAGE 0: UNBOX & INVENTORY CHECK */}
             {activeStep.kind === "overview" && (
               <div className="space-y-5">
-                <div>
-                  <span className="inline-flex rounded-full bg-wood-text px-2.5 py-0.5 text-[11px] font-bold text-white">
-                    เตรียมของก่อนเริ่ม
-                  </span>
-                  <h2 className="mt-2 text-lg font-bold text-wood-text sm:text-xl">
-                    {activeStep.titleTh}
-                  </h2>
-                  <p className="mt-1 text-xs leading-relaxed text-wood-muted sm:text-sm">
-                    {activeStep.subtitleTh}
-                  </p>
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <span className="inline-flex rounded-full bg-wood-text px-2.5 py-0.5 text-[11px] font-bold text-white">
+                      เตรียมของก่อนเริ่ม
+                    </span>
+                    <h2 className="mt-2 text-lg font-bold text-wood-text sm:text-xl">
+                      {activeStep.titleTh}
+                    </h2>
+                    <p className="mt-1 text-xs leading-relaxed text-wood-muted sm:text-sm">
+                      {activeStep.subtitleTh}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => goToPage(1)}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-wood-accent/40 bg-wood-soft/60 px-3 py-1.5 text-xs font-bold text-wood-accent-dark transition hover:bg-wood-soft"
+                  >
+                    ข้ามไปขั้นที่ 1
+                    <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
                 </div>
+
+                {totalInventoryItems > 0 &&
+                  checkedInventoryCount === totalInventoryItems && (
+                    <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2.5 text-xs font-bold text-emerald-900">
+                      <span className="inline-flex items-center gap-1.5">
+                        <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+                        เช็กครบทุกชิ้นแล้ว ({checkedInventoryCount}/{totalInventoryItems}) พร้อมเริ่มประกอบ!
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => goToPage(1)}
+                        className="rounded-lg bg-emerald-700 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-800"
+                      >
+                        เริ่มเลย →
+                      </button>
+                    </div>
+                  )}
 
                 {/* Quick Prep 3-Icon Banner */}
                 <div className="grid grid-cols-3 gap-2 rounded-xl border border-wood-border bg-wood-bg/70 p-2.5 text-center">

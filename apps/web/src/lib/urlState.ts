@@ -25,6 +25,7 @@ export interface FurnitureQueryParams {
 
 export type ParsedHashRoute =
   | { kind: "catalog" }
+  | { kind: "admin" }
   | { kind: "detail"; slug: string; query: FurnitureQueryParams }
   | { kind: "order"; slug: string; query: FurnitureQueryParams }
   | { kind: "checkout"; slug: string; query: FurnitureQueryParams }
@@ -45,6 +46,9 @@ function clamp(val: number, min: number, max: number): number {
 
 export function parseFurnitureHash(hash: string): ParsedHashRoute {
   const cleaned = hash.replace(/^#/, "");
+  if (/^\/?admin(?:\/)?(?:\?.*)?$/i.test(cleaned)) {
+    return { kind: "admin" };
+  }
   const match = cleaned.match(
     /^\/?(furniture|order|checkout|packing|manual)\/([^/?#]+)(?:\?(.*))?$/
   );

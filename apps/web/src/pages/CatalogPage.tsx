@@ -1,5 +1,14 @@
 import { useMemo, useState } from "react";
-import { ArrowRight, ChevronLeft, ChevronRight, Search, Sparkles } from "lucide-react";
+import {
+  ArrowRight,
+  Box,
+  ChevronLeft,
+  ChevronRight,
+  Ruler,
+  Scissors,
+  Search,
+  Sparkles,
+} from "lucide-react";
 import {
   DEFAULT_MATERIALS,
   type ComplexityLevel,
@@ -136,7 +145,13 @@ function ScaleThumb160cm({ item }: { item: FurnitureItem }) {
   );
 }
 
-function CardMediaSlider({ item }: { item: FurnitureItem }) {
+function CardMediaSlider({
+  item,
+  materialCode,
+}: {
+  item: FurnitureItem;
+  materialCode?: string | null;
+}) {
   const slides = useMemo(() => {
     const list: Array<{ id: string; kind: "thumb" | "scale" | "image"; url?: string }> = [
       { id: "thumb", kind: "thumb" },
@@ -155,13 +170,19 @@ function CardMediaSlider({ item }: { item: FurnitureItem }) {
 
   return (
     <div className="relative">
-      {current.kind === "thumb" && <FurnitureThumbSvg item={item} />}
+      {current.kind === "thumb" && (
+        <FurnitureThumbSvg
+          item={item}
+          materialCode={materialCode}
+          className="h-32 w-full rounded-xl bg-wood-bg/80 p-2.5"
+        />
+      )}
       {current.kind === "scale" && <ScaleThumb160cm item={item} />}
       {current.kind === "image" && current.url && (
         <img
           src={current.url}
           alt={item.nameTh}
-          className="h-28 w-full rounded-xl bg-wood-bg/80 object-cover"
+          className="h-32 w-full rounded-xl bg-wood-bg/80 object-cover"
         />
       )}
 
@@ -244,18 +265,23 @@ export function CatalogPage({
     );
     const { pricing: kitPrice } = computeFlatPackSummary(
       customized.item,
-      customized.tierPlan
+      customized.tierPlan,
+      customized.selectedMaterial
     );
 
     return (
       <article
         key={item.slug}
-        className="group flex flex-col rounded-2xl border border-wood-border bg-wood-surface p-4 shadow-xs transition hover:-translate-y-0.5 hover:border-wood-accent/60 hover:shadow-sm"
+        onClick={() => onOpenItem(item.slug)}
+        className="group flex cursor-pointer flex-col rounded-2xl border border-wood-border bg-wood-surface p-4 shadow-xs transition hover:-translate-y-0.5 hover:border-wood-accent/60 hover:shadow-md sm:p-5"
       >
-        <CardMediaSlider item={item} />
+        <CardMediaSlider
+          item={item}
+          materialCode={customized.selectedMaterial?.code}
+        />
 
-        <div className="mt-3 flex-1">
-          <h3 className="text-base font-bold text-wood-text group-hover:text-wood-accent-dark">
+        <div className="mt-3.5 flex-1">
+          <h3 className="text-lg font-bold text-wood-text group-hover:text-wood-accent-dark">
             {item.nameTh}
           </h3>
           <p className="text-xs text-wood-muted">{item.nameEn}</p>
@@ -263,8 +289,8 @@ export function CatalogPage({
             {item.summary}
           </p>
 
-          <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px]">
-            <span className="rounded-md bg-wood-bg px-2 py-1 font-mono text-wood-text">
+          <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px]">
+            <span className="tabular-nums rounded-md bg-wood-bg px-2.5 py-1 font-mono font-medium text-wood-text">
               {formatOverallSize(
                 item.overallSizeMm.widthMm,
                 item.overallSizeMm.depthMm,
@@ -272,76 +298,110 @@ export function CatalogPage({
                 "cm"
               )}
             </span>
+            <span className="rounded-md bg-wood-soft/60 px-2 py-1 font-medium text-wood-accent-dark">
+              ปรับขนาดได้ตามพื้นที่
+            </span>
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="font-semibold text-wood-accent-dark">
-              ราคาประมาณการ {formatThb(kitPrice.netPriceThb)}
+          <div className="mt-3.5 flex items-baseline justify-between gap-2 border-t border-wood-border/60 pt-3">
+            <span className="text-xs text-wood-muted">ราคาประเมินเริ่มต้น</span>
+            <span className="tabular-nums text-base font-extrabold text-wood-accent-dark">
+              {formatThb(kitPrice.netPriceThb)}
             </span>
           </div>
         </div>
 
         <button
           type="button"
-          onClick={() => onOpenItem(item.slug)}
-          className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-wood-accent px-3 py-2 text-sm font-semibold text-white transition hover:bg-wood-accent-dark"
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenItem(item.slug);
+          }}
+          className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-wood-accent px-4 py-2.5 text-sm font-bold text-white transition hover:bg-wood-accent-dark"
         >
-          {ENABLE_CHECKOUT ? "ดูรายละเอียดและสั่งซื้อ" : "ดูรายละเอียดและขอราคา"}
+          {ENABLE_CHECKOUT ? "ปรับขนาดและสั่งซื้อ" : "ปรับขนาดและขอราคา"}
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </button>
       </article>
     );
   }
 
+  const isCuratedCompact = catalogItems.length <= 3;
+
   return (
     <div className="space-y-6">
-      {/* Hero */}
+      {/* Hero + 3-Step Value Strip */}
       <section className="rounded-2xl border border-wood-border bg-wood-surface p-5 sm:p-7">
         <div className="max-w-3xl">
           <p className="inline-flex items-center gap-1.5 rounded-full bg-wood-soft px-3 py-1 text-xs font-semibold text-wood-accent-dark">
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            CM Studio
+            CM Studio · สั่งตัดตามขนาดจริง
           </p>
           <h1 className="mt-3 text-2xl font-bold tracking-tight text-wood-text sm:text-3xl">
             เฟอร์นิเจอร์ไม้พร้อมประกอบ
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-wood-muted">
             เลือกแบบที่ชอบ ปรับขนาดและเลือกชนิดไม้ให้พอดีกับพื้นที่จริง
-            ประกอบเองได้ง่าย ใครๆ ก็ทำได้
+            โรงไม้ตัด ปิดขอบ และเจาะรูนำให้ครบ ประกอบเองได้ง่ายใน 20–30 นาที
           </p>
+        </div>
+
+        <div className="mt-5 grid grid-cols-1 gap-2.5 border-t border-wood-border/70 pt-4 sm:grid-cols-3">
+          <div className="flex items-start gap-2.5 rounded-xl bg-wood-bg/60 p-3">
+            <Ruler className="mt-0.5 h-4.5 w-4.5 shrink-0 text-wood-accent" aria-hidden="true" />
+            <div className="text-xs">
+              <p className="font-bold text-wood-text">1. ปรับขนาดเป๊ะตามมุมบ้าน</p>
+              <p className="mt-0.5 text-wood-muted">กำหนด ก×ล×ส เป็น cm และเลือกชนิดไม้ที่ชอบ</p>
+            </div>
+          </div>
+          <div className="flex items-start gap-2.5 rounded-xl bg-wood-bg/60 p-3">
+            <Scissors className="mt-0.5 h-4.5 w-4.5 shrink-0 text-wood-accent" aria-hidden="true" />
+            <div className="text-xs">
+              <p className="font-bold text-wood-text">2. ตัด ปิดขอบ เจาะรูนำครบ</p>
+              <p className="mt-0.5 text-wood-muted">ไม่ต้องใช้สว่าน แถมสกรูและประแจหกเหลี่ยมในกล่อง</p>
+            </div>
+          </div>
+          <div className="flex items-start gap-2.5 rounded-xl bg-wood-bg/60 p-3">
+            <Box className="mt-0.5 h-4.5 w-4.5 shrink-0 text-wood-accent" aria-hidden="true" />
+            <div className="text-xs">
+              <p className="font-bold text-wood-text">3. สแกน QR ดู 3D ประกอบทีละขั้น</p>
+              <p className="mt-0.5 text-wood-muted">คู่มือภาพ 3D หมุนได้พร้อมป้ายรหัส A, B, C ตรงแผ่นจริง</p>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* Unified Catalog Container (Search, Filters & Grid) */}
+      {/* Catalog Container */}
       <section className="overflow-hidden rounded-2xl border border-wood-border bg-wood-surface shadow-xs">
-        {/* Header & Search/Filter Toolbar */}
         <div className="space-y-3 border-b border-wood-border bg-wood-surface p-4 sm:p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-lg font-bold text-wood-text">
-                แบบเฟอร์นิเจอร์
+                {isCuratedCompact ? "รุ่นแนะนำพร้อมสั่งตัด" : "แบบเฟอร์นิเจอร์"}
               </h2>
               <span className="rounded-full bg-wood-soft px-2.5 py-0.5 text-xs font-semibold text-wood-accent-dark">
                 {filteredCatalog.length} แบบ
               </span>
             </div>
 
-            <div className="relative w-full sm:max-w-sm">
-              <Search
-                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-wood-muted"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="ค้นหาแบบเฟอร์นิเจอร์หรือวัสดุ..."
-                className="w-full rounded-xl border border-wood-border bg-wood-bg py-2 pr-3 pl-9 text-sm text-wood-text placeholder:text-wood-muted/80 focus:border-wood-accent focus:outline-none"
-              />
-            </div>
+            {!isCuratedCompact && (
+              <div className="relative w-full sm:max-w-sm">
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-wood-muted"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="ค้นหาแบบเฟอร์นิเจอร์หรือวัสดุ..."
+                  className="w-full rounded-xl border border-wood-border bg-wood-bg py-2 pr-3 pl-9 text-sm text-wood-text placeholder:text-wood-muted/80 focus:border-wood-accent focus:outline-none"
+                />
+              </div>
+            )}
           </div>
 
-          {visibleCategories.length > 2 && (
+          {!isCuratedCompact && visibleCategories.length > 2 && (
             <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-wood-border/80 bg-wood-bg/60 p-2.5">
               {visibleCategories.map((opt) => (
                 <button

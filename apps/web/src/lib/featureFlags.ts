@@ -28,5 +28,15 @@ export const ENABLE_CHECKOUT = RAW_ENABLE_CHECKOUT === "true";
  */
 export const SHOW_ALL_CATALOG = RAW_SHOW_ALL_CATALOG === "true";
 
+const RAW_ORDER_SHEET_WEBHOOK_URL = (
+  (import.meta.env.VITE_ORDER_SHEET_WEBHOOK_URL as string | undefined) ?? ""
+).trim();
+
 /** Optional external contact link (e.g. chat/order form) for Phase 0 quote inquiries. */
 export const ORDER_CONTACT_URL = RAW_ORDER_CONTACT_URL;
+
+/**
+ * Optional Google Apps Script Web App URL to log Phase 0 order/quote leads into Google Sheets.
+ * See scripts/google-apps-script-orders.gs for setup.
+ */
+export const ORDER_SHEET_WEBHOOK_URL = RAW_ORDER_SHEET_WEBHOOK_URL;

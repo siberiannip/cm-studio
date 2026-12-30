@@ -127,6 +127,15 @@ Catalog เรียงลำดับจากง่าย → ยาก (`low 
   - เติมสกรูตีนตู้/แผ่นหลัง/ชั้นรองเท้า/แผงกั้นกลาง และฉากเหล็ก L ครบ 6 ตัว + สกรูสั้น 12 ตัวใน `buildShoeStorageBench3D` ให้ตรงกับคู่มือ 1:1 และแยก `AssemblyManualPage` เป็น lazy chunk ใน `App.tsx`
   - **Single-Price Storefront Consistency (`DetailPage` / `ActionableTabs`):** ถอดตารางต้นทุนวัสดุรายชิ้น (และแหล่งซื้อ DIY) ออกจากหน้าสินค้าลูกค้า เปลี่ยนเป็นแท็บ `สิ่งที่จะได้รับในกล่อง` + แสดงราคาประเมินชุดพร้อมประกอบตัวเลขเดียว (`estimateFlatPackKitPrice().netPriceThb`) ให้ตรงกัน 100% ทั้ง `CatalogPage` = `DetailPage` = `OrderSummaryPage` (ต้นทุนวัสดุ/BOQ ละเอียดดูได้เฉพาะใน `#/packing/<slug>`)
   - *Pitfall:* `makeLBracket` มีขาตั้งอยู่ที่แกน `-Z` เมื่อหมุน `+Math.PI/2` ขาตั้งจะชนฝั่ง `-X` — ฉากที่แผงกั้นกลาง (`x = +t/2`) ต้องวางที่ `t/2 + 0.02` พร้อมหมุน `+Math.PI/2` เพื่อไม่ให้ลอยกลางอากาศ
+- **UX/UI Storefront & Mobile Polish (`feat/ux-ui-polish`):**
+  - เพิ่ม `materialSwatches.ts` (zero Three.js) ใช้ซิงก์สีไม้จริงทั้งใน `FurnitureCustomizer`, `FurnitureThumbSvg` และ `ProductPreviewModal` (`HumanScaleIllustrationSvg`)
+  - หน้าร้าน (`CatalogPage`): ซ่อน Search/Category filter เมื่อมี ≤ 3 แบบ, เพิ่ม 3-Step Value Strip, คลิกได้ทั้งใบการ์ด
+  - หน้าสินค้า (`DetailPage` / `FurnitureCustomizer`): ถอดกล่อง 3D ซ้ำข้าง Header ออก (เหลือปุ่มเปิดตัวอย่างจุดเดียว), เปลี่ยน Slider เป็นแถบ Scale Bar อ่านอย่างเดียว + ปุ่ม `-`/`+` (5 cm), ตั้ง `ไม้ MDF เคลือบเมลามีน (18 mm)` เป็นค่าเริ่มต้น, Swatch สีไม้ + ราคาส่วนต่างสุทธิ (ตัดราคาไม้ดิบ/แผ่น + `1.85×` และ `(normal)/(heavy)` ออก), Sticky Bottom Price+CTA Bar บนมือถือ, ตัดคอลัมน์สูตรเจาะช่างออกจากตารางชิ้นไม้
+  - **Area-Based Pricing, Google Sheet Leads & Admin Batch Nesting (`flatPackPricing.ts`, `orderSubmission.ts`, `batchCutLayout.ts`, `AdminBatchPage.tsx`):**
+    - เปลี่ยนสูตรราคาเป็นคิดตามพื้นที่ไม้ใช้จริง (`ตร.ม.` + waste 18% รอบตัดรวมแผ่น, floor margin 450 บ.) เพื่อตีตลาดคอนโด/หอพัก (`open-cabinet` ~1,300 บ., `shoe-storage-bench` ~2,050–2,250 บ.; ไม้พิเศษเช่นสัก/พลาสวูดขั้นต่ำ 0.5 แผ่นกันขาดทุนเศษไม้)
+    - หน้าสรุป (`OrderSummaryPage`): เปลี่ยนปุ่มคัดลอกสเปกเป็นฟอร์มไม่ต้อง Login (`ชื่อ–นามสกุล`, `อีเมล`, `จังหวัด` 77 จังหวัด, ช่องติดต่อเสริม) ส่งเข้า Google Sheet ผ่าน `VITE_ORDER_SHEET_WEBHOOK_URL` (`scripts/google-apps-script-orders.gs`) + สำเนาใน `localStorage`
+    - หน้าลับ `#/admin` (`AdminBatchPage`, lazy-loaded): ดูสรุป Demand แยกรายจังหวัด, นำเข้า SpecJSON จาก Google Sheet, และจำลองวางตัดหลายออเดอร์บนแผ่น `122×244 cm` แผ่นเดียวกันด้วย 2D SVG (`computeBatchCutLayout`) พร้อมเทียบจำนวนแผ่นที่ประหยัดได้จริง
+    - ปรับ `AssemblyManualPage` (ยุบ Header มือถือในขั้น 1..N + ปุ่มข้ามหน้าเช็กของ), เพิ่ม Quick Spec Editor ใน `PackingToolsPage`, และ dynamic `document.title` ใน `App.tsx`
 
 ---
 

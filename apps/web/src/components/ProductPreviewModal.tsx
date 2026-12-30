@@ -6,6 +6,7 @@ import type {
   TierPlan,
 } from "@cm-studio/shared";
 import { isParametricOpenCabinet } from "../lib/customizer";
+import { resolveMaterialSwatch } from "../lib/materialSwatches";
 
 const AssemblyViewer3D = lazy(() => import("./AssemblyViewer3D"));
 
@@ -21,7 +22,14 @@ function fmtCm(mm: number): string {
   return (mm / 10).toFixed(1).replace(/\.0$/, "");
 }
 
-function HumanScaleIllustrationSvg({ item }: { item: FurnitureItem }) {
+function HumanScaleIllustrationSvg({
+  item,
+  materialCode,
+}: {
+  item: FurnitureItem;
+  materialCode?: string | null;
+}) {
+  const sw = resolveMaterialSwatch(materialCode);
   const groundY = 252;
   const personHeightPx = 186;
   const pxPerMm = personHeightPx / 1600;
@@ -40,7 +48,7 @@ function HumanScaleIllustrationSvg({ item }: { item: FurnitureItem }) {
     if (slug === "wall-shelf") {
       return (
         <g>
-          <rect x={itemX} y={itemY} width={itemW} height={Math.max(12, itemH * 0.45)} rx="2" fill="#dfc097" stroke="#6c431d" strokeWidth="1.6" />
+          <rect x={itemX} y={itemY} width={itemW} height={Math.max(12, itemH * 0.45)} rx="2" fill={sw.frontHex} stroke={sw.strokeHex} strokeWidth="1.6" />
           <rect x={itemX + itemW * 0.16} y={itemY + Math.max(12, itemH * 0.45)} width="7" height={Math.max(16, itemH * 0.6)} rx="1.5" fill="#4b5563" />
           <rect x={itemX + itemW * 0.84 - 7} y={itemY + Math.max(12, itemH * 0.45)} width="7" height={Math.max(16, itemH * 0.6)} rx="1.5" fill="#4b5563" />
         </g>
@@ -49,22 +57,22 @@ function HumanScaleIllustrationSvg({ item }: { item: FurnitureItem }) {
     if (slug === "wood-bench") {
       return (
         <g>
-          <rect x={itemX} y={itemY} width={itemW} height="12" rx="2" fill="#ebd3b3" stroke="#6c431d" strokeWidth="1.5" />
-          <rect x={itemX + 6} y={itemY + 12} width={Math.max(10, itemW - 12)} height="12" fill="#cfa97e" stroke="#6c431d" strokeWidth="1.2" />
-          <rect x={itemX + 5} y={itemY + 12} width="10" height={Math.max(12, itemH - 12)} rx="1.5" fill="#c29c70" stroke="#6c431d" strokeWidth="1.3" />
-          <rect x={itemX + itemW - 15} y={itemY + 12} width="10" height={Math.max(12, itemH - 12)} rx="1.5" fill="#c29c70" stroke="#6c431d" strokeWidth="1.3" />
-          <rect x={itemX + 14} y={groundY - Math.max(14, itemH * 0.28)} width={Math.max(8, itemW - 28)} height="8" fill="#cfa97e" stroke="#6c431d" strokeWidth="1.1" />
+          <rect x={itemX} y={itemY} width={itemW} height="12" rx="2" fill={sw.topHex} stroke={sw.strokeHex} strokeWidth="1.5" />
+          <rect x={itemX + 6} y={itemY + 12} width={Math.max(10, itemW - 12)} height="12" fill={sw.sideHex} stroke={sw.strokeHex} strokeWidth="1.2" />
+          <rect x={itemX + 5} y={itemY + 12} width="10" height={Math.max(12, itemH - 12)} rx="1.5" fill={sw.accentHex} stroke={sw.strokeHex} strokeWidth="1.3" />
+          <rect x={itemX + itemW - 15} y={itemY + 12} width="10" height={Math.max(12, itemH - 12)} rx="1.5" fill={sw.accentHex} stroke={sw.strokeHex} strokeWidth="1.3" />
+          <rect x={itemX + 14} y={groundY - Math.max(14, itemH * 0.28)} width={Math.max(8, itemW - 28)} height="8" fill={sw.sideHex} stroke={sw.strokeHex} strokeWidth="1.1" />
         </g>
       );
     }
     if (slug === "coffee-table") {
       return (
         <g>
-          <rect x={itemX} y={itemY} width={itemW} height="11" rx="2" fill="#ebd3b3" stroke="#6c431d" strokeWidth="1.5" />
-          <rect x={itemX + 8} y={itemY + 11} width={Math.max(10, itemW - 16)} height="12" fill="#cfa97e" stroke="#6c431d" strokeWidth="1.2" />
-          <rect x={itemX + 5} y={itemY + 11} width="9" height={Math.max(12, itemH - 11)} rx="1" fill="#b88d5d" stroke="#6c431d" strokeWidth="1.3" />
-          <rect x={itemX + itemW - 14} y={itemY + 11} width="9" height={Math.max(12, itemH - 11)} rx="1" fill="#b88d5d" stroke="#6c431d" strokeWidth="1.3" />
-          <rect x={itemX + 12} y={groundY - Math.max(18, itemH * 0.34)} width={Math.max(8, itemW - 24)} height="7" fill="#dfc097" stroke="#6c431d" strokeWidth="1.1" />
+          <rect x={itemX} y={itemY} width={itemW} height="11" rx="2" fill={sw.topHex} stroke={sw.strokeHex} strokeWidth="1.5" />
+          <rect x={itemX + 8} y={itemY + 11} width={Math.max(10, itemW - 16)} height="12" fill={sw.sideHex} stroke={sw.strokeHex} strokeWidth="1.2" />
+          <rect x={itemX + 5} y={itemY + 11} width="9" height={Math.max(12, itemH - 11)} rx="1" fill={sw.accentHex} stroke={sw.strokeHex} strokeWidth="1.3" />
+          <rect x={itemX + itemW - 14} y={itemY + 11} width="9" height={Math.max(12, itemH - 11)} rx="1" fill={sw.accentHex} stroke={sw.strokeHex} strokeWidth="1.3" />
+          <rect x={itemX + 12} y={groundY - Math.max(18, itemH * 0.34)} width={Math.max(8, itemW - 24)} height="7" fill={sw.frontHex} stroke={sw.strokeHex} strokeWidth="1.1" />
         </g>
       );
     }
@@ -75,12 +83,12 @@ function HumanScaleIllustrationSvg({ item }: { item: FurnitureItem }) {
       const innerH = Math.max(8, (bodyH - 16) / 2);
       return (
         <g>
-          <rect x={itemX} y={itemY} width={itemW} height={topH} rx="2" fill="#ebd3b3" stroke="#6c431d" strokeWidth="1.5" />
-          <rect x={itemX + 3} y={itemY + topH} width={Math.max(12, itemW - 6)} height={bodyH} fill="#cfa97e" stroke="#6c431d" strokeWidth="1.4" />
-          <rect x={itemX + 7} y={itemY + topH + 4} width={innerW} height={innerH} fill="#efe3d0" stroke="#6c431d" strokeWidth="1" />
-          <rect x={itemX + 11 + innerW} y={itemY + topH + 4} width={innerW} height={innerH} fill="#efe3d0" stroke="#6c431d" strokeWidth="1" />
-          <rect x={itemX + 7} y={itemY + topH + 8 + innerH} width={innerW} height={innerH} fill="#efe3d0" stroke="#6c431d" strokeWidth="1" />
-          <rect x={itemX + 11 + innerW} y={itemY + topH + 8 + innerH} width={innerW} height={innerH} fill="#efe3d0" stroke="#6c431d" strokeWidth="1" />
+          <rect x={itemX} y={itemY} width={itemW} height={topH} rx="2" fill={sw.topHex} stroke={sw.strokeHex} strokeWidth="1.5" />
+          <rect x={itemX + 3} y={itemY + topH} width={Math.max(12, itemW - 6)} height={bodyH} fill={sw.sideHex} stroke={sw.strokeHex} strokeWidth="1.4" />
+          <rect x={itemX + 7} y={itemY + topH + 4} width={innerW} height={innerH} fill="#f3ebe0" stroke={sw.strokeHex} strokeWidth="1" />
+          <rect x={itemX + 11 + innerW} y={itemY + topH + 4} width={innerW} height={innerH} fill="#f3ebe0" stroke={sw.strokeHex} strokeWidth="1" />
+          <rect x={itemX + 7} y={itemY + topH + 8 + innerH} width={innerW} height={innerH} fill="#f3ebe0" stroke={sw.strokeHex} strokeWidth="1" />
+          <rect x={itemX + 11 + innerW} y={itemY + topH + 8 + innerH} width={innerW} height={innerH} fill="#f3ebe0" stroke={sw.strokeHex} strokeWidth="1" />
         </g>
       );
     }
@@ -89,12 +97,12 @@ function HumanScaleIllustrationSvg({ item }: { item: FurnitureItem }) {
       const boxH = Math.max(24, itemH - legH);
       return (
         <g>
-          <rect x={itemX + 5} y={itemY + boxH} width="8" height={legH} rx="1" fill="#a67d50" stroke="#6c431d" strokeWidth="1.2" />
-          <rect x={itemX + itemW - 13} y={itemY + boxH} width="8" height={legH} rx="1" fill="#a67d50" stroke="#6c431d" strokeWidth="1.2" />
-          <rect x={itemX} y={itemY} width={itemW} height={boxH} rx="2" fill="#d7b68d" stroke="#6c431d" strokeWidth="1.5" />
-          <rect x={itemX + 5} y={itemY + 6} width={Math.max(8, itemW - 10)} height={boxH * 0.36} rx="1" fill="#f2e1ca" stroke="#6c431d" strokeWidth="1.1" />
-          <rect x={itemX + itemW / 2 - 7} y={itemY + 6} width="14" height="3.5" rx="0.8" fill="#6c431d" opacity="0.72" />
-          <rect x={itemX + 5} y={itemY + boxH * 0.48} width={Math.max(8, itemW - 10)} height={boxH * 0.42} rx="1" fill="#efe3d0" stroke="#9e7f5a" strokeWidth="1" strokeDasharray="3 2" />
+          <rect x={itemX + 5} y={itemY + boxH} width="8" height={legH} rx="1" fill={sw.accentHex} stroke={sw.strokeHex} strokeWidth="1.2" />
+          <rect x={itemX + itemW - 13} y={itemY + boxH} width="8" height={legH} rx="1" fill={sw.accentHex} stroke={sw.strokeHex} strokeWidth="1.2" />
+          <rect x={itemX} y={itemY} width={itemW} height={boxH} rx="2" fill={sw.frontHex} stroke={sw.strokeHex} strokeWidth="1.5" />
+          <rect x={itemX + 5} y={itemY + 6} width={Math.max(8, itemW - 10)} height={boxH * 0.36} rx="1" fill={sw.topHex} stroke={sw.strokeHex} strokeWidth="1.1" />
+          <rect x={itemX + itemW / 2 - 7} y={itemY + 6} width="14" height="3.5" rx="0.8" fill={sw.strokeHex} opacity="0.72" />
+          <rect x={itemX + 5} y={itemY + boxH * 0.48} width={Math.max(8, itemW - 10)} height={boxH * 0.42} rx="1" fill="#f3ebe0" stroke={sw.strokeHex} strokeWidth="1" strokeDasharray="3 2" opacity="0.85" />
         </g>
       );
     }
@@ -105,24 +113,24 @@ function HumanScaleIllustrationSvg({ item }: { item: FurnitureItem }) {
       const halfDrW = Math.max(10, (itemW - 16) / 2);
       return (
         <g>
-          <rect x={itemX} y={itemY} width={itemW} height={topH} rx="1.5" fill="#ebd3b3" stroke="#6c431d" strokeWidth="1.5" />
-          <rect x={itemX + 2} y={itemY + topH} width={Math.max(14, itemW - 4)} height={apronH} fill="#cfa97e" stroke="#6c431d" strokeWidth="1.3" />
-          <rect x={itemX + 6} y={itemY + topH + 3} width={halfDrW} height={Math.max(8, apronH - 6)} rx="1" fill="#f2e1ca" stroke="#6c431d" strokeWidth="1" />
-          <rect x={itemX + 10 + halfDrW} y={itemY + topH + 3} width={halfDrW} height={Math.max(8, apronH - 6)} rx="1" fill="#f2e1ca" stroke="#6c431d" strokeWidth="1" />
-          <rect x={itemX + 5} y={itemY + topH + apronH} width="8" height={legH} rx="1" fill="#c29c70" stroke="#6c431d" strokeWidth="1.3" />
-          <rect x={itemX + itemW - 13} y={itemY + topH + apronH} width="8" height={legH} rx="1" fill="#c29c70" stroke="#6c431d" strokeWidth="1.3" />
+          <rect x={itemX} y={itemY} width={itemW} height={topH} rx="1.5" fill={sw.topHex} stroke={sw.strokeHex} strokeWidth="1.5" />
+          <rect x={itemX + 2} y={itemY + topH} width={Math.max(14, itemW - 4)} height={apronH} fill={sw.sideHex} stroke={sw.strokeHex} strokeWidth="1.3" />
+          <rect x={itemX + 6} y={itemY + topH + 3} width={halfDrW} height={Math.max(8, apronH - 6)} rx="1" fill={sw.frontHex} stroke={sw.strokeHex} strokeWidth="1" />
+          <rect x={itemX + 10 + halfDrW} y={itemY + topH + 3} width={halfDrW} height={Math.max(8, apronH - 6)} rx="1" fill={sw.frontHex} stroke={sw.strokeHex} strokeWidth="1" />
+          <rect x={itemX + 5} y={itemY + topH + apronH} width="8" height={legH} rx="1" fill={sw.accentHex} stroke={sw.strokeHex} strokeWidth="1.3" />
+          <rect x={itemX + itemW - 13} y={itemY + topH + apronH} width="8" height={legH} rx="1" fill={sw.accentHex} stroke={sw.strokeHex} strokeWidth="1.3" />
         </g>
       );
     }
     if (isOpenBox) {
       return (
         <g>
-          <rect x={itemX} y={itemY} width={itemW} height={itemH} rx="1.5" fill="#efe3d0" stroke="#6c431d" strokeWidth="1.5" />
-          <rect x={itemX} y={itemY} width={itemW} height="7" fill="#ebd3b3" stroke="#6c431d" strokeWidth="1.1" />
-          <rect x={itemX} y={itemY + itemH - 7} width={itemW} height="7" fill="#dfc097" stroke="#6c431d" strokeWidth="1.1" />
-          <rect x={itemX} y={itemY + itemH / 2 - 3.5} width={itemW} height="7" fill="#dfc097" stroke="#6c431d" strokeWidth="1.1" />
-          <rect x={itemX} y={itemY} width="7" height={itemH} fill="#cfa97e" stroke="#6c431d" strokeWidth="1.1" />
-          <rect x={itemX + itemW - 7} y={itemY} width="7" height={itemH} fill="#cfa97e" stroke="#6c431d" strokeWidth="1.1" />
+          <rect x={itemX} y={itemY} width={itemW} height={itemH} rx="1.5" fill="#f3ebe0" stroke={sw.strokeHex} strokeWidth="1.5" />
+          <rect x={itemX} y={itemY} width={itemW} height="7" fill={sw.topHex} stroke={sw.strokeHex} strokeWidth="1.1" />
+          <rect x={itemX} y={itemY + itemH - 7} width={itemW} height="7" fill={sw.frontHex} stroke={sw.strokeHex} strokeWidth="1.1" />
+          <rect x={itemX} y={itemY + itemH / 2 - 3.5} width={itemW} height="7" fill={sw.frontHex} stroke={sw.strokeHex} strokeWidth="1.1" />
+          <rect x={itemX} y={itemY} width="7" height={itemH} fill={sw.sideHex} stroke={sw.strokeHex} strokeWidth="1.1" />
+          <rect x={itemX + itemW - 7} y={itemY} width="7" height={itemH} fill={sw.sideHex} stroke={sw.strokeHex} strokeWidth="1.1" />
         </g>
       );
     }
@@ -132,13 +140,13 @@ function HumanScaleIllustrationSvg({ item }: { item: FurnitureItem }) {
     const doorW = Math.max(8, (itemW - 14) / 2);
     return (
       <g>
-        <rect x={itemX} y={itemY} width={itemW} height={bodyH} rx="2" fill="#d7b68d" stroke="#6c431d" strokeWidth="1.5" />
-        <rect x={itemX + 5} y={itemY + 5} width={doorW} height={Math.max(10, bodyH - 10)} rx="1" fill="#efe0cb" stroke="#6c431d" strokeWidth="1.2" />
-        <rect x={itemX + 9 + doorW} y={itemY + 5} width={doorW} height={Math.max(10, bodyH - 10)} rx="1" fill="#efe0cb" stroke="#6c431d" strokeWidth="1.2" />
-        <rect x={itemX + 5 + doorW - 4} y={itemY + bodyH * 0.42} width="2.5" height="12" rx="1" fill="#6c431d" />
-        <rect x={itemX + 10.5 + doorW} y={itemY + bodyH * 0.42} width="2.5" height="12" rx="1" fill="#6c431d" />
-        <rect x={itemX + 6} y={itemY + bodyH} width="10" height={legH} rx="1" fill="#a67d50" stroke="#6c431d" strokeWidth="1.1" />
-        <rect x={itemX + itemW - 16} y={itemY + bodyH} width="10" height={legH} rx="1" fill="#a67d50" stroke="#6c431d" strokeWidth="1.1" />
+        <rect x={itemX} y={itemY} width={itemW} height={bodyH} rx="2" fill={sw.sideHex} stroke={sw.strokeHex} strokeWidth="1.5" />
+        <rect x={itemX + 5} y={itemY + 5} width={doorW} height={Math.max(10, bodyH - 10)} rx="1" fill={sw.topHex} stroke={sw.strokeHex} strokeWidth="1.2" />
+        <rect x={itemX + 9 + doorW} y={itemY + 5} width={doorW} height={Math.max(10, bodyH - 10)} rx="1" fill={sw.topHex} stroke={sw.strokeHex} strokeWidth="1.2" />
+        <rect x={itemX + 5 + doorW - 4} y={itemY + bodyH * 0.42} width="2.5" height="12" rx="1" fill={sw.strokeHex} />
+        <rect x={itemX + 10.5 + doorW} y={itemY + bodyH * 0.42} width="2.5" height="12" rx="1" fill={sw.strokeHex} />
+        <rect x={itemX + 6} y={itemY + bodyH} width="10" height={legH} rx="1" fill={sw.accentHex} stroke={sw.strokeHex} strokeWidth="1.1" />
+        <rect x={itemX + itemW - 16} y={itemY + bodyH} width="10" height={legH} rx="1" fill={sw.accentHex} stroke={sw.strokeHex} strokeWidth="1.1" />
       </g>
     );
   };
@@ -231,17 +239,27 @@ export function ProductPreviewModal({
         className="w-full max-w-3xl overflow-hidden rounded-3xl border border-wood-border/80 bg-wood-surface shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Minimal Sheet Header */}
-        <div className="flex flex-col gap-3 border-b border-wood-border/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <h2
-            id="product-preview-title"
-            className="text-base font-bold text-wood-text sm:text-lg"
-          >
-            แสดงตัวอย่างสินค้า
-          </h2>
+        {/* Compact 2-Row Mobile / 1-Row Desktop Sheet Header */}
+        <div className="space-y-3 border-b border-wood-border/70 px-4 py-3.5 sm:flex sm:items-center sm:justify-between sm:space-y-0 sm:px-5 sm:py-4">
+          <div className="flex items-center justify-between gap-2 sm:contents">
+            <h2
+              id="product-preview-title"
+              className="text-base font-bold text-wood-text sm:text-lg"
+            >
+              แสดงตัวอย่างสินค้า
+            </h2>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-full px-3 py-1.5 text-sm font-semibold text-wood-accent-dark transition hover:bg-wood-soft sm:order-3"
+            >
+              เสร็จสิ้น
+            </button>
+          </div>
 
           <div
-            className="inline-flex self-start rounded-full bg-wood-bg p-1 sm:self-auto"
+            className="grid grid-cols-2 rounded-full bg-wood-bg p-1 sm:order-2 sm:inline-flex"
             role="tablist"
             aria-label="มุมมองตัวอย่างสินค้า"
           >
@@ -256,7 +274,7 @@ export function ProductPreviewModal({
                   : "text-wood-muted hover:text-wood-text"
               }`}
             >
-              เฉพาะตัวสินค้า
+              เฉพาะตัวสินค้า (3D)
             </button>
             <button
               type="button"
@@ -272,14 +290,6 @@ export function ProductPreviewModal({
               เทียบขนาดกับคน
             </button>
           </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="self-end rounded-full px-3 py-1.5 text-sm font-semibold text-wood-accent-dark transition hover:bg-wood-soft sm:self-auto"
-          >
-            เสร็จสิ้น
-          </button>
         </div>
 
         {/* Preview Viewport */}
@@ -306,7 +316,10 @@ export function ProductPreviewModal({
               />
             </Suspense>
           ) : (
-            <HumanScaleIllustrationSvg item={item} />
+            <HumanScaleIllustrationSvg
+              item={item}
+              materialCode={materialCode}
+            />
           )}
 
           {/* Bottom Description */}
