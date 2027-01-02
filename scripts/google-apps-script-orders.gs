@@ -13,6 +13,7 @@
  */
 
 var SHEET_NAME = "Orders";
+var SITE_BASE_URL = "https://siberiannip.github.io/cm-studio/";
 
 var HEADERS = [
   "Timestamp",
@@ -31,7 +32,28 @@ var HEADERS = [
   "TotalEdgeMeters",
   "EstimatedPriceThb",
   "SpecJSON",
+  "PackingURL",
+  "Status",
 ];
+
+function buildPackingUrl_(data) {
+  var slug = encodeURIComponent(data.itemSlug || "");
+  if (!slug) return "";
+  var params = [];
+  try {
+    var spec = data.specJson ? JSON.parse(data.specJson) : null;
+    if (spec && spec.dimensionsMm) {
+      if (spec.dimensionsMm.widthMm) params.push("w=" + Math.round(spec.dimensionsMm.widthMm));
+      if (spec.dimensionsMm.depthMm) params.push("d=" + Math.round(spec.dimensionsMm.depthMm));
+      if (spec.dimensionsMm.heightMm) params.push("h=" + Math.round(spec.dimensionsMm.heightMm));
+    }
+  } catch (_ignore) {
+    // fallback to slug-only link
+  }
+  if (data.materialCode) params.push("mat=" + encodeURIComponent(data.materialCode));
+  if (data.loadDuty && data.loadDuty !== "normal") params.push("duty=" + encodeURIComponent(data.loadDuty));
+  return SITE_BASE_URL + "#/packing/" + slug + (params.length ? "?" + params.join("&") : "");
+}
 
 function getOrCreateSheet_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -69,6 +91,8 @@ function doPost(e) {
       Number(data.totalEdgeMeters || 0),
       Number(data.estimatedPriceThb || 0),
       data.specJson || raw,
+      buildPackingUrl_(data),
+      "รอเสนอราคา",
     ]);
 
     return ContentService.createTextOutput(

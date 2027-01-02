@@ -36,6 +36,25 @@ interface AdminBatchPageProps {
   onNavigateHash: (hash: string) => void;
 }
 
+interface StandaloneProductDoc {
+  /** Path relative to apps/web/public/ (served via import.meta.env.BASE_URL) */
+  manualHtmlPath?: string;
+  adminSpecHtmlPath?: string;
+  noteTh?: string;
+}
+
+/**
+ * Registry of standalone 2D/3D HTML manuals & A4 factory blueprints per product slug.
+ * Add a new slug entry here whenever a static A4 document is added under apps/web/public/manuals/.
+ */
+const STANDALONE_PRODUCT_DOCS: Partial<Record<string, StandaloneProductDoc>> = {
+  "bedside-nightstand": {
+    manualHtmlPath: "manuals/bedside-nightstand-user-manual.html",
+    adminSpecHtmlPath: "manuals/bedside-nightstand-admin-spec.html",
+    noteTh: "รุ่นต้นแบบขนาดมาตรฐาน 45×40×55 cm (โหมดประณีต)",
+  },
+};
+
 function fmtCm(mm: number): string {
   return (mm / 10).toFixed(1).replace(/\.0$/, "");
 }
@@ -185,6 +204,18 @@ export function AdminBatchPage({
   const [showImport, setShowImport] = useState(false);
   const [importText, setImportText] = useState("");
   const [importError, setImportError] = useState<string | null>(null);
+  const [selectedDocSlug, setSelectedDocSlug] = useState<string>(() => {
+    const firstWithDoc = catalogItems.find((c) => Boolean(STANDALONE_PRODUCT_DOCS[c.slug]));
+    return firstWithDoc?.slug ?? catalogItems[0]?.slug ?? "";
+  });
+
+  const selectedDocItem = useMemo(
+    () => catalogItems.find((c) => c.slug === selectedDocSlug) ?? catalogItems[0],
+    [catalogItems, selectedDocSlug]
+  );
+  const selectedStandaloneDoc = selectedDocItem
+    ? STANDALONE_PRODUCT_DOCS[selectedDocItem.slug]
+    : undefined;
 
   const selectedOrders = useMemo(
     () => orders.filter((o) => selectedIds[o.id]),
@@ -268,6 +299,21 @@ export function AdminBatchPage({
     setSelectedIds((prev) => ({ ...prev, [id]: !prev[id] }));
   }
 
+  function buildDefaultItemRouteHash(item: FurnitureItem, kind: "packing" | "manual") {
+    const defaults = {
+      widthMm: item.overallSizeMm.widthMm,
+      depthMm: item.overallSizeMm.depthMm,
+      heightMm: item.overallSizeMm.heightMm,
+      materialId: resolveDefaultMaterialId(item, materials) || null,
+      finishId: item.defaultFinishId ?? null,
+      loadDuty: "normal" as const,
+      joineryMode: "standard" as const,
+    };
+    return kind === "packing"
+      ? buildPackingHash(item.slug, defaults, defaults, materials)
+      : buildManualHash(item.slug, defaults, defaults, materials);
+  }
+
   function buildOrderRouteHash(order: OrderLeadRecord, kind: "packing" | "manual") {
     const item = catalogItems.find((c) => c.slug === order.itemSlug);
     if (!item) return "/";
@@ -300,33 +346,37 @@ export function AdminBatchPage({
           <div>
             <p className="inline-flex items-center gap-1.5 rounded-full bg-amber-200/75 px-3 py-1 text-xs font-semibold text-amber-950">
               <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-              หน้า Admin / Dev · Multi-Order Sheet Nesting & Demand
+              หน้า Admin · คลังเอกสารผลิต &amp; จำลองตัดรวมแผ่น
             </p>
             <h1 className="mt-2.5 text-xl font-bold text-wood-text sm:text-2xl">
-              จัดรอบตัดรวมแผ่นไม้ (122 × 244 cm) และดูภาพรวมคำขอ
+              เครื่องมือเจ้าของร้าน (Manual, Blueprint &amp; Batch Simulator)
             </h1>
             <p className="mt-1 text-xs text-wood-muted">
-              รวมชิ้นไม้จากหลายออเดอร์ที่สั่งชนิดไม้เดียวกันลงบนแผ่นมาตรฐานเดียวกัน เพื่อลดเศษไม้และทำราคาตาม ตร.ม. ใช้จริง
+              คิวออเดอร์หลักจัดการผ่าน Google Sheet (คลิกลิงก์ PackingURL เปิด BOQ/QR ได้ทันที) · หน้านี้ใช้เปิดเอกสารรายสินค้าและจำลองวางตัดหลายออเดอร์
             </p>
           </div>
 
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={handleAddDemoOrders}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-wood-accent px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-wood-accent-dark"
-            >
-              <PlusCircle className="h-4 w-4" aria-hidden="true" />
-              เพิ่มออเดอร์จำลอง 3 รายการ
-            </button>
-            <button
-              type="button"
               onClick={() => setShowImport((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-wood-border bg-wood-surface px-3.5 py-2 text-xs font-semibold text-wood-text transition hover:bg-wood-soft"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-wood-ink px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-wood-ink-hover"
             >
               <Upload className="h-4 w-4" aria-hidden="true" />
               นำเข้า JSON จาก Google Sheet
             </button>
+            {selectedDocItem && (
+              <button
+                type="button"
+                onClick={() =>
+                  onNavigateHash(buildDefaultItemRouteHash(selectedDocItem, "packing"))
+                }
+                className="inline-flex items-center gap-1.5 rounded-xl border border-wood-border bg-wood-surface px-3.5 py-2 text-xs font-semibold text-wood-text transition hover:bg-wood-soft"
+              >
+                เปิดหน้าส่งโรงไม้ (#/packing)
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
           </div>
         </div>
       </header>
@@ -366,147 +416,154 @@ export function AdminBatchPage({
         </section>
       )}
 
-      {/* Standalone 2D/3D Manual & Production Blueprint Links */}
-      <section className="rounded-2xl border border-wood-border bg-wood-surface p-4 sm:p-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-sm font-bold text-wood-text">
-              เอกสารคู่มือประกอบ 2D/3D &amp; แบบสเปกผลิตโรงไม้ (A4 PDF)
-            </h2>
-            <p className="mt-0.5 text-xs text-wood-muted">
-              เปิดดูอนิเมชั่นประกอบ 3D หรือสั่งพิมพ์ PDF ขนาด A4 ได้ทันทีจากหน้าเว็บ (โต๊ะข้างเตียงพร้อมลิ้นชัก · โหมดประณีต)
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <a
-              href={`${import.meta.env.BASE_URL}manuals/bedside-nightstand-user-manual.html`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-wood-ink px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-wood-ink-hover"
-            >
-              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-              เปิดคู่มือประกอบ 2D &amp; 3D
-              <ExternalLink className="h-3 w-3" aria-hidden="true" />
-            </a>
-            <a
-              href={`${import.meta.env.BASE_URL}manuals/bedside-nightstand-admin-spec.html`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-wood-border bg-wood-bg px-3.5 py-2 text-xs font-semibold text-wood-text transition hover:bg-wood-soft"
-            >
-              <FileText className="h-3.5 w-3.5 text-wood-accent" aria-hidden="true" />
-              เปิดแบบสเปกผลิตโรงไม้ (A4)
-              <ExternalLink className="h-3 w-3" aria-hidden="true" />
-            </a>
-          </div>
-        </div>
-      </section>
+      {/* Product-Scoped Manual & Blueprint Library (Extensible Registry) */}
+      {selectedDocItem && (
+        <section className="rounded-2xl border border-wood-border bg-wood-surface p-4 sm:p-5">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <div className="min-w-0 flex-1 space-y-2">
+              <div>
+                <h2 className="text-sm font-bold text-wood-text">
+                  คลังคู่มือประกอบ 2D/3D และแบบสเปกผลิตตามสินค้า
+                </h2>
+                <p className="mt-0.5 text-xs text-wood-muted">
+                  เลือกแบบเฟอร์นิเจอร์เพื่อเปิดคู่มือประกอบ 3D, เครื่องมือ BOQ/QR หรือเอกสาร PDF ขนาด A4 (รุ่นที่มีไฟล์สเปกเฉพาะ)
+                </p>
+              </div>
 
-      {/* Demand Summary + Top Provinces */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.35fr_1fr]">
-        <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-2xl border border-wood-border bg-wood-surface p-4">
-            <p className="text-[11px] text-wood-muted">คำขอทั้งหมด</p>
-            <p className="tabular-nums mt-1 text-2xl font-extrabold text-wood-text">
-              {orders.length}
-            </p>
-          </div>
-          <div className="rounded-2xl border border-wood-border bg-wood-surface p-4">
-            <p className="text-[11px] text-wood-muted">พื้นที่ไม้รวม</p>
-            <p className="tabular-nums mt-1 text-2xl font-extrabold text-wood-text">
-              {totalAreaM2.toFixed(2)}{" "}
-              <span className="text-xs font-semibold text-wood-muted">ตร.ม.</span>
-            </p>
-          </div>
-          <div className="rounded-2xl border border-wood-border bg-wood-surface p-4">
-            <p className="text-[11px] text-wood-muted">ยอดประเมินรวม</p>
-            <p className="tabular-nums mt-1 text-xl font-extrabold text-wood-accent-dark">
-              {formatThb(totalRevenueThb)}
-            </p>
-          </div>
-          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/75 p-4">
-            <p className="text-[11px] font-semibold text-emerald-900">
-              ประหยัดแผ่นไม้ (Batch)
-            </p>
-            <p className="tabular-nums mt-1 text-2xl font-extrabold text-emerald-800">
-              {batchResult.sheetsSaved}{" "}
-              <span className="text-xs font-semibold">แผ่น</span>
-            </p>
-          </div>
-        </section>
-
-        <section className="rounded-2xl border border-wood-border bg-wood-surface p-4">
-          <h2 className="flex items-center gap-1.5 text-xs font-bold text-wood-text">
-            <MapPin className="h-3.5 w-3.5 text-wood-accent" aria-hidden="true" />
-            จังหวัดที่มีความสนใจสูงสุด
-          </h2>
-          {provinceStats.length === 0 ? (
-            <p className="mt-2 text-xs text-wood-muted">
-              ยังไม่มีคำขอ — กด "เพิ่มออเดอร์จำลอง" หรือส่งคำขอจากหน้าสรุปสเปกเพื่อดูสถิติ
-            </p>
-          ) : (
-            <div className="mt-2.5 space-y-1.5">
-              {provinceStats.map(([prov, count]) => (
-                <div key={prov} className="flex items-center gap-2 text-xs">
-                  <span className="w-28 truncate font-medium text-wood-text">
-                    {prov}
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <label className="text-xs font-semibold text-wood-muted" htmlFor="admin-doc-product">
+                  เลือกสินค้า:
+                </label>
+                <select
+                  id="admin-doc-product"
+                  value={selectedDocItem.slug}
+                  onChange={(e) => setSelectedDocSlug(e.target.value)}
+                  className="w-full max-w-sm rounded-xl border border-wood-border bg-wood-bg px-3 py-2 text-xs font-semibold text-wood-text focus:border-wood-accent focus:outline-none"
+                >
+                  {catalogItems.map((c) => {
+                    const hasStatic = Boolean(STANDALONE_PRODUCT_DOCS[c.slug]);
+                    return (
+                      <option key={c.slug} value={c.slug}>
+                        {c.nameTh}
+                        {hasStatic ? " · มีไฟล์คู่มือ & สเปก A4" : ""}
+                      </option>
+                    );
+                  })}
+                </select>
+                {selectedStandaloneDoc?.noteTh && (
+                  <span className="inline-flex items-center rounded-full bg-amber-100/80 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900">
+                    {selectedStandaloneDoc.noteTh}
                   </span>
-                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-wood-bg">
-                    <div
-                      className="h-full rounded-full bg-wood-accent"
-                      style={{
-                        width: `${Math.round((count / Math.max(1, orders.length)) * 100)}%`,
-                      }}
-                    />
-                  </div>
-                  <span className="tabular-nums w-8 text-right font-bold text-wood-accent-dark">
-                    {count}
-                  </span>
-                </div>
-              ))}
+                )}
+              </div>
             </div>
+
+            <div className="flex flex-wrap gap-2">
+              {selectedStandaloneDoc?.manualHtmlPath && (
+                <a
+                  href={`${import.meta.env.BASE_URL}${selectedStandaloneDoc.manualHtmlPath}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-wood-ink px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-wood-ink-hover"
+                >
+                  <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                  คู่มือประกอบ 2D &amp; 3D (A4 PDF)
+                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                </a>
+              )}
+              {selectedStandaloneDoc?.adminSpecHtmlPath && (
+                <a
+                  href={`${import.meta.env.BASE_URL}${selectedStandaloneDoc.adminSpecHtmlPath}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-wood-border bg-wood-bg px-3.5 py-2 text-xs font-semibold text-wood-text transition hover:bg-wood-soft"
+                >
+                  <FileText className="h-3.5 w-3.5 text-wood-accent" aria-hidden="true" />
+                  แบบสเปกผลิตโรงไม้ (A4 PDF)
+                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={() =>
+                  onNavigateHash(buildDefaultItemRouteHash(selectedDocItem, "manual"))
+                }
+                className="inline-flex items-center gap-1.5 rounded-xl border border-wood-border bg-wood-surface px-3.5 py-2 text-xs font-semibold text-wood-text transition hover:bg-wood-soft"
+              >
+                <BookOpen className="h-3.5 w-3.5 text-wood-muted" aria-hidden="true" />
+                คู่มือ 3D ปรับขนาด
+                <ExternalLink className="h-3 w-3" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  onNavigateHash(buildDefaultItemRouteHash(selectedDocItem, "packing"))
+                }
+                className="inline-flex items-center gap-1.5 rounded-xl border border-wood-border bg-wood-surface px-3.5 py-2 text-xs font-semibold text-wood-text transition hover:bg-wood-soft"
+              >
+                BOQ Excel &amp; QR
+                <ExternalLink className="h-3 w-3" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          {!selectedStandaloneDoc && (
+            <p className="mt-2.5 text-[11px] text-wood-muted">
+              รุ่นนี้ใช้คู่มือ 3D ปรับขนาดอัตโนมัติและ BOQ Excel 3 ชีตเป็นหลัก (ยังไม่มีเอกสาร A4 แบบคงที่เฉพาะรุ่น)
+            </p>
           )}
         </section>
-      </div>
+      )}
 
-      {/* Selectable Order Queue */}
+      {/* Selectable Order Queue (Primary operational table) */}
       <section className="rounded-2xl border border-wood-border bg-wood-surface p-4 sm:p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-bold text-wood-text">
-            1. คิวออเดอร์ที่เลือกนำมาตัดรวมแผ่น ({selectedOrders.length}/{orders.length})
+            1. คิวออเดอร์สำหรับจำลองตัดรวมแผ่น ({selectedOrders.length}/{orders.length})
           </h2>
-          {orders.length > 0 && (
-            <div className="flex gap-2 text-xs">
-              <button
-                type="button"
-                onClick={() => {
-                  const all: Record<string, boolean> = {};
-                  for (const o of orders) all[o.id] = true;
-                  setSelectedIds(all);
-                }}
-                className="font-semibold text-wood-accent-dark hover:underline"
-              >
-                เลือกทั้งหมด
-              </button>
-              <span className="text-wood-border">|</span>
-              <button
-                type="button"
-                onClick={() => setSelectedIds({})}
-                className="font-semibold text-wood-muted hover:underline"
-              >
-                ล้างการเลือก
-              </button>
-            </div>
-          )}
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            {orders.length > 0 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const all: Record<string, boolean> = {};
+                    for (const o of orders) all[o.id] = true;
+                    setSelectedIds(all);
+                  }}
+                  className="font-semibold text-wood-accent-dark hover:underline"
+                >
+                  เลือกทั้งหมด
+                </button>
+                <span className="text-wood-border">|</span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedIds({})}
+                  className="font-semibold text-wood-muted hover:underline"
+                >
+                  ล้างการเลือก
+                </button>
+                <span className="text-wood-border">|</span>
+              </>
+            )}
+            <button
+              type="button"
+              onClick={handleAddDemoOrders}
+              className="inline-flex items-center gap-1 font-semibold text-wood-muted hover:text-wood-text hover:underline"
+            >
+              <PlusCircle className="h-3.5 w-3.5" aria-hidden="true" />
+              โหลดข้อมูลจำลอง 3 รายการ
+            </button>
+          </div>
         </div>
 
         {orders.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-wood-border bg-wood-bg/40 p-8 text-center">
+          <div className="rounded-xl border border-dashed border-wood-border bg-wood-bg/40 p-6 text-center">
             <p className="text-sm font-semibold text-wood-text">
               ยังไม่มีรายการคำขอในเครื่องนี้
             </p>
             <p className="mt-1 text-xs text-wood-muted">
-              ลองกดปุ่ม "เพิ่มออเดอร์จำลอง 3 รายการ" ด้านบน หรือส่งสเปกจากหน้าสรุปราคา เพื่อดูระบบวางตัดหลายออเดอร์บนแผ่นเดียวกัน
+              สำหรับการรับออเดอร์จริง แนะนำเปิดดูใน Google Sheet และคลิกลิงก์ PackingURL เพื่อสร้าง BOQ/QR ได้ทันที หรือวาง SpecJSON จากชีตเพื่อจำลองตัดรวมแผ่นที่นี่
             </p>
           </div>
         ) : (
@@ -626,6 +683,69 @@ export function AdminBatchPage({
           </div>
         )}
       </section>
+
+      {/* Compact Summary + Top Provinces (only shown when orders exist) */}
+      {orders.length > 0 && (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.35fr_1fr]">
+          <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-2xl border border-wood-border bg-wood-surface p-4">
+              <p className="text-[11px] text-wood-muted">คำขอทั้งหมด</p>
+              <p className="tabular-nums mt-1 text-2xl font-extrabold text-wood-text">
+                {orders.length}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-wood-border bg-wood-surface p-4">
+              <p className="text-[11px] text-wood-muted">พื้นที่ไม้รวม</p>
+              <p className="tabular-nums mt-1 text-2xl font-extrabold text-wood-text">
+                {totalAreaM2.toFixed(2)}{" "}
+                <span className="text-xs font-semibold text-wood-muted">ตร.ม.</span>
+              </p>
+            </div>
+            <div className="rounded-2xl border border-wood-border bg-wood-surface p-4">
+              <p className="text-[11px] text-wood-muted">ยอดประเมินรวม</p>
+              <p className="tabular-nums mt-1 text-xl font-extrabold text-wood-accent-dark">
+                {formatThb(totalRevenueThb)}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/75 p-4">
+              <p className="text-[11px] font-semibold text-emerald-900">
+                ประหยัดแผ่นไม้ (Batch)
+              </p>
+              <p className="tabular-nums mt-1 text-2xl font-extrabold text-emerald-800">
+                {batchResult.sheetsSaved}{" "}
+                <span className="text-xs font-semibold">แผ่น</span>
+              </p>
+            </div>
+          </section>
+
+          <section className="rounded-2xl border border-wood-border bg-wood-surface p-4">
+            <h2 className="flex items-center gap-1.5 text-xs font-bold text-wood-text">
+              <MapPin className="h-3.5 w-3.5 text-wood-accent" aria-hidden="true" />
+              จังหวัดที่มีความสนใจสูงสุด
+            </h2>
+            <div className="mt-2.5 space-y-1.5">
+              {provinceStats.map(([prov, count]) => (
+                <div key={prov} className="flex items-center gap-2 text-xs">
+                  <span className="w-28 truncate font-medium text-wood-text">
+                    {prov}
+                  </span>
+                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-wood-bg">
+                    <div
+                      className="h-full rounded-full bg-wood-accent"
+                      style={{
+                        width: `${Math.round((count / Math.max(1, orders.length)) * 100)}%`,
+                      }}
+                    />
+                  </div>
+                  <span className="tabular-nums w-8 text-right font-bold text-wood-accent-dark">
+                    {count}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
 
       {/* Multi-Order Sheet Nesting Visualization */}
       {selectedOrders.length > 0 && (
