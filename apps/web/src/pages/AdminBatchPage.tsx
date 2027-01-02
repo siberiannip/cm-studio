@@ -5,7 +5,6 @@ import {
   ExternalLink,
   FileText,
   Layers,
-  Lock,
   MapPin,
   PlusCircle,
   Square,
@@ -28,6 +27,7 @@ import {
   persistOrderLeads,
   type OrderLeadRecord,
 } from "../lib/orderSubmission";
+import { STANDALONE_PRODUCT_DOCS } from "../lib/standaloneDocs";
 import { buildManualHash, buildPackingHash } from "../lib/urlState";
 
 interface AdminBatchPageProps {
@@ -35,25 +35,6 @@ interface AdminBatchPageProps {
   materials?: MaterialOption[];
   onNavigateHash: (hash: string) => void;
 }
-
-interface StandaloneProductDoc {
-  /** Path relative to apps/web/public/ (served via import.meta.env.BASE_URL) */
-  manualHtmlPath?: string;
-  adminSpecHtmlPath?: string;
-  noteTh?: string;
-}
-
-/**
- * Registry of standalone 2D/3D HTML manuals & A4 factory blueprints per product slug.
- * Add a new slug entry here whenever a static A4 document is added under apps/web/public/manuals/.
- */
-const STANDALONE_PRODUCT_DOCS: Partial<Record<string, StandaloneProductDoc>> = {
-  "bedside-nightstand": {
-    manualHtmlPath: "manuals/bedside-nightstand-user-manual.html",
-    adminSpecHtmlPath: "manuals/bedside-nightstand-admin-spec.html",
-    noteTh: "รุ่นต้นแบบขนาดมาตรฐาน 45×40×55 cm (โหมดประณีต)",
-  },
-};
 
 function fmtCm(mm: number): string {
   return (mm / 10).toFixed(1).replace(/\.0$/, "");
@@ -213,9 +194,6 @@ export function AdminBatchPage({
     () => catalogItems.find((c) => c.slug === selectedDocSlug) ?? catalogItems[0],
     [catalogItems, selectedDocSlug]
   );
-  const selectedStandaloneDoc = selectedDocItem
-    ? STANDALONE_PRODUCT_DOCS[selectedDocItem.slug]
-    : undefined;
 
   const selectedOrders = useMemo(
     () => orders.filter((o) => selectedIds[o.id]),
@@ -340,99 +318,21 @@ export function AdminBatchPage({
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <header className="rounded-2xl border border-amber-300/80 bg-amber-50/70 p-5 sm:p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="inline-flex items-center gap-1.5 rounded-full bg-amber-200/75 px-3 py-1 text-xs font-semibold text-amber-950">
-              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-              หน้า Admin · คลังเอกสารผลิต &amp; จำลองตัดรวมแผ่น
-            </p>
-            <h1 className="mt-2.5 text-xl font-bold text-wood-text sm:text-2xl">
-              เครื่องมือเจ้าของร้าน (Manual, Blueprint &amp; Batch Simulator)
-            </h1>
-            <p className="mt-1 text-xs text-wood-muted">
-              คิวออเดอร์หลักจัดการผ่าน Google Sheet (คลิกลิงก์ PackingURL เปิด BOQ/QR ได้ทันที) · หน้านี้ใช้เปิดเอกสารรายสินค้าและจำลองวางตัดหลายออเดอร์
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => setShowImport((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-wood-ink px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-wood-ink-hover"
-            >
-              <Upload className="h-4 w-4" aria-hidden="true" />
-              นำเข้า JSON จาก Google Sheet
-            </button>
-            {selectedDocItem && (
-              <button
-                type="button"
-                onClick={() =>
-                  onNavigateHash(buildDefaultItemRouteHash(selectedDocItem, "packing"))
-                }
-                className="inline-flex items-center gap-1.5 rounded-xl border border-wood-border bg-wood-surface px-3.5 py-2 text-xs font-semibold text-wood-text transition hover:bg-wood-soft"
-              >
-                เปิดหน้าส่งโรงไม้ (#/packing)
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            )}
-          </div>
-        </div>
-      </header>
-
-      {/* Optional Google Sheet JSON Importer */}
-      {showImport && (
-        <section className="space-y-2.5 rounded-2xl border border-wood-border bg-wood-surface p-4">
-          <p className="text-xs font-bold text-wood-text">
-            วาง JSON จากคอลัมน์ SpecJSON หรือผลลัพธ์ GET ของ Google Apps Script
-          </p>
-          <textarea
-            rows={4}
-            value={importText}
-            onChange={(e) => setImportText(e.target.value)}
-            placeholder='[{"id":"CM-...","itemSlug":"open-cabinet-40x30x54",...}]'
-            className="w-full rounded-xl border border-wood-border bg-wood-bg p-3 font-mono text-xs text-wood-text focus:border-wood-accent focus:outline-none"
-          />
-          {importError && (
-            <p className="text-xs font-medium text-rose-700">{importError}</p>
-          )}
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={handleImportJson}
-              className="rounded-xl bg-wood-accent px-4 py-2 text-xs font-bold text-white hover:bg-wood-accent-dark"
-            >
-              นำเข้าสู่ตารางรอบตัด
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowImport(false)}
-              className="rounded-xl border border-wood-border bg-wood-bg px-4 py-2 text-xs font-semibold text-wood-text"
-            >
-              ยกเลิก
-            </button>
-          </div>
-        </section>
-      )}
-
-      {/* Product-Scoped Manual & Blueprint Library (Extensible Registry) */}
+      {/* Product-Scoped Manual Library */}
       {selectedDocItem && (
         <section className="rounded-2xl border border-wood-border bg-wood-surface p-4 sm:p-5">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-            <div className="min-w-0 flex-1 space-y-2">
-              <div>
-                <h2 className="text-sm font-bold text-wood-text">
-                  คลังคู่มือประกอบ 2D/3D และแบบสเปกผลิตตามสินค้า
-                </h2>
-                <p className="mt-0.5 text-xs text-wood-muted">
-                  เลือกแบบเฟอร์นิเจอร์เพื่อเปิดคู่มือประกอบ 3D, เครื่องมือ BOQ/QR หรือเอกสาร PDF ขนาด A4 (รุ่นที่มีไฟล์สเปกเฉพาะ)
-                </p>
-              </div>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className="min-w-0 flex-1 space-y-2.5">
+              <h1 className="text-base font-bold text-wood-text sm:text-lg">
+                คลังคู่มือประกอบ
+              </h1>
 
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <label className="text-xs font-semibold text-wood-muted" htmlFor="admin-doc-product">
-                  เลือกสินค้า:
+              <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2.5">
+                <label
+                  className="text-xs font-semibold text-wood-muted"
+                  htmlFor="admin-doc-product"
+                >
+                  เลือกสินค้า
                 </label>
                 <select
                   id="admin-doc-product"
@@ -440,78 +340,38 @@ export function AdminBatchPage({
                   onChange={(e) => setSelectedDocSlug(e.target.value)}
                   className="w-full max-w-sm rounded-xl border border-wood-border bg-wood-bg px-3 py-2 text-xs font-semibold text-wood-text focus:border-wood-accent focus:outline-none"
                 >
-                  {catalogItems.map((c) => {
-                    const hasStatic = Boolean(STANDALONE_PRODUCT_DOCS[c.slug]);
-                    return (
-                      <option key={c.slug} value={c.slug}>
-                        {c.nameTh}
-                        {hasStatic ? " · มีไฟล์คู่มือ & สเปก A4" : ""}
-                      </option>
-                    );
-                  })}
+                  {catalogItems.map((c) => (
+                    <option key={c.slug} value={c.slug}>
+                      {c.nameTh}
+                    </option>
+                  ))}
                 </select>
-                {selectedStandaloneDoc?.noteTh && (
-                  <span className="inline-flex items-center rounded-full bg-amber-100/80 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900">
-                    {selectedStandaloneDoc.noteTh}
-                  </span>
-                )}
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-2">
-              {selectedStandaloneDoc?.manualHtmlPath && (
-                <a
-                  href={`${import.meta.env.BASE_URL}${selectedStandaloneDoc.manualHtmlPath}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-wood-ink px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-wood-ink-hover"
-                >
-                  <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                  คู่มือประกอบ 2D &amp; 3D (A4 PDF)
-                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                </a>
-              )}
-              {selectedStandaloneDoc?.adminSpecHtmlPath && (
-                <a
-                  href={`${import.meta.env.BASE_URL}${selectedStandaloneDoc.adminSpecHtmlPath}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-wood-border bg-wood-bg px-3.5 py-2 text-xs font-semibold text-wood-text transition hover:bg-wood-soft"
-                >
-                  <FileText className="h-3.5 w-3.5 text-wood-accent" aria-hidden="true" />
-                  แบบสเปกผลิตโรงไม้ (A4 PDF)
-                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                </a>
-              )}
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
               <button
                 type="button"
                 onClick={() =>
                   onNavigateHash(buildDefaultItemRouteHash(selectedDocItem, "manual"))
                 }
-                className="inline-flex items-center gap-1.5 rounded-xl border border-wood-border bg-wood-surface px-3.5 py-2 text-xs font-semibold text-wood-text transition hover:bg-wood-soft"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-wood-ink px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-wood-ink-hover"
               >
-                <BookOpen className="h-3.5 w-3.5 text-wood-muted" aria-hidden="true" />
-                คู่มือ 3D ปรับขนาด
-                <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                คู่มือประกอบ
               </button>
               <button
                 type="button"
                 onClick={() =>
                   onNavigateHash(buildDefaultItemRouteHash(selectedDocItem, "packing"))
                 }
-                className="inline-flex items-center gap-1.5 rounded-xl border border-wood-border bg-wood-surface px-3.5 py-2 text-xs font-semibold text-wood-text transition hover:bg-wood-soft"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-wood-border bg-wood-surface px-4 py-2.5 text-xs font-semibold text-wood-text transition hover:bg-wood-soft"
               >
-                BOQ Excel &amp; QR
-                <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                <FileText className="h-3.5 w-3.5 text-wood-muted" aria-hidden="true" />
+                BOQ
               </button>
             </div>
           </div>
-
-          {!selectedStandaloneDoc && (
-            <p className="mt-2.5 text-[11px] text-wood-muted">
-              รุ่นนี้ใช้คู่มือ 3D ปรับขนาดอัตโนมัติและ BOQ Excel 3 ชีตเป็นหลัก (ยังไม่มีเอกสาร A4 แบบคงที่เฉพาะรุ่น)
-            </p>
-          )}
         </section>
       )}
 
@@ -519,11 +379,20 @@ export function AdminBatchPage({
       <section className="rounded-2xl border border-wood-border bg-wood-surface p-4 sm:p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-bold text-wood-text">
-            1. คิวออเดอร์สำหรับจำลองตัดรวมแผ่น ({selectedOrders.length}/{orders.length})
+            1. คิวออเดอร์จำลองตัดรวมแผ่น ({selectedOrders.length}/{orders.length})
           </h2>
           <div className="flex flex-wrap items-center gap-2 text-xs">
+            <button
+              type="button"
+              onClick={() => setShowImport((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-wood-border bg-wood-bg px-3 py-1.5 text-xs font-semibold text-wood-text transition hover:bg-wood-soft"
+            >
+              <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+              นำเข้า JSON
+            </button>
             {orders.length > 0 && (
               <>
+                <span className="text-wood-border">|</span>
                 <button
                   type="button"
                   onClick={() => {
@@ -543,9 +412,9 @@ export function AdminBatchPage({
                 >
                   ล้างการเลือก
                 </button>
-                <span className="text-wood-border">|</span>
               </>
             )}
+            <span className="text-wood-border">|</span>
             <button
               type="button"
               onClick={handleAddDemoOrders}
@@ -556,6 +425,41 @@ export function AdminBatchPage({
             </button>
           </div>
         </div>
+
+        {/* Optional Google Sheet JSON Importer */}
+        {showImport && (
+          <div className="mb-4 space-y-2.5 rounded-xl border border-wood-border bg-wood-bg/60 p-3.5">
+            <p className="text-xs font-bold text-wood-text">
+              วาง JSON จากคอลัมน์ SpecJSON หรือผลลัพธ์ GET ของ Google Apps Script
+            </p>
+            <textarea
+              rows={4}
+              value={importText}
+              onChange={(e) => setImportText(e.target.value)}
+              placeholder='[{"id":"CM-...","itemSlug":"open-cabinet-40x30x54",...}]'
+              className="w-full rounded-xl border border-wood-border bg-wood-surface p-3 font-mono text-xs text-wood-text focus:border-wood-accent focus:outline-none"
+            />
+            {importError && (
+              <p className="text-xs font-medium text-rose-700">{importError}</p>
+            )}
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={handleImportJson}
+                className="rounded-xl bg-wood-accent px-4 py-2 text-xs font-bold text-white hover:bg-wood-accent-dark"
+              >
+                นำเข้าสู่ตารางรอบตัด
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowImport(false)}
+                className="rounded-xl border border-wood-border bg-wood-surface px-4 py-2 text-xs font-semibold text-wood-text"
+              >
+                ยกเลิก
+              </button>
+            </div>
+          </div>
+        )}
 
         {orders.length === 0 ? (
           <div className="rounded-xl border border-dashed border-wood-border bg-wood-bg/40 p-6 text-center">

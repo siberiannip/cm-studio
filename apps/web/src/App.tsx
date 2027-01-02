@@ -76,13 +76,13 @@ export function App() {
       return;
     }
     if (route.kind === "manual") {
-      document.title = `คู่มือประกอบ 3D ${activeItem.nameTh} — CM Studio`;
+      document.title = `คู่มือประกอบ ${activeItem.nameTh} — CM Studio`;
     } else if (route.kind === "order") {
       document.title = `สรุปสเปก ${activeItem.nameTh} — CM Studio`;
     } else if (route.kind === "checkout") {
       document.title = `ชำระเงิน ${activeItem.nameTh} — CM Studio`;
     } else if (route.kind === "packing") {
-      document.title = `เครื่องมือเจ้าของร้าน ${activeItem.nameTh} — CM Studio`;
+      document.title = `ข้อมูลสินค้า & BOQ ${activeItem.nameTh} — CM Studio`;
     } else {
       document.title = `${activeItem.nameTh} — CM Studio`;
     }
@@ -109,10 +109,10 @@ export function App() {
                 </span>
                 <span className="block text-[11px] text-wood-muted">
                   {isManual
-                    ? "คู่มือประกอบสำหรับลูกค้า"
+                    ? "คู่มือประกอบ 2D & 3D"
                     : isAdmin
-                      ? "Admin จัดรอบตัดรวมแผ่น & Demand"
-                      : "เครื่องมือเจ้าของร้าน (BOQ & QR)"}
+                      ? "Admin Tools"
+                      : "Packing Tools · ส่งโรงไม้และคู่มือ"}
                 </span>
               </span>
             </div>

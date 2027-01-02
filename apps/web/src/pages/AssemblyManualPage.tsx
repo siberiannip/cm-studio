@@ -1,12 +1,13 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
+  BookOpen,
   Check,
   CheckCircle2,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock,
+  ExternalLink,
   Lightbulb,
   PackageCheck,
   Sparkles,
@@ -16,7 +17,10 @@ import type { FurnitureItem, MaterialOption } from "@cm-studio/shared";
 import { BoardSilhouetteIcon, HardwareIcon } from "../components/ManualIcons";
 import { applyCustomization } from "../lib/customizer";
 import { buildFlatPackManualDeck } from "../lib/flatPackManual";
-import { formatOverallSize } from "../lib/format";
+import {
+  getStandaloneProductDoc,
+  resolveStandaloneDocUrl,
+} from "../lib/standaloneDocs";
 import {
   resolveStorefrontCustomization,
   type FurnitureQueryParams,
@@ -114,12 +118,10 @@ export function AssemblyManualPage({
   const progressPct =
     totalPages > 1 ? Math.round((safeIdx / (totalPages - 1)) * 100) : 100;
 
-  const sizeLabel = formatOverallSize(
-    displayItem.overallSizeMm.widthMm,
-    displayItem.overallSizeMm.depthMm,
-    displayItem.overallSizeMm.heightMm,
-    "cm"
-  );
+  const standaloneDoc = getStandaloneProductDoc(item.slug);
+  const standalone2dManualUrl = standaloneDoc?.manualHtmlPath
+    ? resolveStandaloneDocUrl(standaloneDoc.manualHtmlPath)
+    : null;
 
   const toggleCheck = (key: string) => {
     setCheckedKeys((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -171,34 +173,30 @@ export function AssemblyManualPage({
             safeIdx === 0 ? "mt-2.5" : ""
           }`}
         >
-          <div className="flex items-baseline justify-between gap-2 sm:block">
+          <div className="space-y-0.5">
             <h1 className="text-lg font-bold text-wood-text sm:text-2xl">
               {displayItem.nameTh}
             </h1>
-            <p
-              className={`text-xs text-wood-muted sm:text-sm ${
-                safeIdx > 0 ? "hidden sm:block" : "block"
-              }`}
-            >
-              {displayItem.nameEn}
+            <p className="text-xs text-wood-muted">
+              คู่มือประกอบกลาง · สัดส่วน 3D ปรับตามสเปกออเดอร์อัตโนมัติ
             </p>
-            {safeIdx > 0 && (
-              <span className="tabular-nums shrink-0 text-[11px] font-semibold text-wood-muted sm:hidden">
-                {sizeLabel}
-              </span>
-            )}
           </div>
-          <div
-            className={`flex-wrap gap-1.5 text-xs ${
-              safeIdx > 0 ? "hidden sm:flex" : "flex"
-            }`}
-          >
-            <span className="tabular-nums rounded-lg bg-wood-bg px-2.5 py-1 font-mono font-semibold text-wood-text">
-              {sizeLabel}
-            </span>
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
             <span className="rounded-lg bg-wood-bg px-2.5 py-1 font-medium text-wood-text">
               {deck.materialSummaryTh}
             </span>
+            {standalone2dManualUrl && (
+              <a
+                href={standalone2dManualUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded-lg bg-wood-ink px-3 py-1.5 font-semibold text-white transition hover:bg-wood-ink-hover"
+              >
+                <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                เปิดคู่มือ 2D &amp; 3D (พิมพ์ A4)
+                <ExternalLink className="h-3 w-3" aria-hidden="true" />
+              </a>
+            )}
           </div>
         </div>
 
@@ -497,8 +495,7 @@ export function AssemblyManualPage({
                               </span>
                             </div>
                             <p className="mt-0.5 text-[11px] text-wood-muted">
-                              {part.widthCm} × {part.lengthCm} cm (หนา{" "}
-                              {part.thicknessMm} mm) · {part.visualHintTh}
+                              {part.visualHintTh}
                             </p>
                           </div>
                         </button>
@@ -635,43 +632,6 @@ export function AssemblyManualPage({
                     />
                     <p>{activeStep.tipTh}</p>
                   </div>
-                )}
-
-                {/* Optional Collapsible Exact Board Dimensions */}
-                {activeStep.partRefs.length > 0 && (
-                  <details className="group rounded-xl border border-wood-border bg-wood-bg/35 px-3.5 py-2.5">
-                    <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-semibold text-wood-muted hover:text-wood-text">
-                      <span>ดูขนาดแผ่นไม้ในขั้นนี้ (cm)</span>
-                      <ChevronDown
-                        className="h-4 w-4 transition group-open:rotate-180"
-                        aria-hidden="true"
-                      />
-                    </summary>
-                    <div className="mt-2.5 space-y-1.5 border-t border-wood-border/70 pt-2.5">
-                      {activeStep.partRefs.map((ref) => {
-                        const part = partByCode.get(ref.code);
-                        if (!part) return null;
-                        return (
-                          <div
-                            key={part.code}
-                            className="flex items-center justify-between gap-2 text-xs text-wood-text"
-                          >
-                            <span className="flex items-center gap-2">
-                              <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#c25e00] text-[10px] font-bold text-white">
-                                {part.code}
-                              </span>
-                              <span>
-                                {part.labelTh} (×{ref.qty})
-                              </span>
-                            </span>
-                            <span className="font-mono text-[11px] text-wood-muted">
-                              {part.widthCm} × {part.lengthCm} cm ({part.thicknessMm} mm)
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </details>
                 )}
               </div>
             )}
