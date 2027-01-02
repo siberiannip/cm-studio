@@ -18,6 +18,7 @@ import {
 } from "../lib/urlState";
 
 const AssemblyViewer3D = lazy(() => import("../components/AssemblyViewer3D"));
+const NightstandManual3D = lazy(() => import("../components/NightstandManual3D"));
 
 interface AssemblyManualPageProps {
   item: FurnitureItem;
@@ -254,7 +255,7 @@ export function AssemblyManualPage({
           </div>
 
           <section className="grid grid-cols-1 gap-3.5 lg:grid-cols-[1.15fr_1fr] lg:items-start lg:gap-4">
-            {/* 4. 3D Stage Card (User-Manual Engine) */}
+            {/* 4. 3D Stage Card (1:1 Nightstand Sub-Assembly Engine or Parametric Viewer) */}
             <div className="lg:sticky lg:top-20">
               <Suspense
                 fallback={
@@ -263,27 +264,34 @@ export function AssemblyManualPage({
                   </div>
                 }
               >
-                <AssemblyViewer3D
-                  item={displayItem}
-                  tierPlan={tierPlan}
-                  checklist={tierPlan.checklist}
-                  activeStep={
-                    !useManualStageDirect && safeIdx > 0
-                      ? tierPlan.checklist[safeIdx - 1]
-                      : undefined
-                  }
-                  palette={customized.palette}
-                  screwsPerEdge={customized.screwsPerEdge}
-                  materialCode={customized.selectedMaterial?.code ?? null}
-                  loadDuty={customized.loadDuty}
-                  joineryMode={deck.hasSubAssemblyDeck ? "craft" : "standard"}
-                  mode="manual"
-                  manualStage={useManualStageDirect ? activeStep.visualStage : undefined}
-                  manualCameraPreset={activeStep.cameraPreset}
-                  activePartCodes={activeStep.activePartCodes}
-                  manualScopeLabel={activeScope}
-                  hideStepControls
-                />
+                {item.slug === "bedside-nightstand" ? (
+                  <NightstandManual3D
+                    stepIndex={safeIdx}
+                    scopeLabel={activeScope}
+                  />
+                ) : (
+                  <AssemblyViewer3D
+                    item={displayItem}
+                    tierPlan={tierPlan}
+                    checklist={tierPlan.checklist}
+                    activeStep={
+                      !useManualStageDirect && safeIdx > 0
+                        ? tierPlan.checklist[safeIdx - 1]
+                        : undefined
+                    }
+                    palette={customized.palette}
+                    screwsPerEdge={customized.screwsPerEdge}
+                    materialCode={customized.selectedMaterial?.code ?? null}
+                    loadDuty={customized.loadDuty}
+                    joineryMode={deck.hasSubAssemblyDeck ? "craft" : "standard"}
+                    mode="manual"
+                    manualStage={useManualStageDirect ? activeStep.visualStage : undefined}
+                    manualCameraPreset={activeStep.cameraPreset}
+                    activePartCodes={activeStep.activePartCodes}
+                    manualScopeLabel={activeScope}
+                    hideStepControls
+                  />
+                )}
               </Suspense>
             </div>
 
