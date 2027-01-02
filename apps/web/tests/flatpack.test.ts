@@ -6,6 +6,22 @@ import { computeCutLayout } from "../src/lib/cutLayout";
 import { inferEdgeBanding, summarizeEdgeBanding } from "../src/lib/edgeBanding";
 import { buildBoqWorkbookData } from "../src/lib/exportBoqExcel";
 import {
+  buildBoqPdfHtml,
+  buildProductSpecCopyText,
+  buildWoodPartDetailRows,
+} from "../src/lib/exportBoqPdf";
+import {
+  buildFactoryCutListCsv,
+  buildFactorySpecPdfHtml,
+  buildFactorySpecRows,
+  collectDrillingGuides,
+} from "../src/lib/exportFactorySpec";
+import { buildFlatPackManualDeck } from "../src/lib/flatPackManual";
+import {
+  getStandaloneProductDoc,
+  STANDALONE_PRODUCT_DOCS,
+} from "../src/lib/standaloneDocs";
+import {
   buildFlatPackOrderMessage,
   computeFlatPackSummary,
   estimateFlatPackKitPrice,
@@ -21,6 +37,7 @@ import {
   buildManualHash,
   buildOrderHash,
   buildPackingHash,
+  buildSpecHash,
   parseFurnitureHash,
   resolveInitialCustomization,
   resolveStorefrontCustomization,
@@ -444,5 +461,132 @@ describe("Thailand cascading address index", () => {
     expect(cmText).toContain("ต.สุเทพ");
     expect(cmText).toContain("อ.เมืองเชียงใหม่");
     expect(cmText).toContain("จ.เชียงใหม่");
+  });
+});
+
+describe("Packing BOQ PDF, product spec copy & standalone docs registry", () => {
+  it("builds detailed wood part breakdown, copyable spec text, and A4 BOQ PDF HTML", () => {
+    const shoeBench = CATALOG_ITEMS.find((i) => i.slug === "shoe-storage-bench")!;
+    const base = resolveStorefrontCustomization(shoeBench, DEFAULT_MATERIALS);
+    const customized = applyCustomization(
+      shoeBench,
+      shoeBench.tiers.beginner,
+      base,
+      DEFAULT_MATERIALS,
+      []
+    );
+    const summary = computeFlatPackSummary(
+      customized.item,
+      customized.tierPlan,
+      customized.selectedMaterial
+    );
+    const partRows = buildWoodPartDetailRows(
+      customized.tierPlan.cutList,
+      customized.selectedMaterial,
+      summary.edgeSummary
+    );
+
+    expect(partRows).toHaveLength(customized.tierPlan.cutList.length);
+    expect(partRows[0].code).toBe("A");
+    expect(partRows.some((r) => r.edgeBandingTh.includes("ปิดขอบ"))).toBe(true);
+    expect(partRows.some((r) => r.woodTypeTh.includes("ไม้อัด"))).toBe(true);
+
+    const copyText = buildProductSpecCopyText({
+      item: customized.item,
+      selectedMaterial: customized.selectedMaterial,
+      partRows,
+      totalPieces: summary.totalPieces,
+      totalSheets: summary.cutLayout.totalSheets,
+      totalEdgeMeters: summary.edgeSummary.totalMeters,
+    });
+    expect(copyText).toContain("ข้อมูลสินค้า");
+    expect(copyText).toContain("90 × ลึก 35 × สูง 48 cm");
+    expect(copyText).toContain("ปิดขอบ PVC");
+
+    const html = buildBoqPdfHtml({
+      item: customized.item,
+      tierPlan: customized.tierPlan,
+      selectedMaterial: customized.selectedMaterial,
+      partRows,
+      totalPieces: summary.totalPieces,
+      totalSheets: summary.cutLayout.totalSheets,
+      totalEdgeMeters: summary.edgeSummary.totalMeters,
+      budget: summary.budget,
+      pricing: summary.pricing,
+    });
+    expect(html).toContain("@page");
+    expect(html).toContain("size: A4 portrait");
+    expect(html).toContain("รายการชิ้นไม้ ผิวลามิเนต และการปิดขอบ PVC");
+    expect(html).toContain(customized.item.nameTh);
+    expect(html).not.toContain("ประณีต");
+  });
+
+  it("exposes standalone docs registry without ประณีต copy and retires static user-manual HTML", () => {
+    const nightstandDoc = getStandaloneProductDoc("bedside-nightstand");
+    expect(nightstandDoc?.adminSpecHtmlPath).toBe("manuals/bedside-nightstand-admin-spec.html");
+    expect(JSON.stringify(STANDALONE_PRODUCT_DOCS)).not.toContain("ประณีต");
+  });
+
+  it("builds Factory Spec (#/spec/:slug) mm schedule, standard CutList CSV, A4 Shop Drawing HTML, and 10-step nightstand manual", () => {
+    const nightstand = CATALOG_ITEMS.find((i) => i.slug === "bedside-nightstand")!;
+    const defaults = resolveStorefrontCustomization(nightstand, DEFAULT_MATERIALS);
+    const custom = { ...defaults, widthMm: 500 };
+
+    const specHash = buildSpecHash(nightstand.slug, custom, defaults, DEFAULT_MATERIALS);
+    const parsedSpec = parseFurnitureHash(`#${specHash}`);
+    expect(parsedSpec.kind).toBe("spec");
+    if (parsedSpec.kind === "spec") {
+      expect(parsedSpec.slug).toBe("bedside-nightstand");
+      expect(parsedSpec.query.widthMm).toBe(500);
+    }
+
+    const customized = applyCustomization(
+      nightstand,
+      nightstand.tiers.beginner,
+      custom,
+      DEFAULT_MATERIALS,
+      []
+    );
+    const summary = computeFlatPackSummary(
+      customized.item,
+      customized.tierPlan,
+      customized.selectedMaterial
+    );
+    const specRows = buildFactorySpecRows(
+      customized.tierPlan.cutList,
+      customized.selectedMaterial,
+      summary.edgeSummary,
+      collectDrillingGuides(customized.tierPlan)
+    );
+    expect(specRows.length).toBe(customized.tierPlan.cutList.length);
+    expect(specRows[0].lengthMm).toBeGreaterThan(0);
+
+    const exportInput = {
+      item: customized.item,
+      tierPlan: customized.tierPlan,
+      selectedMaterial: customized.selectedMaterial,
+      cutLayout: summary.cutLayout,
+      rows: specRows,
+      totalEdgeMeters: summary.edgeSummary.totalMeters,
+    };
+    const csv = buildFactoryCutListCsv(exportInput);
+    expect(csv.startsWith("\uFEFFPart Code,Part Name,Length (mm),Width (mm)")).toBe(true);
+    expect(csv).toContain("Edge Banding");
+
+    const pdfHtml = buildFactorySpecPdfHtml(exportInput);
+    expect(pdfHtml).toContain("SHOP DRAWING");
+    expect(pdfHtml).toContain("1220 × 2440 mm");
+    expect(pdfHtml).not.toContain("ประณีต");
+
+    const deck = buildFlatPackManualDeck(
+      customized.item,
+      customized.tierPlan,
+      customized.selectedMaterial,
+      customized.screwsPerEdge,
+      "normal"
+    );
+    expect(deck.hasSubAssemblyDeck).toBe(true);
+    expect(deck.steps).toHaveLength(10);
+    expect(JSON.stringify(deck)).not.toContain("ประณีต");
   });
 });

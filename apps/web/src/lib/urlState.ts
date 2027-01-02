@@ -30,6 +30,7 @@ export type ParsedHashRoute =
   | { kind: "order"; slug: string; query: FurnitureQueryParams }
   | { kind: "checkout"; slug: string; query: FurnitureQueryParams }
   | { kind: "packing"; slug: string; query: FurnitureQueryParams }
+  | { kind: "spec"; slug: string; query: FurnitureQueryParams }
   | { kind: "manual"; slug: string; query: FurnitureQueryParams };
 
 function parsePositiveInt(raw: string | null): number | undefined {
@@ -50,7 +51,7 @@ export function parseFurnitureHash(hash: string): ParsedHashRoute {
     return { kind: "admin" };
   }
   const match = cleaned.match(
-    /^\/?(furniture|order|checkout|packing|manual)\/([^/?#]+)(?:\?(.*))?$/
+    /^\/?(furniture|order|checkout|packing|spec|manual)\/([^/?#]+)(?:\?(.*))?$/
   );
   if (!match) {
     return { kind: "catalog" };
@@ -61,6 +62,7 @@ export function parseFurnitureHash(hash: string): ParsedHashRoute {
     | "order"
     | "checkout"
     | "packing"
+    | "spec"
     | "manual";
   let slug = match[2];
   try {
@@ -240,6 +242,17 @@ export function buildPackingHash(
   materials: MaterialOption[]
 ): string {
   const base = `/packing/${encodeURIComponent(slug)}`;
+  const qs = buildCompactParams(state, defaults, materials);
+  return qs ? `${base}?${qs}` : base;
+}
+
+export function buildSpecHash(
+  slug: string,
+  state: CustomizationState,
+  defaults: CustomizationState,
+  materials: MaterialOption[]
+): string {
+  const base = `/spec/${encodeURIComponent(slug)}`;
   const qs = buildCompactParams(state, defaults, materials);
   return qs ? `${base}?${qs}` : base;
 }
