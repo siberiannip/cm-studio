@@ -991,6 +991,67 @@ export default function AssemblyViewer3D({
   const canPrev = stepIndex > 0;
   const canNext = stepIndex < checklist.length - 1;
 
+  if (isManual) {
+    return (
+      <div className="overflow-hidden rounded-2xl border border-wood-border bg-wood-surface">
+        {glbError && (
+          <p className="border-b border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            {glbError}
+          </p>
+        )}
+
+        {/* Seamless 3D Assembly Viewport matching Figma 05 */}
+        <div className="relative bg-[#f5f2ed]">
+          <div
+            ref={containerRef}
+            className="h-[260px] w-full sm:h-[380px]"
+          />
+          <div className="pointer-events-none absolute top-3 left-3">
+            <span className="inline-flex items-center rounded-full border border-wood-border bg-wood-surface/95 px-2.5 py-1 text-[10px] font-medium text-wood-muted shadow-2xs">
+              3D หมุนดูได้ 360°
+            </span>
+          </div>
+        </div>
+
+        {/* Bottom Controls Bar inside Stage Card */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-wood-border bg-wood-surface px-3 py-2.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setAnimTick((n) => n + 1)}
+              className="inline-flex items-center gap-1 rounded-full bg-wood-ink px-3.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-wood-ink-hover"
+            >
+              <Play className="h-3 w-3" aria-hidden="true" />
+              เล่นอนิเมชั่น
+            </button>
+            <button
+              type="button"
+              onClick={() => setManualExploded((prev) => !prev)}
+              aria-pressed={manualExploded}
+              className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-[11px] font-medium transition ${
+                manualExploded
+                  ? "border-wood-accent bg-wood-accent text-white"
+                  : "border-wood-border bg-wood-soft text-wood-text hover:bg-wood-sand/70"
+              }`}
+            >
+              <Layers className="h-3 w-3" aria-hidden="true" />
+              แยกชิ้นดู
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => cameraResetRef.current()}
+            className="inline-flex items-center gap-1 rounded-full border border-wood-border bg-wood-surface px-3 py-1.5 text-[11px] font-medium text-wood-muted transition hover:bg-wood-soft hover:text-wood-text"
+          >
+            <RotateCcw className="h-3 w-3" aria-hidden="true" />
+            รีเซ็ตมุม
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
