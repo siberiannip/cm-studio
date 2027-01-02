@@ -118,6 +118,40 @@ export function HardwareIcon({
           <line x1="13" y1="19" x2="23" y2="18" stroke="#9e7f5a" strokeWidth="1.4" strokeDasharray="2.5 2" />
         </svg>
       );
+    case "wood_dowel":
+      return (
+        <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+          <rect x="6" y="13" width="24" height="10" rx="4" fill="#9c6234" stroke="#2b2118" strokeWidth="1.6" />
+          <line x1="12" y1="14" x2="12" y2="22" stroke="#6c3d19" strokeWidth="1.2" />
+          <line x1="18" y1="14" x2="18" y2="22" stroke="#6c3d19" strokeWidth="1.2" />
+          <line x1="24" y1="14" x2="24" y2="22" stroke="#6c3d19" strokeWidth="1.2" />
+        </svg>
+      );
+    case "drawer_slide":
+      return (
+        <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+          <rect x="4" y="12" width="28" height="12" rx="2" fill="#cbd5e1" stroke="#334155" strokeWidth="1.6" />
+          <rect x="7" y="15.5" width="22" height="5" rx="1" fill="#64748b" />
+          <circle cx="11" cy="18" r="1.4" fill="#ffffff" />
+          <circle cx="18" cy="18" r="1.4" fill="#ffffff" />
+          <circle cx="25" cy="18" r="1.4" fill="#ffffff" />
+        </svg>
+      );
+    case "wood_glue":
+      return (
+        <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+          <path d="M16 5H20L21 11H15L16 5Z" fill="#ea580c" stroke="#2b2118" strokeWidth="1.4" />
+          <rect x="11" y="11" width="14" height="20" rx="3" fill="#ffffff" stroke="#0284c7" strokeWidth="1.8" />
+          <rect x="13.5" y="16" width="9" height="8" rx="1.5" fill="#e0f2fe" />
+        </svg>
+      );
+    case "felt_pad":
+      return (
+        <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+          <circle cx="14" cy="15" r="7" fill="#475569" stroke="#1e293b" strokeWidth="1.6" />
+          <circle cx="23" cy="22" r="7" fill="#64748b" stroke="#1e293b" strokeWidth="1.6" />
+        </svg>
+      );
   }
 }
 

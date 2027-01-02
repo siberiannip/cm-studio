@@ -12,6 +12,7 @@ import {
   Droplets,
   Eye,
   Layers,
+  Pause,
   Play,
   RotateCcw,
   Ruler,
@@ -74,6 +75,8 @@ interface AssemblyViewer3DProps {
   manualCameraPreset?: ManualCameraPreset;
   /** Part codes highlighted with active badges in flat-pack manual mode. */
   activePartCodes?: string[];
+  /** Short HUD badge for active sub-assembly in manual mode (e.g. "กล่องลิ้นชัก"). */
+  manualScopeLabel?: string;
 }
 
 export default function AssemblyViewer3D({
@@ -94,7 +97,9 @@ export default function AssemblyViewer3D({
   manualStage,
   manualCameraPreset = "overview_exploded",
   activePartCodes,
+  manualScopeLabel,
 }: AssemblyViewer3DProps) {
+  const MANUAL_ANIM_DURATION_SEC = 1.6;
   const isShowcase = mode === "showcase";
   const isManual = mode === "manual";
   const containerRef = useRef<HTMLDivElement>(null);
@@ -102,6 +107,8 @@ export default function AssemblyViewer3D({
   const [showMeasures, setShowMeasures] = useState(true);
   const [showBadges, setShowBadges] = useState(true);
   const [manualExploded, setManualExploded] = useState(false);
+  const [manualPlaying, setManualPlaying] = useState(true);
+  const [manualScrubPct, setManualScrubPct] = useState(0);
   const [hasInteractiveParts, setHasInteractiveParts] = useState(false);
   const [interactiveKind, setInteractiveKind] = useState<"door" | "drawer" | null>(null);
   const [allInteractiveOpen, setAllInteractiveOpen] = useState(false);
@@ -113,6 +120,9 @@ export default function AssemblyViewer3D({
   const showMeasuresRef = useRef(showMeasures);
   const showBadgesRef = useRef(showBadges);
   const manualExplodedRef = useRef(manualExploded);
+  const manualPlayingRef = useRef(manualPlaying);
+  const manualElapsedRef = useRef(0);
+  const manualQuickCamRef = useRef<(v: "iso" | "front" | "back" | "top") => void>(() => {});
   const activePartCodesRef = useRef<Set<string>>(new Set(activePartCodes ?? []));
   const cameraPresetRef = useRef<ShowcaseCameraPreset>(cameraPreset);
   const manualCameraPresetRef = useRef<ManualCameraPreset>(manualCameraPreset);
@@ -165,6 +175,10 @@ export default function AssemblyViewer3D({
   }, [manualExploded]);
 
   useEffect(() => {
+    manualPlayingRef.current = manualPlaying;
+  }, [manualPlaying]);
+
+  useEffect(() => {
     activePartCodesRef.current = new Set(activePartCodes ?? []);
   }, [activePartCodes]);
 
@@ -191,6 +205,9 @@ export default function AssemblyViewer3D({
   useEffect(() => {
     stageRef.current = visualStage;
     stepStartRef.current = performance.now();
+    manualElapsedRef.current = 0;
+    setManualPlaying(true);
+    setManualScrubPct(0);
   }, [visualStage, stepIndex, animTick]);
 
   useEffect(() => {
@@ -330,6 +347,20 @@ export default function AssemblyViewer3D({
         controls.target.copy(pose.target);
         camGoal = null;
         controls.update();
+      }
+    };
+
+    manualQuickCamRef.current = (v) => {
+      const span = Math.max(W, D, H, 0.45);
+      const tgt = new THREE.Vector3(0, H * 0.48, 0);
+      if (v === "front") {
+        camGoal = { pos: new THREE.Vector3(0, H * 0.54, span * 1.78), target: tgt };
+      } else if (v === "back") {
+        camGoal = { pos: new THREE.Vector3(0, H * 0.54, -span * 1.78), target: tgt };
+      } else if (v === "top") {
+        camGoal = { pos: new THREE.Vector3(0, span * 1.95, 0.14), target: tgt };
+      } else {
+        camGoal = { pos: new THREE.Vector3(span * 1.26, span * 0.96, span * 1.54), target: tgt };
       }
     };
 
@@ -674,9 +705,27 @@ export default function AssemblyViewer3D({
     resizeObserver.observe(container);
 
     let rafId = 0;
+    let lastFrameNow = performance.now();
+    let lastPctPush = -1;
     const animate = () => {
       rafId = window.requestAnimationFrame(animate);
-      const elapsed = (performance.now() - stepStartRef.current) / 1000;
+      const now = performance.now();
+      const dtSec = Math.min(0.1, Math.max(0, (now - lastFrameNow) / 1000));
+      lastFrameNow = now;
+      if (isManual && manualPlayingRef.current && manualElapsedRef.current < MANUAL_ANIM_DURATION_SEC) {
+        manualElapsedRef.current = Math.min(
+          MANUAL_ANIM_DURATION_SEC,
+          manualElapsedRef.current + dtSec
+        );
+        const pct = Math.round((manualElapsedRef.current / MANUAL_ANIM_DURATION_SEC) * 100);
+        if (pct !== lastPctPush) {
+          lastPctPush = pct;
+          setManualScrubPct(pct);
+        }
+      }
+      const elapsed = isManual
+        ? manualElapsedRef.current
+        : (now - stepStartRef.current) / 1000;
       const curStage = stageRef.current;
 
       if (isShowcase) {
@@ -896,7 +945,7 @@ export default function AssemblyViewer3D({
 
       const pulse = 0.5 + 0.4 * Math.sin(performance.now() * 0.006);
       for (const g of animatedGlue) {
-        const show = !isManual && curStage === g.stage;
+        const show = (!isManual || joineryMode === "craft") && curStage === g.stage;
         g.mesh.visible = show;
         if (show && g.mesh.material instanceof THREE.MeshStandardMaterial) {
           g.mesh.material.opacity = pulse;
@@ -992,6 +1041,7 @@ export default function AssemblyViewer3D({
   const canNext = stepIndex < checklist.length - 1;
 
   if (isManual) {
+    const isCraftVisual = joineryMode === "craft";
     return (
       <div className="overflow-hidden rounded-2xl border border-wood-border bg-wood-surface">
         {glbError && (
@@ -1000,30 +1050,117 @@ export default function AssemblyViewer3D({
           </p>
         )}
 
-        {/* Seamless 3D Assembly Viewport matching Figma 05 */}
+        {/* Seamless 3D Stage Viewport matching Figma 05 & user-manual.html */}
         <div className="relative bg-[#f5f2ed]">
           <div
             ref={containerRef}
-            className="h-[260px] w-full sm:h-[380px]"
+            className="h-[260px] w-full sm:h-[390px]"
           />
-          <div className="pointer-events-none absolute top-3 left-3">
-            <span className="inline-flex items-center rounded-full border border-wood-border bg-wood-surface/95 px-2.5 py-1 text-[10px] font-medium text-wood-muted shadow-2xs">
-              3D หมุนดูได้ 360°
-            </span>
+
+          {/* Top HUD: Scope badge + Camera Quick Presets */}
+          <div className="pointer-events-none absolute top-2.5 right-2.5 left-2.5 flex items-start justify-between gap-2">
+            {manualScopeLabel ? (
+              <span className="pointer-events-auto rounded-lg bg-wood-ink/90 px-2.5 py-1 text-[10.5px] font-bold text-white backdrop-blur-xs">
+                {manualScopeLabel}
+              </span>
+            ) : (
+              <span />
+            )}
+
+            <div className="pointer-events-auto flex items-center gap-1">
+              {(
+                [
+                  { id: "iso", label: "3/4" },
+                  { id: "front", label: "หน้า" },
+                  { id: "back", label: "หลัง" },
+                  { id: "top", label: "บน" },
+                ] as const
+              ).map((cam) => (
+                <button
+                  key={cam.id}
+                  type="button"
+                  onClick={() => manualQuickCamRef.current(cam.id)}
+                  className="rounded-lg border border-wood-border bg-wood-surface/92 px-2 py-1 text-[10px] font-semibold text-wood-text shadow-2xs transition hover:border-wood-accent hover:text-wood-accent-dark"
+                >
+                  {cam.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Bottom-left Legend Strip */}
+          <div className="pointer-events-none absolute bottom-2.5 left-2.5 flex flex-wrap items-center gap-2 rounded-lg border border-wood-border bg-wood-surface/90 px-2.5 py-1 text-[10px] font-medium text-wood-muted">
+            {isCraftVisual ? (
+              <>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-full border border-sky-600 bg-white" />
+                  กาว
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-full bg-[#8c5428]" />
+                  เดือยไม้
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-full bg-[#b45309]" />
+                  ร่อง Dado
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-full bg-[#64748b]" />
+                  รางลูกปืน
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-full bg-[#c25e00]" />
+                  ชิ้นที่ใช้
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-full bg-[#e05a2b]" />
+                  ทิศทางสวม
+                </span>
+              </>
+            )}
           </div>
         </div>
 
-        {/* Bottom Controls Bar inside Stage Card */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-wood-border bg-wood-surface px-3 py-2.5">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setAnimTick((n) => n + 1)}
-              className="inline-flex items-center gap-1 rounded-full bg-wood-ink px-3.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-wood-ink-hover"
-            >
-              <Play className="h-3 w-3" aria-hidden="true" />
-              เล่นอนิเมชั่น
-            </button>
+        {/* Playback & Scrubber Bar inside Stage Card */}
+        <div className="space-y-2 border-t border-wood-border bg-wood-surface px-3 py-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  if (!manualPlaying && manualElapsedRef.current >= MANUAL_ANIM_DURATION_SEC) {
+                    manualElapsedRef.current = 0;
+                    setManualScrubPct(0);
+                  }
+                  setManualPlaying((p) => !p);
+                }}
+                className="inline-flex items-center gap-1 rounded-full bg-wood-ink px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-wood-ink-hover"
+              >
+                {manualPlaying && manualScrubPct < 100 ? (
+                  <>
+                    <Pause className="h-3 w-3" aria-hidden="true" />
+                    หยุด
+                  </>
+                ) : (
+                  <>
+                    <Play className="h-3 w-3" aria-hidden="true" />
+                    เล่น
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => setAnimTick((n) => n + 1)}
+                className="inline-flex items-center gap-1 rounded-full border border-wood-border bg-wood-soft px-3 py-1.5 text-[11px] font-semibold text-wood-text transition hover:bg-wood-sand/70"
+              >
+                <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                เล่นซ้ำ
+              </button>
+            </div>
+
             <button
               type="button"
               onClick={() => setManualExploded((prev) => !prev)}
@@ -1031,22 +1168,33 @@ export default function AssemblyViewer3D({
               className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-[11px] font-medium transition ${
                 manualExploded
                   ? "border-wood-accent bg-wood-accent text-white"
-                  : "border-wood-border bg-wood-soft text-wood-text hover:bg-wood-sand/70"
+                  : "border-wood-border bg-wood-surface text-wood-text hover:bg-wood-soft"
               }`}
             >
               <Layers className="h-3 w-3" aria-hidden="true" />
-              แยกชิ้นดู
+              แยกชิ้น
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => cameraResetRef.current()}
-            className="inline-flex items-center gap-1 rounded-full border border-wood-border bg-wood-surface px-3 py-1.5 text-[11px] font-medium text-wood-muted transition hover:bg-wood-soft hover:text-wood-text"
-          >
-            <RotateCcw className="h-3 w-3" aria-hidden="true" />
-            รีเซ็ตมุม
-          </button>
+          <div className="flex items-center gap-2.5">
+            <input
+              type="range"
+              aria-label="ความคืบหน้าอนิเมชั่น"
+              min={0}
+              max={100}
+              value={manualScrubPct}
+              onChange={(e) => {
+                const nextPct = Number(e.target.value);
+                setManualPlaying(false);
+                setManualScrubPct(nextPct);
+                manualElapsedRef.current = (nextPct / 100) * MANUAL_ANIM_DURATION_SEC;
+              }}
+              className="h-1.5 flex-1 cursor-pointer accent-wood-accent"
+            />
+            <span className="tabular-nums w-8 text-right text-[11px] font-bold text-wood-text">
+              {manualScrubPct}%
+            </span>
+          </div>
         </div>
       </div>
     );

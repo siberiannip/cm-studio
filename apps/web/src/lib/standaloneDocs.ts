@@ -1,19 +1,17 @@
 export interface StandaloneProductDoc {
   /** Path relative to apps/web/public/ (served via import.meta.env.BASE_URL) */
-  manualHtmlPath?: string;
   adminSpecHtmlPath?: string;
   noteTh?: string;
 }
 
 /**
- * Registry of standalone 2D/3D HTML manuals & A4 factory blueprints per product slug.
- * Add a new slug entry here whenever a static A4 document is added under apps/web/public/manuals/.
+ * Registry of detailed A4 CAD factory blueprints per product slug (supplementing #/spec/:slug).
+ * Customer assembly manuals live directly inside #/manual/:slug.
  */
 export const STANDALONE_PRODUCT_DOCS: Partial<Record<string, StandaloneProductDoc>> = {
   "bedside-nightstand": {
-    manualHtmlPath: "manuals/bedside-nightstand-user-manual.html",
     adminSpecHtmlPath: "manuals/bedside-nightstand-admin-spec.html",
-    noteTh: "มีคู่มือ 2D & 3D และแบบสเปกโรงไม้ A4 PDF",
+    noteTh: "มีแบบเจาะ A4 ฉบับเต็ม",
   },
 };
 

@@ -24,6 +24,9 @@ const CheckoutPage = lazy(() =>
 const PackingToolsPage = lazy(() =>
   import("./pages/PackingToolsPage").then((m) => ({ default: m.PackingToolsPage }))
 );
+const FactorySpecPage = lazy(() =>
+  import("./pages/FactorySpecPage").then((m) => ({ default: m.FactorySpecPage }))
+);
 
 function parseHashRoute(): ParsedHashRoute {
   return parseFurnitureHash(window.location.hash);
@@ -82,7 +85,9 @@ export function App() {
     } else if (route.kind === "checkout") {
       document.title = `ชำระเงิน ${activeItem.nameTh} — CM Studio`;
     } else if (route.kind === "packing") {
-      document.title = `ข้อมูลสินค้า & BOQ ${activeItem.nameTh} — CM Studio`;
+      document.title = `Packing ${activeItem.nameTh} — CM Studio`;
+    } else if (route.kind === "spec") {
+      document.title = `แบบสเปกโรงไม้ ${activeItem.nameTh} — CM Studio`;
     } else {
       document.title = `${activeItem.nameTh} — CM Studio`;
     }
@@ -90,8 +95,9 @@ export function App() {
 
   const isManual = route.kind === "manual";
   const isPacking = route.kind === "packing";
+  const isSpec = route.kind === "spec";
   const isAdmin = route.kind === "admin";
-  const isUnlistedTool = isManual || isPacking || isAdmin;
+  const isUnlistedTool = isManual || isPacking || isSpec || isAdmin;
 
   return (
     <div className="min-h-screen bg-wood-bg text-wood-text">
@@ -109,10 +115,12 @@ export function App() {
                 </span>
                 <span className="block text-[11px] text-wood-muted">
                   {isManual
-                    ? "คู่มือประกอบ 2D & 3D"
+                    ? "คู่มือประกอบ"
                     : isAdmin
-                      ? "Admin Tools"
-                      : "Packing Tools · ส่งโรงไม้และคู่มือ"}
+                      ? "Admin"
+                      : isSpec
+                        ? "แบบสเปกโรงไม้"
+                        : "Packing"}
                 </span>
               </span>
             </div>
@@ -204,7 +212,7 @@ export function App() {
           <Suspense
             fallback={
               <div className="rounded-2xl border border-wood-border bg-wood-surface p-8 text-center text-sm text-wood-muted">
-                กำลังโหลดเครื่องมือส่งโรงไม้และแพ็กกล่อง...
+                กำลังโหลด Packing...
               </div>
             }
           >
@@ -213,7 +221,24 @@ export function App() {
               materials={DEFAULT_MATERIALS}
               initialQuery={route.query}
               onOpenManual={(hash) => navigate(hash)}
-              onSwitchItem={(slug) => navigate(`/packing/${encodeURIComponent(slug)}`)}
+              onOpenSpec={(hash) => navigate(hash)}
+            />
+          </Suspense>
+        )}
+
+        {route.kind === "spec" && activeItem && (
+          <Suspense
+            fallback={
+              <div className="rounded-2xl border border-wood-border bg-wood-surface p-8 text-center text-sm text-wood-muted">
+                กำลังโหลดแบบสเปกโรงไม้...
+              </div>
+            }
+          >
+            <FactorySpecPage
+              item={activeItem}
+              materials={DEFAULT_MATERIALS}
+              initialQuery={route.query}
+              onBackToPacking={(hash) => navigate(hash)}
             />
           </Suspense>
         )}

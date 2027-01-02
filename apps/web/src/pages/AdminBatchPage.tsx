@@ -282,52 +282,43 @@ export function AdminBatchPage({
 
   return (
     <div className="mx-auto max-w-3xl space-y-4 sm:space-y-5">
-      {/* Card 1: คลังข้อมูลสินค้า & คู่มือ (Single Entry -> Packing Tools) */}
+      {/* Card 1: ข้อมูลสินค้า (Single Entry -> Packing) */}
       {selectedDocItem && (
         <section className="space-y-3 rounded-2xl border border-wood-border bg-wood-surface p-4 sm:p-5">
-          <h1 className="text-base font-bold text-wood-text">
-            คลังข้อมูลสินค้าและคู่มือ
-          </h1>
+          <h1 className="text-base font-bold text-wood-text">ข้อมูลสินค้า</h1>
 
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-            <div className="min-w-0 flex-1 space-y-1.5">
-              <label
-                className="block text-[11px] font-semibold text-wood-muted"
-                htmlFor="admin-doc-product"
-              >
-                เลือกสินค้า
-              </label>
-              <select
-                id="admin-doc-product"
-                value={selectedDocItem.slug}
-                onChange={(e) => setSelectedDocSlug(e.target.value)}
-                className="w-full rounded-xl border border-wood-border bg-wood-bg px-3 py-2.5 text-sm font-medium text-wood-text focus:border-wood-accent focus:outline-none"
-              >
-                {catalogItems.map((c) => (
-                  <option key={c.slug} value={c.slug}>
-                    {c.nameTh}
-                  </option>
-                ))}
-              </select>
-            </div>
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+            <select
+              id="admin-doc-product"
+              aria-label="เลือกสินค้า"
+              value={selectedDocItem.slug}
+              onChange={(e) => setSelectedDocSlug(e.target.value)}
+              className="w-full flex-1 rounded-xl border border-wood-border bg-wood-bg px-3 py-2.5 text-sm font-medium text-wood-text focus:border-wood-accent focus:outline-none"
+            >
+              {catalogItems.map((c) => (
+                <option key={c.slug} value={c.slug}>
+                  {c.nameTh}
+                </option>
+              ))}
+            </select>
 
             <button
               type="button"
               onClick={() => onNavigateHash(buildDefaultPackingHash(selectedDocItem))}
               className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-wood-ink px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-wood-ink-hover sm:w-auto sm:shrink-0"
             >
-              <span>เปิดข้อมูลสินค้าและคู่มือ</span>
+              <span>เปิด Packing</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
         </section>
       )}
 
-      {/* Card 2: 1. คิวออเดอร์จำลองตัดรวมแผ่น (Full-Width Clickable Cards, Zero Horizontal Slide) */}
+      {/* Card 2: คิวออเดอร์ (Only clicking "Packing →" opens Packing Tools!) */}
       <section className="space-y-3 rounded-2xl border border-wood-border bg-wood-surface p-4 sm:p-5">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-wood-text sm:text-base">
-            1. คิวออเดอร์จำลองตัดรวมแผ่น
+            คิวออเดอร์
           </h2>
           <button
             type="button"
@@ -335,14 +326,14 @@ export function AdminBatchPage({
             className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-wood-border bg-wood-bg px-2.5 py-1.5 text-[11px] font-semibold text-wood-text transition hover:bg-wood-soft"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            นำเข้า JSON
+            JSON
           </button>
         </div>
 
         {/* Compact Utility Controls */}
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-wood-muted">
           <span>
-            เลือกตัดรวม {selectedOrders.length} / {orders.length} ออเดอร์
+            {selectedOrders.length} / {orders.length} ออเดอร์
           </span>
           <div className="flex flex-wrap items-center gap-2">
             {orders.length > 0 && (
@@ -356,7 +347,7 @@ export function AdminBatchPage({
                   }}
                   className="font-semibold text-wood-accent-dark hover:underline"
                 >
-                  เลือกทั้งหมด
+                  ทั้งหมด
                 </button>
                 <span className="text-wood-border">·</span>
                 <button
@@ -375,7 +366,7 @@ export function AdminBatchPage({
               className="inline-flex items-center gap-1 font-semibold text-wood-muted hover:text-wood-text hover:underline"
             >
               <PlusCircle className="h-3 w-3" aria-hidden="true" />
-              ข้อมูลจำลอง 3 รายการ
+              ตัวอย่าง 3 ชุด
             </button>
           </div>
         </div>
@@ -383,14 +374,11 @@ export function AdminBatchPage({
         {/* Collapsible Google Sheet JSON Importer */}
         {showImport && (
           <div className="space-y-2.5 rounded-xl border border-wood-border bg-wood-bg/60 p-3.5">
-            <p className="text-xs font-bold text-wood-text">
-              วาง JSON จากคอลัมน์ SpecJSON หรือผลลัพธ์ GET ของ Google Apps Script
-            </p>
             <textarea
               rows={4}
               value={importText}
               onChange={(e) => setImportText(e.target.value)}
-              placeholder='[{"id":"CM-...","itemSlug":"open-cabinet-40x30x54",...}]'
+              placeholder='วาง SpecJSON จาก Google Sheet...'
               className="w-full rounded-xl border border-wood-border bg-wood-surface p-3 font-mono text-xs text-wood-text focus:border-wood-accent focus:outline-none"
             />
             {importError && (
@@ -402,7 +390,7 @@ export function AdminBatchPage({
                 onClick={handleImportJson}
                 className="rounded-xl bg-wood-ink px-4 py-2 text-xs font-bold text-white hover:bg-wood-ink-hover"
               >
-                นำเข้าสู่คิวตัดรวม
+                นำเข้า
               </button>
               <button
                 type="button"
@@ -417,12 +405,7 @@ export function AdminBatchPage({
 
         {orders.length === 0 ? (
           <div className="rounded-xl border border-dashed border-wood-border bg-wood-bg/40 p-5 text-center">
-            <p className="text-xs font-semibold text-wood-text">
-              ยังไม่มีรายการออเดอร์ในคิวจำลอง
-            </p>
-            <p className="mt-1 text-[11px] text-wood-muted">
-              กด &ldquo;+ นำเข้า JSON&rdquo; จาก Google Sheet หรือกด &ldquo;ข้อมูลจำลอง 3 รายการ&rdquo; เพื่อทดลองวางตัดรวมแผ่น
-            </p>
+            <p className="text-xs font-semibold text-wood-text">ยังไม่มีออเดอร์</p>
           </div>
         ) : (
           <div className="space-y-2.5">
@@ -440,30 +423,18 @@ export function AdminBatchPage({
               return (
                 <div
                   key={order.id}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => onNavigateHash(packingHash)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      onNavigateHash(packingHash);
-                    }
-                  }}
-                  className={`flex cursor-pointer items-center gap-2.5 rounded-xl border p-3 transition ${
+                  className={`flex items-center gap-2.5 rounded-xl border p-3 transition ${
                     checked
-                      ? "border-wood-accent bg-wood-bg/75 hover:bg-wood-soft/60"
-                      : "border-wood-border bg-wood-surface hover:bg-wood-bg/50"
+                      ? "border-wood-accent bg-wood-bg/75"
+                      : "border-wood-border bg-wood-surface"
                   }`}
                 >
                   {/* Checkbox to include/exclude in batch nesting */}
                   <button
                     type="button"
-                    aria-label={`เลือกออเดอร์ ${order.id} เข้ารอบตัดรวม`}
+                    aria-label={`เลือกออเดอร์ ${order.id}`}
                     aria-pressed={checked}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      toggleOrder(order.id);
-                    }}
+                    onClick={() => toggleOrder(order.id)}
                     className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border transition ${
                       checked
                         ? "border-wood-ink bg-wood-ink text-white"
@@ -473,7 +444,7 @@ export function AdminBatchPage({
                     <Check className="h-3.5 w-3.5 stroke-[2.5]" aria-hidden="true" />
                   </button>
 
-                  {/* Order details (entire row opens Packing Tools) */}
+                  {/* Order details (non-navigating; only "Packing →" opens Packing!) */}
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
                       {color && (
@@ -491,18 +462,19 @@ export function AdminBatchPage({
                     </p>
                   </div>
 
-                  {/* Right actions: BOQ -> + subtle delete */}
+                  {/* Right actions: explicit "Packing →" button + delete */}
                   <div className="flex shrink-0 items-center gap-1">
-                    <span className="inline-flex items-center rounded-lg border border-wood-border bg-wood-surface px-2.5 py-1 text-[11px] font-bold text-wood-accent-dark">
-                      BOQ →
-                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onNavigateHash(packingHash)}
+                      className="inline-flex items-center rounded-lg border border-wood-border bg-wood-surface px-2.5 py-1 text-[11px] font-bold text-wood-accent-dark transition hover:bg-wood-soft"
+                    >
+                      Packing →
+                    </button>
                     <button
                       type="button"
                       aria-label={`ลบออเดอร์ ${order.id}`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDeleteOrder(order.id);
-                      }}
+                      onClick={() => handleDeleteOrder(order.id)}
                       className="rounded-lg p-1.5 text-wood-muted transition hover:bg-rose-50 hover:text-rose-700"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -515,37 +487,34 @@ export function AdminBatchPage({
         )}
       </section>
 
-      {/* Card 3: 2. ผลจำลองตัดรวมแผ่น (122×244 cm) — 2-Col KPI + 2D Nesting */}
+      {/* Card 3: แผนตัดรวมแผ่น */}
       {selectedOrders.length > 0 && (
         <section className="space-y-3.5 rounded-2xl border border-wood-border bg-wood-surface p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <h2 className="flex items-center gap-1.5 text-sm font-bold text-wood-text sm:text-base">
               <Layers className="h-4 w-4 text-wood-accent" aria-hidden="true" />
-              2. ผลจำลองตัดรวมแผ่น (122×244 cm)
+              แผนตัดรวมแผ่น
             </h2>
             <span className="shrink-0 rounded-full bg-wood-soft px-2.5 py-0.5 text-[11px] font-bold text-wood-accent-dark">
               {selectedOrders.length} ออเดอร์
             </span>
           </div>
 
-          {/* 2-Column KPI Summary matching Figma 07 */}
           <div className="grid grid-cols-2 gap-2.5">
             <div className="rounded-xl border border-wood-border bg-wood-bg/75 p-3">
-              <p className="text-[11px] text-wood-muted">จำนวนแผ่นรวม</p>
+              <p className="text-[11px] text-wood-muted">ใช้ไม้</p>
               <p className="tabular-nums mt-0.5 text-sm font-extrabold text-wood-text">
-                {batchResult.batchedSheetsTotal} แผ่น (ใช้งาน {batchResult.batchedAvgUtilizationPct}%)
+                {batchResult.batchedSheetsTotal} แผ่น ({batchResult.batchedAvgUtilizationPct}%)
               </p>
             </div>
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/85 p-3">
-              <p className="text-[11px] font-medium text-emerald-900">
-                ประหยัดเมื่อตัดรวม
-              </p>
+              <p className="text-[11px] font-medium text-emerald-900">ประหยัด</p>
               <p className="tabular-nums mt-0.5 text-sm font-extrabold text-emerald-800">
-                ประหยัด {batchResult.sheetsSaved} แผ่น ({savingPct}%)
+                {batchResult.sheetsSaved} แผ่น ({savingPct}%)
               </p>
               {batchResult.estimatedWoodSavingThb > 0 && (
                 <p className="tabular-nums mt-0.5 text-[10px] text-emerald-800/80">
-                  ประหยัดไม้ ~{formatThb(batchResult.estimatedWoodSavingThb)}
+                  ~{formatThb(batchResult.estimatedWoodSavingThb)}
                 </p>
               )}
             </div>
