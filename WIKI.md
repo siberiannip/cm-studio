@@ -140,6 +140,9 @@ Catalog เรียงลำดับจากง่าย → ยาก (`low 
   - ยกเครื่องหน้าร้าน (`CatalogPage.tsx`) เป็นแนว Editorial Full-Bleed Hero พร้อมภาพสตูดิโอ 3 ภาพใน `apps/web/public/images/` (`hero-entryway.jpg`, `shoe-storage-bench.jpg`, `open-cabinet.jpg` บีบอัดรวม ~244 KB, อ้างผ่าน `import.meta.env.BASE_URL` ให้ทำงานบน GitHub Pages เสมอ) — เตรียมเปลี่ยนเป็นรูปถ่ายของจริงเมื่อทำต้นแบบ Phase 0 เสร็จ
   - ปรับ `App.tsx` ให้ Header หน้าแรกเหลือเฉพาะ wordmark `CM STUDIO`, ปลดกรอบ `max-w-6xl` เฉพาะหน้า `catalog` เพื่อให้ Hero เต็มจอ, และตัดศัพท์โรงไม้ (`ตัด ปิดขอบ เจาะรู`) ออกจากหน้าลูกค้าทั้งหมด
   - ปรับ `DetailPage.tsx` + `FurnitureCustomizer.tsx` + `ActionableTabs.tsx` + `OrderSummaryPage.tsx` ให้เชื่อมโทน Espresso (`--color-wood-ink: #241b14`), ปรับขนาดแบบ 2 ทางสะอาดตา (พิมพ์เลขตรงๆ + สไลเดอร์ `1 cm` ไม่มีปุ่ม `±5 cm` / spinner ซ้ำซ้อน), เลือกวัสดุแบบ **สี + ผลลัพธ์ขึ้นต้น** (แสดง 3 ตัวหลักก่อนพร้อมปุ่มขยายดูครบ 8 แบบใน `DEFAULT_MATERIALS`), ย้ายปุ่ม `ดูตัวอย่าง 3D & เทียบขนาดคน` ไว้ท้าย Customizer ตามลำดับสายตาจากบนลงล่าง, และปรับแท็บ `สรุปชิ้นไม้` เป็นรายการ `ไม้สี... · ขนาด ก × ย cm · N แผ่น` ที่ลูกค้าอ่านเข้าใจทันที
+- **Standalone 2D/3D Manual & A4 Production Blueprint (`feat/nightstand-manual-and-admin-blueprints`):**
+  - เพิ่มไฟล์เอกสาร standalone ใน `apps/web/public/manuals/` (`bedside-nightstand-user-manual.html` และ `bedside-nightstand-admin-spec.html`) พร้อมปุ่มเปิดตรงจากหน้า `#/admin` (`AdminBatchPage.tsx` ผ่าน `import.meta.env.BASE_URL` ไม่เพิ่มขนาด bundle หลัก)
+  - ปรับกล่องลิ้นชักโหมดประณีตเป็น **บังใบหน้า Rabbet 15×5 mm (`J1`) + ร่อง Dado แนวตั้งหลัง 15×5 mm ห่างขอบหลัง 10 mm (`J2` ยาว 367 mm)**, ตัดสเกลวัดรางออกจากคู่มือลูกค้าให้ทาบตามรูนำ Ø2 mm, เพิ่มแผนตัด+ขั้นตอนเตรียมไม้อัด 15/9/6 mm และไม้โครงฐานตู้ 2 วิธี, และแก้ CSS `@page`/`@media print` A4 ไม่ให้ล้นหน้ากระดาษ
 
 ---
 

@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
 import {
+  BookOpen,
   CheckSquare,
   ExternalLink,
+  FileText,
   Layers,
   Lock,
   MapPin,
@@ -363,6 +365,42 @@ export function AdminBatchPage({
           </div>
         </section>
       )}
+
+      {/* Standalone 2D/3D Manual & Production Blueprint Links */}
+      <section className="rounded-2xl border border-wood-border bg-wood-surface p-4 sm:p-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-sm font-bold text-wood-text">
+              เอกสารคู่มือประกอบ 2D/3D &amp; แบบสเปกผลิตโรงไม้ (A4 PDF)
+            </h2>
+            <p className="mt-0.5 text-xs text-wood-muted">
+              เปิดดูอนิเมชั่นประกอบ 3D หรือสั่งพิมพ์ PDF ขนาด A4 ได้ทันทีจากหน้าเว็บ (โต๊ะข้างเตียงพร้อมลิ้นชัก · โหมดประณีต)
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <a
+              href={`${import.meta.env.BASE_URL}manuals/bedside-nightstand-user-manual.html`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-wood-ink px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-wood-ink-hover"
+            >
+              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              เปิดคู่มือประกอบ 2D &amp; 3D
+              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            </a>
+            <a
+              href={`${import.meta.env.BASE_URL}manuals/bedside-nightstand-admin-spec.html`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-wood-border bg-wood-bg px-3.5 py-2 text-xs font-semibold text-wood-text transition hover:bg-wood-soft"
+            >
+              <FileText className="h-3.5 w-3.5 text-wood-accent" aria-hidden="true" />
+              เปิดแบบสเปกผลิตโรงไม้ (A4)
+              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            </a>
+          </div>
+        </div>
+      </section>
 
       {/* Demand Summary + Top Provinces */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.35fr_1fr]">
